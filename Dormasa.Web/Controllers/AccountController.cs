@@ -4,6 +4,7 @@ using Dormasa.Web.Services;
 using Dormasa.Web.ViewModels;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Dormasa.Web.Controllers
@@ -11,10 +12,17 @@ namespace Dormasa.Web.Controllers
     public class AccountController : Controller
     {
         private readonly IAuthService _authService;
+        private readonly IVerificationService? _verificationService;
+        private readonly IWebHostEnvironment? _env;
 
-        public AccountController(IAuthService authService)
+        public AccountController(
+            IAuthService authService,
+            IVerificationService? verificationService = null,
+            IWebHostEnvironment? env = null)
         {
             _authService = authService;
+            _verificationService = verificationService;
+            _env = env;
         }
 
         [HttpGet]
@@ -82,6 +90,45 @@ namespace Dormasa.Web.Controllers
             }
 
             await SignInUserAsync(user, rememberMe: false);
+            return RedirectToAction(nameof(VerifyIdentity));
+        }
+
+        [Authorize]
+        [HttpGet]
+        public IActionResult VerifyIdentity()
+        {
+            return View(new VerifyIdentityViewModel());
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyIdentity(VerifyIdentityViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            string? userIdClaim = User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int userId) || _verificationService == null)
+            {
+                return RedirectToAction(nameof(Login));
+            }
+
+            string storageRoot = Path.Combine(
+                _env?.ContentRootPath ?? Directory.GetCurrentDirectory(),
+                "App_Data",
+                "Verifications");
+
+            var (success, errorMessage, _) = await _verificationService.SubmitVerificationAsync(userId, model, storageRoot);
+            if (!success)
+            {
+                ModelState.AddModelError(string.Empty, errorMessage ?? "Unable to submit verification.");
+                return View(model);
+            }
+
+            TempData["VerificationSubmitted"] = "Your ID has been submitted for verification.";
             return RedirectToAction("Index", "Home");
         }
 

@@ -11,12 +11,12 @@ namespace Dormasa.Web.Data
         }
 
         public DbSet<AppUser> Users { get; set; }
+        public DbSet<IdVerification> IdVerifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
-            // Enforcing SQL Integrity Constraints (UNIQUE, CHECK, DEFAULT)
             modelBuilder.Entity<AppUser>(entity =>
             {
                 entity.ToTable("Users", t =>
@@ -29,6 +29,22 @@ namespace Dormasa.Web.Data
                 entity.Property(u => u.AccountStatus).HasDefaultValue("Active");
                 entity.Property(u => u.IsIdVerified).HasDefaultValue(false);
                 entity.Property(u => u.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            });
+
+            modelBuilder.Entity<IdVerification>(entity =>
+            {
+                entity.ToTable("IdVerifications", t =>
+                {
+                    t.HasCheckConstraint("CK_IdVerifications_Status", "[Status] IN ('Pending', 'Approved', 'Rejected')");
+                });
+
+                entity.Property(v => v.Status).HasDefaultValue("Pending");
+                entity.Property(v => v.SubmittedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(v => v.User)
+                    .WithMany()
+                    .HasForeignKey(v => v.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
