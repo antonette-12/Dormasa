@@ -16,13 +16,16 @@ namespace Dormasa.Web.Models
         [StringLength(150)]
         public string Email { get; set; } = string.Empty;
 
+        [StringLength(20)]
+        public string? MobileNumber { get; set; }
+
         [Required]
         [StringLength(256)]
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]
         [StringLength(20)]
-        public string Role { get; set; } = "Student"; // Student, Landlord, or Admin
+        public string Role { get; set; } = "Student";
 
         public bool IsIdVerified { get; set; }
 

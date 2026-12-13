@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Dormasa.Web.Data;
 using Dormasa.Web.Models;
+using Dormasa.Web.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dormasa.Web.Services
@@ -86,6 +87,42 @@ namespace Dormasa.Web.Services
             }
 
             return user;
+        }
+
+        public async Task<(bool Success, string? ErrorMessage, AppUser? User)> RegisterAsync(RegisterViewModel model)
+        {
+            if (model == null)
+            {
+                throw new ArgumentNullException(nameof(model));
+            }
+
+            string normalizedEmail = model.Email.Trim().ToLower();
+            string role = model.Role == "Landlord" ? "Landlord" : "Student";
+
+            bool emailExists = await _db.Users
+                .AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+
+            if (emailExists)
+            {
+                return (false, "An account with this email already exists.", null);
+            }
+
+            var newUser = new AppUser
+            {
+                FullName = model.FullName.Trim(),
+                Email = normalizedEmail,
+                MobileNumber = model.MobileNumber.Trim(),
+                PasswordHash = HashPassword(model.Password),
+                Role = role,
+                IsIdVerified = false,
+                AccountStatus = "Active",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _db.Users.Add(newUser);
+            await _db.SaveChangesAsync();
+
+            return (true, null, newUser);
         }
     }
 }

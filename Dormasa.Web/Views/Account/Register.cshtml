@@ -1,0 +1,194 @@
+@model Dormasa.Web.ViewModels.RegisterViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create your account - Dormasa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <main class="container-fluid p-0">
+        <div class="row g-0 min-vh-100">
+            <aside class="col-12 col-lg-6 auth-hero">
+                <header>
+                    <a asp-controller="Account" asp-action="Login" class="dormasa-brand">
+                        <span class="dormasa-logo-mark">D</span>
+                        <span class="dormasa-brand-text">Dormasa</span>
+                    </a>
+                </header>
+
+                <div class="hero-main">
+                    <h1 class="hero-heading">
+                        Malapit sa eskwela,
+                        <span class="hero-highlight">abot kaya sa bulsa</span>
+                    </h1>
+
+                    <ol class="hero-steps">
+                        <li>
+                            <span class="step-badge">1</span>
+                            <span>Create your account</span>
+                        </li>
+                        <li>
+                            <span class="step-badge">2</span>
+                            <span>Verify your ID</span>
+                        </li>
+                        <li>
+                            <span class="step-badge">3</span>
+                            <span>Start searching or listing</span>
+                        </li>
+                    </ol>
+                </div>
+
+                <div aria-hidden="true"></div>
+            </aside>
+
+            <section class="col-12 col-lg-6 auth-panel">
+                <div class="login-card register-card">
+                    <header>
+                        <h2 class="login-title">Create your account</h2>
+                        <p class="login-subtitle mb-3">Tell us who you are and we'll get you set up.</p>
+                    </header>
+
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var globalErrors) && globalErrors.Errors.Count > 0)
+                    {
+                        <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                            @foreach (var err in globalErrors.Errors)
+                            {
+                                <div>@err.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <form asp-controller="Account" asp-action="Register" method="post" novalidate>
+                        <div class="mb-3">
+                            <span class="form-label auth-label d-block">I am a</span>
+                            <div class="role-grid">
+                                <label class="role-option-card @(Model.Role != "Landlord" ? "is-selected" : "")" for="roleStudent">
+                                    <input type="radio"
+                                           asp-for="Role"
+                                           value="Student"
+                                           id="roleStudent"
+                                           class="visually-hidden role-radio-input" />
+                                    <span class="role-card-top">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+                                            <line x1="2" y1="20" x2="22" y2="20"></line>
+                                        </svg>
+                                        <span class="role-radio-dot" aria-hidden="true"></span>
+                                    </span>
+                                    <span class="role-card-title">Student</span>
+                                    <span class="role-card-desc">Looking for a place</span>
+                                </label>
+
+                                <label class="role-option-card @(Model.Role == "Landlord" ? "is-selected" : "")" for="roleLandlord">
+                                    <input type="radio"
+                                           asp-for="Role"
+                                           value="Landlord"
+                                           id="roleLandlord"
+                                           class="visually-hidden role-radio-input" />
+                                    <span class="role-card-top">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 10.5L12 3l9 7.5"></path>
+                                            <path d="M5 9.5V20h14V9.5"></path>
+                                            <path d="M9.5 20v-6h5v6"></path>
+                                        </svg>
+                                        <span class="role-radio-dot" aria-hidden="true"></span>
+                                    </span>
+                                    <span class="role-card-title">Landlord</span>
+                                    <span class="role-card-desc">Listing a property</span>
+                                </label>
+                            </div>
+                            <span asp-validation-for="Role" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="FullName" class="form-label auth-label">Full name</label>
+                            <input asp-for="FullName"
+                                   type="text"
+                                   class="form-control auth-input"
+                                   placeholder="Juan Dela Cruz"
+                                   autocomplete="name"
+                                   required />
+                            <span asp-validation-for="FullName" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="Email" class="form-label auth-label">Email</label>
+                            <input asp-for="Email"
+                                   type="email"
+                                   class="form-control auth-input"
+                                   placeholder="name@school.edu"
+                                   autocomplete="email"
+                                   required />
+                            <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="MobileNumber" class="form-label auth-label">Mobile number</label>
+                            <input asp-for="MobileNumber"
+                                   type="tel"
+                                   class="form-control auth-input"
+                                   placeholder="09XX XXX XXXX"
+                                   autocomplete="tel"
+                                   required />
+                            <span asp-validation-for="MobileNumber" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="Password" class="form-label auth-label">Password</label>
+                            <input asp-for="Password"
+                                   type="password"
+                                   class="form-control auth-input"
+                                   placeholder="At least 8 characters"
+                                   minlength="8"
+                                   autocomplete="new-password"
+                                   required />
+                            <span asp-validation-for="Password" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="my-3">
+                            <div class="form-check d-flex align-items-center gap-2 mb-0">
+                                <input asp-for="AcceptTerms" class="form-check-input auth-checkbox mt-0" id="acceptTermsCheck" />
+                                <label class="form-check-label auth-check-label" for="acceptTermsCheck">
+                                    I agree to the <a href="#" class="auth-inline-link">Terms</a> and <a href="#" class="auth-inline-link">Privacy Policy</a>
+                                </label>
+                            </div>
+                            <span asp-validation-for="AcceptTerms" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-dormasa w-100">
+                            Create account
+                        </button>
+
+                        <div class="id-notice-box mt-3">
+                            <svg class="id-notice-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <path d="M9 12l2 2 4-4"></path>
+                            </svg>
+                            <span>
+                                Next, you'll upload a valid ID so we can verify you. This keeps Dormasa safe for everyone.
+                            </span>
+                        </div>
+
+                        <div class="text-center mt-3 auth-footer-text">
+                            Already have an account? <a asp-controller="Account" asp-action="Login" class="auth-inline-link">Log in</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+</body>
+</html>

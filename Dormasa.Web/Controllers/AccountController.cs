@@ -54,6 +54,37 @@ namespace Dormasa.Web.Controllers
             return RedirectToAction("Index", "Home");
         }
 
+        [HttpGet]
+        public IActionResult Register()
+        {
+            if (User?.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
+            return View(new RegisterViewModel());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Register(RegisterViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var (success, errorMessage, user) = await _authService.RegisterAsync(model);
+            if (!success || user == null)
+            {
+                ModelState.AddModelError(string.Empty, errorMessage ?? "Unable to create account.");
+                return View(model);
+            }
+
+            await SignInUserAsync(user, rememberMe: false);
+            return RedirectToAction("Index", "Home");
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()

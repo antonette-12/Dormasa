@@ -151,5 +151,93 @@ namespace Dormasa.Tests
             Assert.That(redirect.ControllerName, Is.EqualTo("Home"));
             Assert.That(redirect.ActionName, Is.EqualTo("Index"));
         }
+
+        [Test]
+        public async Task RegisterAsync_NewValidStudent_CreatesHashedUnverifiedUser()
+        {
+            // Arrange
+            using var db = CreateInMemoryContext();
+            var authService = new AuthService(db);
+            var model = new RegisterViewModel
+            {
+                Role = "Student",
+                FullName = "Ana Reyes",
+                Email = "ana.reyes@school.edu",
+                MobileNumber = "0917 555 1234",
+                Password = "Dormasa@123",
+                AcceptTerms = true
+            };
+
+            // Act
+            var (success, errorMessage, user) = await authService.RegisterAsync(model);
+
+            // Assert
+            Assert.That(success, Is.True);
+            Assert.That(errorMessage, Is.Null);
+            Assert.That(user, Is.Not.Null);
+            Assert.That(user!.Role, Is.EqualTo("Student"));
+            Assert.That(user.IsIdVerified, Is.False);
+            Assert.That(authService.VerifyPassword("Dormasa@123", user.PasswordHash), Is.True);
+        }
+
+        [Test]
+        public async Task RegisterAsync_DuplicateEmail_ReturnsFailureError()
+        {
+            // Arrange
+            using var db = CreateInMemoryContext();
+            var authService = new AuthService(db);
+            db.Users.Add(new AppUser
+            {
+                FullName = "Existing Student",
+                Email = "student@school.edu",
+                PasswordHash = authService.HashPassword("Dormasa@123"),
+                Role = "Student",
+                AccountStatus = "Active"
+            });
+            await db.SaveChangesAsync();
+
+            var duplicateModel = new RegisterViewModel
+            {
+                Role = "Student",
+                FullName = "Another Student",
+                Email = "  STUDENT@school.edu ",
+                MobileNumber = "0918 123 4567",
+                Password = "Dormasa@123",
+                AcceptTerms = true
+            };
+
+            // Act
+            var (success, errorMessage, user) = await authService.RegisterAsync(duplicateModel);
+
+            // Assert
+            Assert.That(success, Is.False);
+            Assert.That(user, Is.Null);
+            Assert.That(errorMessage, Does.Contain("already exists"));
+        }
+
+        [Test]
+        public async Task RegisterPost_ValidLandlord_RedirectsToHomeIndex()
+        {
+            // Arrange
+            using var db = CreateInMemoryContext();
+            var authService = new AuthService(db);
+            using var controller = new AccountController(authService);
+            var model = new RegisterViewModel
+            {
+                Role = "Landlord",
+                FullName = "Carlo Mendoza",
+                Email = "carlo.landlord@dormasa.ph",
+                MobileNumber = "0917 888 9999",
+                Password = "Dormasa@123",
+                AcceptTerms = true
+            };
+
+            // Act
+            IActionResult result = await controller.Register(model);
+
+            // Assert
+            Assert.That(result, Is.InstanceOf<RedirectToActionResult>());
+            Assert.That(await db.Users.CountAsync(), Is.EqualTo(1));
+        }
     }
 }
