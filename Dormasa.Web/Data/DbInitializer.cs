@@ -635,7 +635,7 @@ namespace Dormasa.Web.Data
                 string defaultHash = authService.HashPassword("Dormasa@123");
                 DateTime now = DateTime.UtcNow;
 
-                await EnsureUserAsync(db, "Admin Dormasa", "admin@dormasa.ph", defaultHash, "Admin", isVerified: true);
+                await EnsureUserAsync(db, "Admin Dormasa", "admin@dormasa.ph", defaultHash, "Admin", isVerified: true, mobileNumber: "0917 000 0001");
 
                 List<IdVerification> existingPending = await db.IdVerifications
                     .Include(v => v.User)
@@ -650,13 +650,12 @@ namespace Dormasa.Web.Data
 
                 await db.SaveChangesAsync();
 
-                // 6 Pending requests shown in the Verification Queue
-                AppUser juanApplicant = await EnsureUserAsync(db, "Juan Diaz", "juan.d@school.edu", defaultHash, "Student", isVerified: false);
-                AppUser carloApplicant = await EnsureUserAsync(db, "Carlo Mendoza", "carlo.m@dormasa.ph", defaultHash, "Landlord", isVerified: false);
-                AppUser beaApplicant = await EnsureUserAsync(db, "Bea Soriano", "bea.s@school.edu", defaultHash, "Student", isVerified: false);
-                AppUser markApplicant = await EnsureUserAsync(db, "Mark Tan", "mark.t@school.edu", defaultHash, "Student", isVerified: false);
-                AppUser lornaApplicant = await EnsureUserAsync(db, "Lorna Perez", "lorna.p@dormasa.ph", defaultHash, "Landlord", isVerified: false);
-                AppUser kenApplicant = await EnsureUserAsync(db, "Ken Aquino", "ken.a@school.edu", defaultHash, "Student", isVerified: false);
+                AppUser juanApplicant = await EnsureUserAsync(db, "Juan Diaz", "juan.d@school.edu", defaultHash, "Student", isVerified: false, mobileNumber: "0917 234 5678");
+                AppUser carloApplicant = await EnsureUserAsync(db, "Carlo Mendoza", "carlo@email.com", defaultHash, "Landlord", isVerified: false, mobileNumber: "0917 123 4567");
+                AppUser beaApplicant = await EnsureUserAsync(db, "Bea Soriano", "bea.s@school.edu", defaultHash, "Student", isVerified: false, mobileNumber: "0918 345 6789");
+                AppUser markApplicant = await EnsureUserAsync(db, "Mark Tan", "mark.t@school.edu", defaultHash, "Student", isVerified: false, mobileNumber: "0919 456 7890");
+                AppUser lornaApplicant = await EnsureUserAsync(db, "Lorna Perez", "lorna.p@dormasa.ph", defaultHash, "Landlord", isVerified: false, mobileNumber: "0917 567 8901");
+                AppUser kenApplicant = await EnsureUserAsync(db, "Ken Aquino", "ken.a@school.edu", defaultHash, "Student", isVerified: false, mobileNumber: "0920 678 9012");
 
                 db.IdVerifications.AddRange(
                     new IdVerification
@@ -726,9 +725,8 @@ namespace Dormasa.Web.Data
                         SubmittedAt = now.AddHours(-54)
                     });
 
-                // 3 Rejected requests (1 rejected today + 2 earlier, including Bea S.'s first attempt)
-                AppUser dinoRejected = await EnsureUserAsync(db, "Dino Ramos", "dino.r@school.edu", defaultHash, "Student", isVerified: false);
-                AppUser ricaRejected = await EnsureUserAsync(db, "Rica Valdez", "rica.v@dormasa.ph", defaultHash, "Landlord", isVerified: false);
+                AppUser dinoRejected = await EnsureUserAsync(db, "Dino Ramos", "dino.r@school.edu", defaultHash, "Student", isVerified: false, mobileNumber: "0917 777 1234");
+                AppUser ricaRejected = await EnsureUserAsync(db, "Rica Valdez", "rica.v@dormasa.ph", defaultHash, "Landlord", isVerified: false, mobileNumber: "0918 888 2345");
 
                 int existingRejectedCount = await db.IdVerifications.CountAsync(v => v.Status == "Rejected");
                 if (existingRejectedCount == 0)
@@ -772,7 +770,6 @@ namespace Dormasa.Web.Data
                         });
                 }
 
-                // 4 Approved today + historical Approved records bringing total Approved to 32
                 var todayApprovedSpecs = new (string Name, string Email, string Role, string IdType)[]
                 {
                     ("Sofia Reyes", "sofia.r@school.edu", "Student", "PhilSys National ID"),
@@ -783,7 +780,7 @@ namespace Dormasa.Web.Data
 
                 foreach (var spec in todayApprovedSpecs)
                 {
-                    AppUser verifiedUser = await EnsureUserAsync(db, spec.Name, spec.Email, defaultHash, spec.Role, isVerified: true);
+                    AppUser verifiedUser = await EnsureUserAsync(db, spec.Name, spec.Email, defaultHash, spec.Role, isVerified: true, mobileNumber: "0917 555 0199");
                     db.IdVerifications.Add(new IdVerification
                     {
                         UserId = verifiedUser.Id,
@@ -830,6 +827,41 @@ namespace Dormasa.Web.Data
                     await db.SaveChangesAsync();
                 }
             }
+
+            // Ensure Carlo Mendoza and all seeded applicants have mobile numbers populated
+            AppUser? carloExisting = await db.Users.FirstOrDefaultAsync(u => u.FullName == "Carlo Mendoza");
+            if (carloExisting != null && (carloExisting.MobileNumber != "0917 123 4567" || carloExisting.Email == "carlo.m@dormasa.ph"))
+            {
+                carloExisting.MobileNumber = "0917 123 4567";
+                if (!await db.Users.AnyAsync(u => u.Email == "carlo@email.com" && u.Id != carloExisting.Id))
+                {
+                    carloExisting.Email = "carlo@email.com";
+                }
+                await db.SaveChangesAsync();
+            }
+
+            List<AppUser> usersMissingMobile = await db.Users
+                .Where(u => u.MobileNumber == null || u.MobileNumber == "")
+                .ToListAsync();
+
+            if (usersMissingMobile.Count > 0)
+            {
+                string[] sampleMobiles =
+                {
+                    "0917 234 5678",
+                    "0918 345 6789",
+                    "0919 456 7890",
+                    "0917 567 8901",
+                    "0920 678 9012"
+                };
+
+                for (int i = 0; i < usersMissingMobile.Count; i++)
+                {
+                    usersMissingMobile[i].MobileNumber = sampleMobiles[i % sampleMobiles.Length];
+                }
+
+                await db.SaveChangesAsync();
+            }
         }
 
         private static async Task<AppUser> EnsureUserAsync(
@@ -838,7 +870,8 @@ namespace Dormasa.Web.Data
             string email,
             string passwordHash,
             string role,
-            bool isVerified = true)
+            bool isVerified = true,
+            string? mobileNumber = null)
         {
             AppUser? existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (existing != null)
@@ -850,6 +883,7 @@ namespace Dormasa.Web.Data
             {
                 FullName = fullName,
                 Email = email,
+                MobileNumber = mobileNumber,
                 PasswordHash = passwordHash,
                 Role = role,
                 IsIdVerified = isVerified,

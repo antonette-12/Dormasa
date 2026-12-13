@@ -107,8 +107,48 @@ namespace Dormasa.Web.Services
             };
         }
 
-        public async Task<(bool Success, string Message)> ApproveVerificationAsync(int verificationId)
+        public async Task<AdminReviewVerificationViewModel?> GetVerificationDetailAsync(int verificationId)
         {
+            IdVerification? v = await _db.IdVerifications
+                .Include(x => x.User)
+                .FirstOrDefaultAsync(x => x.Id == verificationId);
+
+            if (v == null || v.User == null)
+            {
+                return null;
+            }
+
+            string fullName = v.User.FullName;
+
+            return new AdminReviewVerificationViewModel
+            {
+                VerificationId = v.Id,
+                UserId = v.UserId,
+                ApplicantShortName = AccommodationService.FormatPublicReviewerName(fullName),
+                ApplicantFullName = fullName,
+                Email = v.User.Email,
+                MobileNumber = string.IsNullOrWhiteSpace(v.User.MobileNumber) ? "Not provided" : v.User.MobileNumber,
+                IdType = v.IdType,
+                Role = v.User.Role,
+                Status = v.Status,
+                IsResubmitted = v.IsResubmitted,
+                SubmittedLabel = FormatRelativeTime(v.SubmittedAt, DateTime.UtcNow),
+                FrontFilePath = v.FrontFilePath,
+                BackFilePath = v.BackFilePath,
+                SelfieFilePath = v.SelfieFilePath,
+                RejectionReason = v.RejectionReason
+            };
+        }
+
+        public async Task<(bool Success, string Message)> ApproveVerificationAsync(
+            int verificationId,
+            bool allChecksConfirmed = true)
+        {
+            if (!allChecksConfirmed)
+            {
+                return (false, "Complete all four checks to approve.");
+            }
+
             IdVerification? verification = await _db.IdVerifications
                 .Include(v => v.User)
                 .FirstOrDefaultAsync(v => v.Id == verificationId);
@@ -163,7 +203,10 @@ namespace Dormasa.Web.Services
             }
         }
 
-        public async Task<(bool Success, string Message)> RejectVerificationAsync(int verificationId, string? reason = null)
+        public async Task<(bool Success, string Message)> RejectVerificationAsync(
+            int verificationId,
+            string? reason = null,
+            string? note = null)
         {
             IdVerification? verification = await _db.IdVerifications
                 .Include(v => v.User)
@@ -179,6 +222,32 @@ namespace Dormasa.Web.Services
                 return (false, "This verification request has already been reviewed.");
             }
 
+            string cleanReason = reason?.Trim() ?? string.Empty;
+            string cleanNote = note?.Trim() ?? string.Empty;
+
+            string combinedReason;
+            if (!string.IsNullOrEmpty(cleanReason) && !string.IsNullOrEmpty(cleanNote))
+            {
+                combinedReason = $"{cleanReason} — {cleanNote}";
+            }
+            else if (!string.IsNullOrEmpty(cleanReason))
+            {
+                combinedReason = cleanReason;
+            }
+            else if (!string.IsNullOrEmpty(cleanNote))
+            {
+                combinedReason = cleanNote;
+            }
+            else
+            {
+                combinedReason = "Please resubmit clearer photos of your valid ID and selfie.";
+            }
+
+            if (combinedReason.Length > 300)
+            {
+                combinedReason = combinedReason[..300];
+            }
+
             IDbContextTransaction? tx = null;
             try
             {
@@ -189,9 +258,7 @@ namespace Dormasa.Web.Services
 
                 verification.Status = "Rejected";
                 verification.ReviewedAt = DateTime.UtcNow;
-                verification.RejectionReason = string.IsNullOrWhiteSpace(reason)
-                    ? "Please resubmit clearer photos of your valid ID and selfie."
-                    : reason.Trim();
+                verification.RejectionReason = combinedReason;
 
                 bool hasOtherApproved = await _db.IdVerifications.AnyAsync(v =>
                     v.UserId == verification.UserId &&

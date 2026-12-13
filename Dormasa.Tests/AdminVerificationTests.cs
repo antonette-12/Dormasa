@@ -30,6 +30,7 @@ namespace Dormasa.Tests
             {
                 FullName = "Juan Diaz",
                 Email = "juan.d@school.edu",
+                MobileNumber = "0917 234 5678",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
@@ -38,7 +39,8 @@ namespace Dormasa.Tests
             var carlo = new AppUser
             {
                 FullName = "Carlo Mendoza",
-                Email = "carlo.m@dormasa.ph",
+                Email = "carlo@email.com",
+                MobileNumber = "0917 123 4567",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = false
@@ -48,6 +50,7 @@ namespace Dormasa.Tests
             {
                 FullName = "Bea Soriano",
                 Email = "bea.s@school.edu",
+                MobileNumber = "0918 345 6789",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
@@ -57,6 +60,7 @@ namespace Dormasa.Tests
             {
                 FullName = "Sofia Reyes",
                 Email = "sofia.r@school.edu",
+                MobileNumber = "0917 555 0199",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = true
@@ -66,6 +70,7 @@ namespace Dormasa.Tests
             {
                 FullName = "Dino Ramos",
                 Email = "dino.r@school.edu",
+                MobileNumber = "0917 777 1234",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
@@ -176,9 +181,35 @@ namespace Dormasa.Tests
         }
 
         [Test]
+        public async Task GetVerificationDetailAsync_ValidId_ReturnsCompleteApplicantMetadata()
+        {
+            AdminReviewVerificationViewModel? detail = await _adminService.GetVerificationDetailAsync(_pendingLandlordVerificationId);
+
+            Assert.That(detail, Is.Not.Null);
+            Assert.That(detail!.ApplicantShortName, Is.EqualTo("Carlo M."));
+            Assert.That(detail.ApplicantFullName, Is.EqualTo("Carlo Mendoza"));
+            Assert.That(detail.Email, Is.EqualTo("carlo@email.com"));
+            Assert.That(detail.MobileNumber, Is.EqualTo("0917 123 4567"));
+            Assert.That(detail.IdType, Is.EqualTo("Passport"));
+            Assert.That(detail.Role, Is.EqualTo("Landlord"));
+        }
+
+        [Test]
+        public async Task ApproveVerificationAsync_IncompleteChecks_ReturnsFailureAndKeepsPending()
+        {
+            var (success, message) = await _adminService.ApproveVerificationAsync(_pendingStudentVerificationId, allChecksConfirmed: false);
+
+            Assert.That(success, Is.False);
+            Assert.That(message, Does.Contain("Complete all four checks"));
+
+            IdVerification unchanged = await _db.IdVerifications.FirstAsync(v => v.Id == _pendingStudentVerificationId);
+            Assert.That(unchanged.Status, Is.EqualTo("Pending"));
+        }
+
+        [Test]
         public async Task ApproveVerificationAsync_ValidPendingRequest_MarksApprovedAndVerifiesUser()
         {
-            var (success, _) = await _adminService.ApproveVerificationAsync(_pendingStudentVerificationId);
+            var (success, _) = await _adminService.ApproveVerificationAsync(_pendingStudentVerificationId, allChecksConfirmed: true);
 
             Assert.That(success, Is.True);
 
@@ -191,9 +222,12 @@ namespace Dormasa.Tests
         }
 
         [Test]
-        public async Task RejectVerificationAsync_ValidPendingRequest_MarksRejectedAndKeepsUserUnverified()
+        public async Task RejectVerificationAsync_ReasonAndOptionalNote_CombinesReasonAndKeepsUserUnverified()
         {
-            var (success, _) = await _adminService.RejectVerificationAsync(_pendingStudentVerificationId, "Back side is blurry.");
+            var (success, _) = await _adminService.RejectVerificationAsync(
+                _pendingStudentVerificationId,
+                reason: "ID photo is blurry or unreadable",
+                note: "Please retake in bright lighting.");
 
             Assert.That(success, Is.True);
 
@@ -201,7 +235,7 @@ namespace Dormasa.Tests
             AppUser updatedUser = await _db.Users.FirstAsync(u => u.Id == _pendingStudentUserId);
 
             Assert.That(updatedVerification.Status, Is.EqualTo("Rejected"));
-            Assert.That(updatedVerification.RejectionReason, Is.EqualTo("Back side is blurry."));
+            Assert.That(updatedVerification.RejectionReason, Is.EqualTo("ID photo is blurry or unreadable — Please retake in bright lighting."));
             Assert.That(updatedUser.IsIdVerified, Is.False);
         }
 

@@ -1,0 +1,333 @@
+@model Dormasa.Web.ViewModels.AdminReviewVerificationViewModel
+@{
+    ViewData["Title"] = $"Review: {Model.ApplicantShortName}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="admin-review-wrap">
+    <nav class="admin-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Admin" asp-action="VerificationQueue">Verification queue</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>@Model.ApplicantShortName</span>
+    </nav>
+
+    <header class="admin-review-header">
+        <div class="admin-review-title-group">
+            <h1 class="admin-review-title">Review: @Model.ApplicantShortName</h1>
+            <span class="review-role-pill">@Model.Role</span>
+
+            @if (Model.Status == "Pending")
+            {
+                <span class="queue-status-badge queue-status-pending">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 15 14"></polyline>
+                    </svg>
+                    <span>Pending</span>
+                </span>
+            }
+            else if (Model.Status == "Approved")
+            {
+                <span class="queue-status-badge queue-status-approved">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                    </svg>
+                    <span>Approved</span>
+                </span>
+            }
+            else
+            {
+                <span class="queue-status-badge queue-status-rejected">
+                    <span aria-hidden="true">&times;</span>
+                    <span>Rejected</span>
+                </span>
+            }
+        </div>
+
+        <div class="review-submitted-meta">
+            Submitted @Model.SubmittedLabel
+        </div>
+    </header>
+
+    @if (TempData["ReviewError"] is string reviewErr)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@reviewErr</div>
+    }
+
+    <div class="admin-review-grid">
+        <section class="review-media-card" aria-label="Submitted ID photos">
+            <div class="review-audit-banner">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>Only admins can see these images. Every view is logged.</span>
+            </div>
+
+            <div class="review-id-pair-grid">
+                <div>
+                    <div class="review-slot-label">ID: front</div>
+                    <div class="review-image-frame">
+                        @if (Model.HasRealFrontImage)
+                        {
+                            <img id="mediaFrontTarget"
+                                 src="@Url.Action("VerificationImage", "Admin", new { id = Model.VerificationId, slot = "front" })"
+                                 alt="ID front for @Model.ApplicantShortName" />
+                        }
+                        else
+                        {
+                            <svg id="mediaFrontTarget" class="review-placeholder-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        }
+
+                        <div class="review-frame-tools">
+                            <button type="button" class="btn-frame-tool" data-zoom-target="mediaFrontTarget" title="Zoom ID front" aria-label="Zoom ID front">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                                </svg>
+                            </button>
+                            <button type="button" class="btn-frame-tool" data-rotate-target="mediaFrontTarget" title="Rotate ID front 90 degrees" aria-label="Rotate ID front">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="review-slot-label">ID: back</div>
+                    <div class="review-image-frame">
+                        @if (Model.HasRealBackImage)
+                        {
+                            <img id="mediaBackTarget"
+                                 src="@Url.Action("VerificationImage", "Admin", new { id = Model.VerificationId, slot = "back" })"
+                                 alt="ID back for @Model.ApplicantShortName" />
+                        }
+                        else
+                        {
+                            <svg id="mediaBackTarget" class="review-placeholder-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        }
+
+                        <div class="review-frame-tools">
+                            <button type="button" class="btn-frame-tool" data-zoom-target="mediaBackTarget" title="Zoom ID back" aria-label="Zoom ID back">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                                </svg>
+                            </button>
+                            <button type="button" class="btn-frame-tool" data-rotate-target="mediaBackTarget" title="Rotate ID back 90 degrees" aria-label="Rotate ID back">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="review-slot-label">Selfie holding ID</div>
+                <div class="review-image-frame review-image-frame-selfie">
+                    @if (Model.HasRealSelfieImage)
+                    {
+                        <img id="mediaSelfieTarget"
+                             src="@Url.Action("VerificationImage", "Admin", new { id = Model.VerificationId, slot = "selfie" })"
+                             alt="Selfie holding ID for @Model.ApplicantShortName" />
+                    }
+                    else
+                    {
+                        <svg id="mediaSelfieTarget" class="review-placeholder-svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                    }
+
+                    <div class="review-frame-tools">
+                        <button type="button" class="btn-frame-tool" data-zoom-target="mediaSelfieTarget" title="Zoom selfie" aria-label="Zoom selfie">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                <line x1="11" y1="8" x2="11" y2="14"></line>
+                                <line x1="8" y1="11" x2="14" y2="11"></line>
+                            </svg>
+                        </button>
+                        <button type="button" class="btn-frame-tool" data-rotate-target="mediaSelfieTarget" title="Rotate selfie 90 degrees" aria-label="Rotate selfie">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="review-sidebar-stack" aria-label="Verification review controls">
+            <section class="review-side-card">
+                <h2 class="review-side-heading">Applicant details</h2>
+                <ul class="applicant-detail-list">
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Name on account</span>
+                        <span class="applicant-detail-val">@Model.ApplicantFullName</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Email</span>
+                        <span class="applicant-detail-val">@Model.Email</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Mobile</span>
+                        <span class="applicant-detail-val">@Model.MobileNumber</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">ID type</span>
+                        <span class="applicant-detail-val">@Model.IdType</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Role</span>
+                        <span class="applicant-detail-val">@Model.Role</span>
+                    </li>
+                </ul>
+            </section>
+
+            @if (Model.Status == "Pending")
+            {
+                <section class="review-side-card">
+                    <h2 class="review-side-heading">Checks</h2>
+                    <div class="review-checks-list">
+                        <label class="review-check-item">
+                            <input type="checkbox"
+                                   class="review-check-input"
+                                   name="checkName"
+                                   value="true"
+                                   form="approveVerificationForm" />
+                            <span>Name on the ID matches the account name</span>
+                        </label>
+
+                        <label class="review-check-item">
+                            <input type="checkbox"
+                                   class="review-check-input"
+                                   name="checkFace"
+                                   value="true"
+                                   form="approveVerificationForm" />
+                            <span>Face on the ID matches the selfie</span>
+                        </label>
+
+                        <label class="review-check-item">
+                            <input type="checkbox"
+                                   class="review-check-input"
+                                   name="checkReadable"
+                                   value="true"
+                                   form="approveVerificationForm" />
+                            <span>ID is clear, readable and not expired</span>
+                        </label>
+
+                        <label class="review-check-item">
+                            <input type="checkbox"
+                                   class="review-check-input"
+                                   name="checkUnique"
+                                   value="true"
+                                   form="approveVerificationForm" />
+                            <span>ID is not used by another account</span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="review-side-card">
+                    <h2 class="review-side-heading">Decision</h2>
+
+                    <form asp-controller="Admin" asp-action="ApproveVerification" method="post" id="approveVerificationForm" class="m-0">
+                        <input type="hidden" name="verificationId" value="@Model.VerificationId" />
+                        <input type="hidden" name="fromReviewPage" value="true" />
+
+                        <button type="submit" id="btnApproveDecision" class="btn-decision-approve" disabled>
+                            <svg id="approveLockIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Approve</span>
+                        </button>
+                    </form>
+
+                    <div class="approve-helper-note" id="approveHelperCaption">
+                        Complete all four checks to approve.
+                    </div>
+
+                    <form asp-controller="Admin" asp-action="RejectVerification" method="post" class="m-0">
+                        <input type="hidden" name="verificationId" value="@Model.VerificationId" />
+                        <input type="hidden" name="fromReviewPage" value="true" />
+
+                        <label for="rejectReasonSelect" class="decision-field-label">Reason for rejecting</label>
+                        <select id="rejectReasonSelect" name="reason" class="form-select decision-select">
+                            <option value="">Choose a reason</option>
+                            <option value="ID photo is blurry or unreadable">ID photo is blurry or unreadable</option>
+                            <option value="Name on ID does not match account">Name on ID does not match account</option>
+                            <option value="Face on selfie does not match ID">Face on selfie does not match ID</option>
+                            <option value="ID is expired or unsupported">ID is expired or unsupported</option>
+                            <option value="Back of ID or selfie is cropped">Back of ID or selfie is cropped</option>
+                        </select>
+
+                        <label for="rejectApplicantNote" class="decision-field-label">Note to the applicant (optional)</label>
+                        <textarea id="rejectApplicantNote"
+                                  name="note"
+                                  rows="3"
+                                  class="form-control decision-textarea"
+                                  placeholder="Tell them what to fix when they resubmit."></textarea>
+
+                        <button type="submit" class="btn-decision-reject">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span>Reject and ask to resubmit</span>
+                        </button>
+                    </form>
+                </section>
+            }
+            else
+            {
+                <section class="review-side-card">
+                    <h2 class="review-side-heading">Decision</h2>
+                    <p class="small text-muted mb-2">
+                        This submission has already been <strong>@Model.Status.ToLowerInvariant()</strong>.
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <div class="alert alert-danger small py-2 px-3 mb-3">
+                            @Model.RejectionReason
+                        </div>
+                    }
+                    <a asp-controller="Admin"
+                       asp-action="VerificationQueue"
+                       class="btn-queue-review text-decoration-none d-inline-block w-100 text-center">
+                        Back to verification queue
+                    </a>
+                </section>
+            }
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-review.js" asp-append-version="true"></script>
+}

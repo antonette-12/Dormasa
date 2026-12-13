@@ -10,6 +10,8 @@
     bool isAdmin = User.IsInRole("Admin");
     bool isLandlord = User.IsInRole("Landlord");
     bool isBrowseActive = currentController == "Home" || currentController == "Listings";
+    bool isAdminQueueActive = currentController == "Admin" &&
+        (currentAction == "VerificationQueue" || currentAction == "ReviewVerification");
 
     string displayName = User.Identity?.Name ?? "Student";
     string initials = MessagingService.ComputeInitials(displayName);
@@ -57,7 +59,7 @@
                         <nav class="dormasa-nav-links" aria-label="Admin navigation">
                             <a asp-controller="Admin"
                                asp-action="VerificationQueue"
-                               class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(currentController == "Admin" && currentAction == "VerificationQueue" ? "is-active" : "")">
+                               class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(isAdminQueueActive ? "is-active" : "")">
                                 <span>Verification queue</span>
                                 @if (navPendingVerifications > 0)
                                 {
