@@ -1,8 +1,305 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model Dormasa.Web.ViewModels.BrowseViewModel
+@{
+    ViewData["Title"] = "Find your place near campus";
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    int sliderMinVal = (int)(Model.MinBudget ?? 2000m);
+    int sliderMaxVal = (int)(Model.MaxBudget ?? 6000m);
+    string[] accommodationTypes = { "Dorm", "Apartment", "Bedspace" };
+    string[] dormTypes = { "Male-only", "Female-only", "Co-ed" };
+    string[] roomTypes = { "Private", "Shared" };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@section HeroBanner {
+    <section class="hero-search-section">
+        <h1 class="hero-search-title">
+            Find your place <span class="text-dormasa-gold">near campus</span>
+        </h1>
+
+        <form method="get" asp-controller="Home" asp-action="Index" class="hero-search-bar">
+            <input type="hidden" name="UniversityId" value="0" />
+            <svg class="hero-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text"
+                   name="SearchQuery"
+                   value="@Model.SearchQuery"
+                   class="hero-search-input"
+                   placeholder="Search by school or area, e.g. PUP Sta. Mesa"
+                   aria-label="Search by school or area" />
+            <button type="submit" class="btn-hero-search">Search</button>
+        </form>
+    </section>
+}
+
+<div id="antiForgeryHolder" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<div class="browse-main-grid">
+    <aside class="filters-card" aria-label="Search filters">
+        <h2 class="filters-heading">Filters</h2>
+
+        <form id="browseFilterForm" method="get" asp-controller="Home" asp-action="Index">
+            <input type="hidden" name="SearchQuery" value="@Model.SearchQuery" />
+            <input type="hidden" name="SortBy" id="hiddenSortBy" value="@Model.SortBy" />
+
+            <div class="filter-section">
+                <label class="filter-group-label" for="universitySelect">University</label>
+                <select asp-for="UniversityId" id="universitySelect" class="form-select filter-select">
+                    <option value="0">All Universities</option>
+                    @foreach (var uni in Model.Universities)
+                    {
+                        <option value="@uni.Id">@uni.ShortName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-group-label">Accommodation type</span>
+                @foreach (string typeOption in accommodationTypes)
+                {
+                    <label class="filter-option-row">
+                        <input type="checkbox"
+                               name="Types"
+                               value="@typeOption"
+                               class="form-check-input dormasa-check"
+                               checked="@(Model.Types.Contains(typeOption))" />
+                        <span>@typeOption</span>
+                    </label>
+                }
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-group-label">Dorm type</span>
+                @foreach (string dormOption in dormTypes)
+                {
+                    <label class="filter-option-row">
+                        <input type="checkbox"
+                               name="DormTypes"
+                               value="@dormOption"
+                               class="form-check-input dormasa-check"
+                               checked="@(Model.DormTypes.Contains(dormOption))" />
+                        <span>@dormOption</span>
+                    </label>
+                }
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-group-label">Room</span>
+                @foreach (string roomOption in roomTypes)
+                {
+                    <label class="filter-option-row">
+                        <input type="checkbox"
+                               name="RoomTypes"
+                               value="@roomOption"
+                               class="form-check-input dormasa-check"
+                               checked="@(Model.RoomTypes.Contains(roomOption))" />
+                        <span>@roomOption</span>
+                    </label>
+                }
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-group-label">Budget per month</span>
+                <div class="budget-inputs-grid">
+                    <div>
+                        <label class="budget-sub-label" for="minBudgetInput">Min</label>
+                        <div class="peso-input-wrap">
+                            <span class="peso-prefix">&#8369;</span>
+                            <input type="number"
+                                   name="MinBudget"
+                                   id="minBudgetInput"
+                                   value="@(Model.MinBudget?.ToString("0"))"
+                                   placeholder="2,000"
+                                   min="500"
+                                   max="20000"
+                                   step="100"
+                                   class="budget-number-input" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="budget-sub-label" for="maxBudgetInput">Max</label>
+                        <div class="peso-input-wrap">
+                            <span class="peso-prefix">&#8369;</span>
+                            <input type="number"
+                                   name="MaxBudget"
+                                   id="maxBudgetInput"
+                                   value="@(Model.MaxBudget?.ToString("0"))"
+                                   placeholder="6,000"
+                                   min="500"
+                                   max="20000"
+                                   step="100"
+                                   class="budget-number-input" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dual-range-wrap" aria-hidden="true">
+                    <div class="dual-range-track"></div>
+                    <div class="dual-range-fill" id="budgetRangeFill"></div>
+                    <input type="range" id="minBudgetSlider" min="1000" max="10000" step="100" value="@Math.Clamp(sliderMinVal, 1000, 10000)" class="dual-range-input" />
+                    <input type="range" id="maxBudgetSlider" min="1000" max="10000" step="100" value="@Math.Clamp(sliderMaxVal, 1000, 10000)" class="dual-range-input" />
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-group-label">Minimum rating</span>
+                <label class="filter-option-row">
+                    <input type="radio"
+                           name="MinRating"
+                           value=""
+                           class="form-check-input dormasa-radio"
+                           checked="@(!Model.MinRating.HasValue || Model.MinRating.Value <= 0)" />
+                    <span>Any</span>
+                </label>
+                <label class="filter-option-row">
+                    <input type="radio"
+                           name="MinRating"
+                           value="3"
+                           class="form-check-input dormasa-radio"
+                           checked="@(Model.MinRating == 3m)" />
+                    <span>3 stars and up</span>
+                </label>
+                <label class="filter-option-row">
+                    <input type="radio"
+                           name="MinRating"
+                           value="4"
+                           class="form-check-input dormasa-radio"
+                           checked="@(Model.MinRating == 4m)" />
+                    <span>4 stars and up</span>
+                </label>
+                <label class="filter-option-row">
+                    <input type="radio"
+                           name="MinRating"
+                           value="4.5"
+                           class="form-check-input dormasa-radio"
+                           checked="@(Model.MinRating == 4.5m)" />
+                    <span>4.5 stars and up</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn-apply-filters">Apply filters</button>
+
+            <div class="text-center">
+                <a asp-controller="Home" asp-action="Index" class="reset-filters-link">Reset all</a>
+            </div>
+        </form>
+    </aside>
+
+    <section aria-label="Accommodation listings">
+        <div class="listings-topbar">
+            <h2 class="listings-count-heading">
+                @Model.TotalCount @(Model.TotalCount == 1 ? "place" : "places") near @Model.ActiveCampusName
+            </h2>
+
+            <div class="listings-controls">
+                <label class="sort-label" for="sortBySelect">Sort by</label>
+                <select asp-for="SortBy" id="sortBySelect" class="form-select sort-select">
+                    <option value="Recommended">Recommended</option>
+                    <option value="PriceAsc">Price: Low to High</option>
+                    <option value="PriceDesc">Price: High to Low</option>
+                    <option value="RatingDesc">Highest Rated</option>
+                    <option value="Nearest">Nearest to Campus</option>
+                </select>
+
+                <button type="button" id="compareCountBtn" class="btn-compare-top">
+                    Compare (<span id="compareCountText">0</span>)
+                </button>
+            </div>
+        </div>
+
+        @if (Model.Listings.Count == 0)
+        {
+            <div class="empty-results-card">
+                <h3 class="h5 fw-bold mb-2">No accommodations matched your filters</h3>
+                <p class="text-muted small mb-3">Try widening your monthly budget range or clearing a few filters.</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-dark btn-sm px-3">Reset all filters</a>
+            </div>
+        }
+        else
+        {
+            <div class="listings-grid">
+                @foreach (var item in Model.Listings)
+                {
+                    bool isSaved = Model.SavedAccommodationIds.Contains(item.Id);
+
+                    <article class="listing-card">
+                        <div class="listing-media">
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Title" class="listing-photo" />
+                            }
+                            else
+                            {
+                                <svg class="listing-placeholder-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                            }
+
+                            @if (item.IsTopRated)
+                            {
+                                <span class="badge-top-rated">Top rated</span>
+                            }
+
+                            <button type="button"
+                                    class="btn-save-heart @(isSaved ? "is-saved" : "")"
+                                    data-id="@item.Id"
+                                    data-authenticated="@(isAuthenticated ? "true" : "false")"
+                                    aria-label="Save @item.Title">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="listing-body">
+                            <div class="listing-header-row">
+                                <h3 class="listing-title">@item.Title</h3>
+                                <div class="listing-price">
+                                    &#8369;@item.MonthlyRent.ToString("N0")<span class="price-unit">/mo</span>
+                                </div>
+                            </div>
+
+                            <div class="listing-meta-line">
+                                @item.AccommodationType &middot; @item.DormType &middot; @item.RoomType
+                            </div>
+
+                            <div class="listing-meta-line">
+                                @item.FormattedDistance from @(item.University?.ShortName ?? "Campus")
+                            </div>
+
+                            <div class="listing-rating-row">
+                                <span class="listing-star" aria-hidden="true">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                    </svg>
+                                </span>
+                                <span class="listing-rating-score">@item.AverageRating.ToString("0.0")</span>
+                                <span class="listing-rating-count">(@item.ReviewCount reviews)</span>
+                            </div>
+
+                            <div class="listing-footer-row">
+                                <span class="verified-landlord-label">
+                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    Verified landlord
+                                </span>
+
+                                <label class="compare-toggle-label">
+                                    <input type="checkbox"
+                                           class="form-check-input dormasa-check compare-card-checkbox"
+                                           data-id="@item.Id" />
+                                    <span>Compare</span>
+                                </label>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
 </div>

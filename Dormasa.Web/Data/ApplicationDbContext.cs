@@ -12,6 +12,9 @@ namespace Dormasa.Web.Data
 
         public DbSet<AppUser> Users { get; set; }
         public DbSet<IdVerification> IdVerifications { get; set; }
+        public DbSet<University> Universities { get; set; }
+        public DbSet<Accommodation> Accommodations { get; set; }
+        public DbSet<SavedListing> SavedListings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -44,6 +47,58 @@ namespace Dormasa.Web.Data
                 entity.HasOne(v => v.User)
                     .WithMany()
                     .HasForeignKey(v => v.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<University>(entity =>
+            {
+                entity.ToTable("Universities");
+                entity.HasIndex(u => u.ShortName).IsUnique();
+            });
+
+            modelBuilder.Entity<Accommodation>(entity =>
+            {
+                entity.ToTable("Accommodations", t =>
+                {
+                    t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Apartment', 'Bedspace')");
+                    t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
+                    t.HasCheckConstraint("CK_Accommodations_RoomType", "[RoomType] IN ('Private', 'Shared')");
+                    t.HasCheckConstraint("CK_Accommodations_Rent", "[MonthlyRent] > 0");
+                    t.HasCheckConstraint("CK_Accommodations_Distance", "[DistanceMeters] >= 0");
+                    t.HasCheckConstraint("CK_Accommodations_Rating", "[AverageRating] >= 0 AND [AverageRating] <= 5");
+                });
+
+                entity.Property(a => a.MonthlyRent).HasPrecision(10, 2);
+                entity.Property(a => a.AverageRating).HasPrecision(3, 2);
+                entity.Property(a => a.IsActive).HasDefaultValue(true);
+                entity.Property(a => a.AvailableSlots).HasDefaultValue(1);
+                entity.Property(a => a.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(a => a.University)
+                    .WithMany(u => u.Accommodations)
+                    .HasForeignKey(a => a.UniversityId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(a => a.Landlord)
+                    .WithMany()
+                    .HasForeignKey(a => a.LandlordId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<SavedListing>(entity =>
+            {
+                entity.ToTable("SavedListings");
+                entity.HasIndex(s => new { s.UserId, s.AccommodationId }).IsUnique();
+                entity.Property(s => s.SavedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(s => s.User)
+                    .WithMany()
+                    .HasForeignKey(s => s.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(s => s.Accommodation)
+                    .WithMany()
+                    .HasForeignKey(s => s.AccommodationId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
         }
