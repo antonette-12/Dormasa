@@ -1,0 +1,167 @@
+@model Dormasa.Web.ViewModels.WriteReviewViewModel
+@{
+    var acc = Model.Listing;
+    string listingTitle = acc?.Title ?? "Listing";
+    string campusName = acc?.University?.ShortName ?? "PUP Sta. Mesa";
+    bool hasCommentError = ViewData.ModelState.TryGetValue(nameof(Model.Comment), out var commentState) && commentState.Errors.Count > 0;
+
+    string[] highlightOptions =
+    {
+        "Cleanliness",
+        "Safety",
+        "Location",
+        "Value for money",
+        "Landlord responsiveness",
+        "Noise level"
+    };
+
+    ViewData["Title"] = $"Write a review - {listingTitle}";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/details.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/review.css" asp-append-version="true" />
+}
+
+<div class="write-review-wrapper">
+    <nav class="details-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Browse</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <a asp-controller="Listings" asp-action="Details" asp-route-id="@Model.AccommodationId">@listingTitle</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>Write a review</span>
+    </nav>
+
+    <section class="write-review-card">
+        <h1 class="write-review-title">Write a review</h1>
+
+        @if (acc != null)
+        {
+            <div class="review-listing-summary">
+                <div class="review-listing-thumb">
+                    @if (!string.IsNullOrWhiteSpace(acc.ImageUrl))
+                    {
+                        <img src="@acc.ImageUrl" alt="@acc.Title" />
+                    }
+                    else
+                    {
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                    }
+                </div>
+                <div>
+                    <p class="review-listing-name">@acc.Title</p>
+                    <div class="review-listing-sub">
+                        @acc.AccommodationType &middot; @acc.DormType &middot; @acc.RoomType room
+                    </div>
+                    <div class="review-listing-sub">
+                        @acc.FormattedDistance from @campusName
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="review-stay-banner">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0 mt-1">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+            </svg>
+            <span>
+                <strong>You can review this place.</strong> Our records show you stayed here from @Model.StayPeriodRange.
+            </span>
+        </div>
+
+        <form asp-controller="Listings" asp-action="WriteReview" method="post" id="writeReviewForm" novalidate>
+            <input type="hidden" asp-for="AccommodationId" />
+            <input type="hidden" asp-for="Rating" id="ratingValueInput" />
+
+            <div class="review-section-block">
+                <span class="review-field-label">Overall rating</span>
+                <div class="review-field-hint">Tap a star</div>
+
+                <div class="star-picker-row" role="radiogroup" aria-label="Overall rating">
+                    @for (int s = 1; s <= 5; s++)
+                    {
+                        bool active = s <= Model.Rating;
+
+                        <button type="button" class="star-pick-btn" data-star="@s" aria-label="Rate @s out of 5">
+                            <svg class="star-filled @(active ? "" : "d-none")" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                            </svg>
+                            <svg class="star-empty @(active ? "d-none" : "")" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                        </button>
+                    }
+                </div>
+
+                <div class="star-live-caption" id="starLiveCaption">4 out of 5 &middot; Very good</div>
+            </div>
+
+            <div class="review-section-block">
+                <span class="review-field-label">What stood out?</span>
+                <div class="review-field-hint">Optional. Choose any that apply.</div>
+
+                <div class="standout-chips-wrap">
+                    @foreach (string option in highlightOptions)
+                    {
+                        bool isSelected = Model.Highlights != null && Model.Highlights.Contains(option);
+
+                        <label class="standout-chip @(isSelected ? "is-selected" : "")">
+                            <input type="checkbox"
+                                   name="Highlights"
+                                   value="@option"
+                                   class="visually-hidden standout-chip-input"
+                                   checked="@isSelected" />
+                            <span class="chip-check-mark" aria-hidden="true">&#10003;</span>
+                            <span>@option</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="review-section-block mb-0">
+                <label asp-for="Comment" class="review-field-label">Tell future tenants about your stay</label>
+                <div class="review-field-hint">Mention what you liked and anything that could be better.</div>
+
+                <textarea asp-for="Comment"
+                          id="reviewCommentInput"
+                          maxlength="500"
+                          data-has-server-error="@(hasCommentError ? "true" : "false")"
+                          class="review-textarea @(hasCommentError ? "is-invalid-len" : "")"
+                          placeholder="Share details about cleanliness, study areas, safety, and the landlord..."></textarea>
+
+                <div class="review-textarea-footer">
+                    <span id="minCharWarning" class="min-char-error @(hasCommentError ? "" : "d-none")">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Please write at least 20 characters so your review helps others.</span>
+                    </span>
+
+                    <span id="charCounterText" class="char-counter-label">@((Model.Comment?.Length ?? 0))/500</span>
+                </div>
+            </div>
+
+            <p class="review-attribution-note">
+                Your review will appear as <strong>@Model.PublicReviewerName</strong> with a Verified tenant badge. Reviews can't be edited after 7 days.
+            </p>
+
+            <div class="review-actions-row">
+                <button type="submit" class="btn-post-review">Post review</button>
+                <a asp-controller="Listings" asp-action="Details" asp-route-id="@Model.AccommodationId" class="cancel-review-link">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/review.js" asp-append-version="true"></script>
+}

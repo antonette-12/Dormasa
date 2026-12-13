@@ -2,16 +2,43 @@ using Dormasa.Web.Data;
 using Dormasa.Web.Models;
 using Dormasa.Web.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Dormasa.Web.Services
 {
     public class AccommodationService : IAccommodationService
     {
+        private static readonly HashSet<string> AllowedHighlights = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Cleanliness",
+            "Safety",
+            "Location",
+            "Value for money",
+            "Landlord responsiveness",
+            "Noise level"
+        };
+
         private readonly ApplicationDbContext _db;
 
         public AccommodationService(ApplicationDbContext db)
         {
             _db = db;
+        }
+
+        public static string FormatPublicReviewerName(string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                return "Verified Tenant";
+            }
+
+            string[] parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2)
+            {
+                return $"{parts[0]} {char.ToUpperInvariant(parts[1][0])}.";
+            }
+
+            return parts[0];
         }
 
         public async Task<BrowseViewModel> GetBrowseDataAsync(BrowseViewModel filter, int? currentUserId = null)
@@ -234,7 +261,10 @@ namespace Dormasa.Web.Services
                 return (false, "Please verify your ID before requesting to rent a property.");
             }
 
-            Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+            Accommodation? listing = await _db.Accommodations
+                .Include(a => a.Landlord)
+                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+
             if (listing == null)
             {
                 return (false, "Listing not found.");
@@ -263,6 +293,131 @@ namespace Dormasa.Web.Services
 
             await _db.SaveChangesAsync();
             return (true, $"Rental request sent to {listing.Landlord?.FullName ?? "the landlord"}!");
+        }
+
+        public async Task<WriteReviewViewModel?> GetWriteReviewModelAsync(int accommodationId, int userId)
+        {
+            Accommodation? listing = await _db.Accommodations
+                .Include(a => a.University)
+                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+
+            if (listing == null)
+            {
+                return null;
+            }
+
+            AppUser? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+
+            return new WriteReviewViewModel
+            {
+                AccommodationId = listing.Id,
+                Listing = listing,
+                Rating = 4,
+                PublicReviewerName = FormatPublicReviewerName(user?.FullName ?? "Juan Dela Cruz"),
+                StayPeriodRange = "Aug 2025 to Jun 2026"
+            };
+        }
+
+        public async Task<(bool Success, string? ErrorMessage, TenantReview? Review)> AddReviewAsync(
+            int userId,
+            WriteReviewViewModel model)
+        {
+            if (model == null)
+            {
+                throw new ArgumentNullException(nameof(model));
+            }
+
+            AppUser? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+            {
+                return (false, "User account not found.", null);
+            }
+
+            if (!user.IsIdVerified)
+            {
+                return (false, "Only ID-verified past tenants can leave a review.", null);
+            }
+
+            Accommodation? listing = await _db.Accommodations
+                .FirstOrDefaultAsync(a => a.Id == model.AccommodationId && a.IsActive);
+
+            if (listing == null)
+            {
+                return (false, "Listing not found.", null);
+            }
+
+            if (model.Rating < 1 || model.Rating > 5)
+            {
+                return (false, "Please select a star rating from 1 to 5.", null);
+            }
+
+            string trimmedComment = (model.Comment ?? string.Empty).Trim();
+            if (trimmedComment.Length < 20 || trimmedComment.Length > 500)
+            {
+                return (false, "Please write at least 20 characters so your review helps others.", null);
+            }
+
+            List<string> validHighlights = (model.Highlights ?? new List<string>())
+                .Where(h => !string.IsNullOrWhiteSpace(h) && AllowedHighlights.Contains(h.Trim()))
+                .Select(h => h.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            string? highlightsCsv = validHighlights.Count > 0
+                ? string.Join(", ", validHighlights)
+                : null;
+
+            IDbContextTransaction? tx = null;
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                var review = new TenantReview
+                {
+                    AccommodationId = listing.Id,
+                    ReviewerName = FormatPublicReviewerName(user.FullName),
+                    StayPeriod = "Stayed Aug 2025 – Jun 2026",
+                    ReviewMonthLabel = DateTime.Now.ToString("MMM yyyy"),
+                    Rating = model.Rating,
+                    HighlightsCsv = highlightsCsv,
+                    Comment = trimmedComment,
+                    HelpfulCount = 0,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _db.TenantReviews.Add(review);
+
+                decimal totalPoints = (listing.AverageRating * listing.ReviewCount) + model.Rating;
+                listing.ReviewCount += 1;
+                listing.AverageRating = Math.Round(totalPoints / listing.ReviewCount, 1, MidpointRounding.AwayFromZero);
+
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                return (true, null, review);
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
         }
 
         public static Dictionary<int, int> ComputeStarBreakdown(

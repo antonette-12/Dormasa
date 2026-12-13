@@ -29,6 +29,9 @@ namespace Dormasa.Web.Models
         [Range(1, 5)]
         public int Rating { get; set; } = 5;
 
+        [StringLength(200)]
+        public string? HighlightsCsv { get; set; }
+
         [Required]
         [StringLength(1000)]
         public string Comment { get; set; } = string.Empty;

@@ -443,6 +443,10 @@ namespace Dormasa.Web.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(0);
 
+                    b.Property<string>("HighlightsCsv")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("LandlordReply")
                         .HasMaxLength(600)
                         .HasColumnType("nvarchar(600)");

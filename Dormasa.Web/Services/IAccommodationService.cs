@@ -1,3 +1,4 @@
+using Dormasa.Web.Models;
 using Dormasa.Web.ViewModels;
 
 namespace Dormasa.Web.Services
@@ -9,5 +10,7 @@ namespace Dormasa.Web.Services
         Task<ListingDetailsViewModel?> GetListingDetailsAsync(int accommodationId, int? currentUserId = null, string reviewSort = "Newest");
         Task<int?> MarkReviewHelpfulAsync(int reviewId);
         Task<(bool Success, string Message)> SubmitRentalRequestAsync(int studentId, int accommodationId);
+        Task<WriteReviewViewModel?> GetWriteReviewModelAsync(int accommodationId, int userId);
+        Task<(bool Success, string? ErrorMessage, TenantReview? Review)> AddReviewAsync(int userId, WriteReviewViewModel model);
     }
 }

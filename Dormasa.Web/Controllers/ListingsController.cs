@@ -43,6 +43,54 @@ namespace Dormasa.Web.Controllers
         }
 
         [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> WriteReview(int id)
+        {
+            string? userIdClaim = User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            WriteReviewViewModel? viewModel = await _accommodationService.GetWriteReviewModelAsync(id, userId);
+            if (viewModel == null)
+            {
+                return NotFound();
+            }
+
+            return View(viewModel);
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> WriteReview(WriteReviewViewModel model)
+        {
+            string? userIdClaim = User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await PopulateReviewMetadataAsync(model, userId);
+                return View(model);
+            }
+
+            var (success, errorMessage, _) = await _accommodationService.AddReviewAsync(userId, model);
+            if (!success)
+            {
+                ModelState.AddModelError(nameof(model.Comment), errorMessage ?? "Unable to post review.");
+                await PopulateReviewMetadataAsync(model, userId);
+                return View(model);
+            }
+
+            TempData["ReviewSuccess"] = "Your review has been published.";
+            return RedirectToAction(nameof(Details), new { id = model.AccommodationId });
+        }
+
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RequestToRent(int id)
@@ -89,6 +137,17 @@ namespace Dormasa.Web.Controllers
             }
 
             return Json(new { helpfulCount = count.Value });
+        }
+
+        private async Task PopulateReviewMetadataAsync(WriteReviewViewModel model, int userId)
+        {
+            WriteReviewViewModel? meta = await _accommodationService.GetWriteReviewModelAsync(model.AccommodationId, userId);
+            if (meta != null)
+            {
+                model.Listing = meta.Listing;
+                model.PublicReviewerName = meta.PublicReviewerName;
+                model.StayPeriodRange = meta.StayPeriodRange;
+            }
         }
     }
 }
