@@ -21,6 +21,10 @@ namespace Dormasa.Web.Models
         public AppUser? Student { get; set; }
 
         [Required]
+        [StringLength(40)]
+        public string MoveInLabel { get; set; } = "Jan 2027";
+
+        [Required]
         [StringLength(20)]
         public string Status { get; set; } = "Pending";
 

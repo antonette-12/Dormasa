@@ -118,7 +118,7 @@ namespace Dormasa.Tests
         }
 
         [Test]
-        public async Task LoginPost_ValidCredentials_RedirectsToHomeIndex()
+        public async Task LoginPost_ValidLandlordCredentials_RedirectsToLandlordDashboard()
         {
             // Arrange
             using var db = CreateInMemoryContext();
@@ -148,8 +148,8 @@ namespace Dormasa.Tests
             // Assert
             Assert.That(actionResult, Is.InstanceOf<RedirectToActionResult>());
             var redirect = (RedirectToActionResult)actionResult;
-            Assert.That(redirect.ControllerName, Is.EqualTo("Home"));
-            Assert.That(redirect.ActionName, Is.EqualTo("Index"));
+            Assert.That(redirect.ControllerName, Is.EqualTo("Landlord"));
+            Assert.That(redirect.ActionName, Is.EqualTo("Dashboard"));
         }
 
         [Test]
@@ -216,7 +216,7 @@ namespace Dormasa.Tests
         }
 
         [Test]
-        public async Task RegisterPost_ValidLandlord_RedirectsToHomeIndex()
+        public async Task RegisterPost_ValidLandlord_RedirectsToVerifyIdentity()
         {
             // Arrange
             using var db = CreateInMemoryContext();

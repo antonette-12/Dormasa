@@ -1,14 +1,22 @@
-﻿@{
+﻿@using System.Security.Claims
+@using Dormasa.Web.Services
+@inject ILandlordService LandlordNavService
+@{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
-    bool isBrowseActive = currentController == "Home" || currentController == "Listings";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
     bool isVerified = User.FindFirst("IsIdVerified")?.Value == "True";
+    bool isLandlord = User.IsInRole("Landlord");
+    bool isBrowseActive = currentController == "Home" || currentController == "Listings";
 
     string displayName = User.Identity?.Name ?? "Student";
-    string[] nameParts = displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    string initials = nameParts.Length >= 2
-        ? $"{char.ToUpperInvariant(nameParts[0][0])}{char.ToUpperInvariant(nameParts[1][0])}"
-        : (nameParts.Length == 1 ? char.ToUpperInvariant(nameParts[0][0]).ToString() : "JD");
+    string initials = MessagingService.ComputeInitials(displayName);
+
+    int navUnreadCount = 0;
+    if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int navUserId))
+    {
+        navUnreadCount = await LandlordNavService.GetUnreadMessageCountAsync(navUserId);
+    }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -28,25 +36,55 @@
         <div class="dormasa-shell-container">
             <div class="dormasa-navbar">
                 <div class="dormasa-nav-left">
-                    <a asp-controller="Home" asp-action="Index" class="dormasa-brand">
-                        <span class="dormasa-logo-mark">D</span>
-                        <span class="dormasa-brand-text">Dormasa</span>
-                    </a>
+                    @if (isLandlord)
+                    {
+                        <a asp-controller="Landlord" asp-action="Dashboard" class="dormasa-brand">
+                            <span class="dormasa-logo-mark">D</span>
+                            <span class="dormasa-brand-text">Dormasa</span>
+                        </a>
 
-                    <nav class="dormasa-nav-links" aria-label="Main navigation">
-                        <a asp-controller="Home"
-                           asp-action="Index"
-                           class="dormasa-nav-link @(isBrowseActive ? "is-active" : "")">
-                            Browse
+                        <nav class="dormasa-nav-links" aria-label="Landlord navigation">
+                            <a asp-controller="Landlord"
+                               asp-action="Dashboard"
+                               class="dormasa-nav-link @(currentController == "Landlord" && currentAction == "Dashboard" ? "is-active" : "")">
+                                Dashboard
+                            </a>
+                            <a href="#" class="dormasa-nav-link">Post a listing</a>
+                            <a asp-controller="Messages"
+                               asp-action="Index"
+                               class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(currentController == "Messages" ? "is-active" : "")">
+                                <span>Messages</span>
+                                @if (navUnreadCount > 0)
+                                {
+                                    <span style="background: #F3A21E; color: #121D33; font-size: 0.72rem; font-weight: 800; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;">
+                                        @navUnreadCount
+                                    </span>
+                                }
+                            </a>
+                        </nav>
+                    }
+                    else
+                    {
+                        <a asp-controller="Home" asp-action="Index" class="dormasa-brand">
+                            <span class="dormasa-logo-mark">D</span>
+                            <span class="dormasa-brand-text">Dormasa</span>
                         </a>
-                        <a href="#" class="dormasa-nav-link">Saved</a>
-                        <a href="#" class="dormasa-nav-link">Compare</a>
-                        <a asp-controller="Messages"
-                           asp-action="Index"
-                           class="dormasa-nav-link @(currentController == "Messages" ? "is-active" : "")">
-                            Messages
-                        </a>
-                    </nav>
+
+                        <nav class="dormasa-nav-links" aria-label="Main navigation">
+                            <a asp-controller="Home"
+                               asp-action="Index"
+                               class="dormasa-nav-link @(isBrowseActive ? "is-active" : "")">
+                                Browse
+                            </a>
+                            <a href="#" class="dormasa-nav-link">Saved</a>
+                            <a href="#" class="dormasa-nav-link">Compare</a>
+                            <a asp-controller="Messages"
+                               asp-action="Index"
+                               class="dormasa-nav-link @(currentController == "Messages" ? "is-active" : "")">
+                                Messages
+                            </a>
+                        </nav>
+                    }
                 </div>
 
                 <div class="dormasa-nav-right">
@@ -58,7 +96,7 @@
                                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                                     <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
-                                Verified
+                                @(isLandlord ? "Verified landlord" : "Verified")
                             </span>
                         }
                         else
@@ -75,11 +113,11 @@
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
                                 <li class="px-3 py-2 small">
                                     <div class="fw-bold text-dark">@displayName</div>
-                                    <div class="text-muted">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</div>
+                                    <div class="text-muted">@User.FindFirst(ClaimTypes.Role)?.Value</div>
                                 </li>
                                 <li><hr class="dropdown-divider my-1" /></li>
                                 <li>
-     <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                                         <button type="submit" class="dropdown-item small text-danger fw-semibold">
                                             Log out
                                         </button>

@@ -67,6 +67,7 @@ namespace Dormasa.Web.Data
                     t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Apartment', 'Bedspace')");
                     t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
                     t.HasCheckConstraint("CK_Accommodations_RoomType", "[RoomType] IN ('Private', 'Shared')");
+                    t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft')");
                     t.HasCheckConstraint("CK_Accommodations_Rent", "[MonthlyRent] > 0");
                     t.HasCheckConstraint("CK_Accommodations_Distance", "[DistanceMeters] >= 0");
                     t.HasCheckConstraint("CK_Accommodations_Rating", "[AverageRating] >= 0 AND [AverageRating] <= 5");
@@ -74,6 +75,7 @@ namespace Dormasa.Web.Data
 
                 entity.Property(a => a.MonthlyRent).HasPrecision(10, 2);
                 entity.Property(a => a.AverageRating).HasPrecision(3, 2);
+                entity.Property(a => a.ListingStatus).HasDefaultValue("Active");
                 entity.Property(a => a.IsActive).HasDefaultValue(true);
                 entity.Property(a => a.AvailableSlots).HasDefaultValue(3);
                 entity.Property(a => a.TotalSlots).HasDefaultValue(12);
@@ -174,6 +176,7 @@ namespace Dormasa.Web.Data
                     t.HasCheckConstraint("CK_RentalRequests_Status", "[Status] IN ('Pending', 'Approved', 'Declined')");
                 });
 
+                entity.Property(r => r.MoveInLabel).HasDefaultValue("Jan 2027");
                 entity.Property(r => r.Status).HasDefaultValue("Pending");
                 entity.Property(r => r.RequestedAt).HasDefaultValueSql("GETUTCDATE()");
 

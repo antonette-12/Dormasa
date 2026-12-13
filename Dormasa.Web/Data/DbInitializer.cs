@@ -92,7 +92,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Study area,CCTV and guard,Individual lockers,Water included,Common lounge",
-                        PhotoCount = 5
+                        PhotoCount = 5,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -114,7 +116,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
-                        PhotoCount = 6
+                        PhotoCount = 6,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -136,7 +140,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Private, 1–2 per unit",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Aircon ready,No curfew",
-                        PhotoCount = 6
+                        PhotoCount = 6,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -158,7 +164,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
-                        PhotoCount = 4
+                        PhotoCount = 4,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -180,7 +188,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Private, solo or duo",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Air-conditioning,Own bathroom,CCTV and guard,Study desk,Visitor lounge",
-                        PhotoCount = 6
+                        PhotoCount = 6,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -202,7 +212,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Shared, 6 per room",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Water included,Shared kitchen,CCTV and guard,Individual lockers,Laundry area",
-                        PhotoCount = 4
+                        PhotoCount = 4,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -224,7 +236,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Study area,Air-conditioning,CCTV and guard,Elevator,Laundry area",
-                        PhotoCount = 6
+                        PhotoCount = 6,
+                        ListingStatus = "Active",
+                        IsActive = true
                     },
                     new Accommodation
                     {
@@ -246,7 +260,9 @@ namespace Dormasa.Web.Data
                         RoomCapacityLabel = "Private, solo studio",
                         DepositTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Study desk,No curfew",
-                        PhotoCount = 6
+                        PhotoCount = 6,
+                        ListingStatus = "Active",
+                        IsActive = true
                     }
                 };
 
@@ -263,9 +279,9 @@ namespace Dormasa.Web.Data
                 {
                     string defaultHash = authService.HashPassword("Dormasa@123");
 
-                    AppUser ana = await EnsureLandlordAsync(db, "Ana R.", "ana.r@dormasa.ph", defaultHash);
-                    AppUser rey = await EnsureLandlordAsync(db, "Rey T.", "rey.t@dormasa.ph", defaultHash);
-                    AppUser liza = await EnsureLandlordAsync(db, "Liza M.", "liza.m@dormasa.ph", defaultHash);
+                    AppUser ana = await EnsureUserAsync(db, "Ana R.", "ana.r@dormasa.ph", defaultHash, "Landlord");
+                    AppUser rey = await EnsureUserAsync(db, "Rey T.", "rey.t@dormasa.ph", defaultHash, "Landlord");
+                    AppUser liza = await EnsureUserAsync(db, "Liza M.", "liza.m@dormasa.ph", defaultHash, "Landlord");
 
                     Accommodation? sampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
                     Accommodation? mabini = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Mabini Bedspaces");
@@ -493,13 +509,134 @@ namespace Dormasa.Web.Data
 
                 await db.SaveChangesAsync();
             }
+
+            if (!await db.Accommodations.AnyAsync(a => a.Title == "Sampaguita Annex"))
+            {
+                string defaultHash = authService.HashPassword("Dormasa@123");
+                AppUser ana = await EnsureUserAsync(db, "Ana R.", "ana.r@dormasa.ph", defaultHash, "Landlord");
+                AppUser juan = await EnsureUserAsync(db, "Juan Dela Cruz", "student@school.edu", defaultHash, "Student");
+                AppUser bea = await EnsureUserAsync(db, "Bea Cruz", "bea.cruz@school.edu", defaultHash, "Student");
+
+                University? pup = await db.Universities.FirstOrDefaultAsync(u => u.ShortName == "PUP Sta. Mesa")
+                    ?? await db.Universities.FirstOrDefaultAsync();
+
+                Accommodation? sampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
+
+                if (pup != null && sampaguita != null)
+                {
+                    sampaguita.LandlordId = ana.Id;
+                    sampaguita.ListingStatus = "Active";
+                    sampaguita.IsActive = true;
+
+                    var annex = new Accommodation
+                    {
+                        UniversityId = pup.Id,
+                        LandlordId = ana.Id,
+                        Title = "Sampaguita Annex",
+                        AccommodationType = "Dorm",
+                        DormType = "Female-only",
+                        RoomType = "Shared",
+                        MonthlyRent = 4200m,
+                        DistanceMeters = 300,
+                        Address = "Teresa Ext., Sta. Mesa, Manila",
+                        Description = "Annex building of Sampaguita Dorm with shared 4-bed rooms and study lounge.",
+                        AverageRating = 4.5m,
+                        ReviewCount = 14,
+                        IsTopRated = false,
+                        AvailableSlots = 0,
+                        TotalSlots = 8,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        ListingStatus = "Full",
+                        IsActive = false
+                    };
+
+                    var narraStudio = new Accommodation
+                    {
+                        UniversityId = pup.Id,
+                        LandlordId = ana.Id,
+                        Title = "Narra Studio",
+                        AccommodationType = "Apartment",
+                        DormType = "Co-ed",
+                        RoomType = "Private",
+                        MonthlyRent = 8000m,
+                        DistanceMeters = 550,
+                        Address = "Pureza St., Sta. Mesa, Manila",
+                        Description = "Newly renovated private studio unit currently being prepared for listing.",
+                        AverageRating = 0m,
+                        ReviewCount = 0,
+                        IsTopRated = false,
+                        AvailableSlots = 0,
+                        TotalSlots = 1,
+                        RoomCapacityLabel = "Private studio",
+                        DepositTerms = "1 month",
+                        ListingStatus = "Draft",
+                        IsActive = false
+                    };
+
+                    db.Accommodations.AddRange(annex, narraStudio);
+                    await db.SaveChangesAsync();
+
+                    if (!await db.RentalRequests.AnyAsync(r => r.AccommodationId == sampaguita.Id && r.Status == "Pending"))
+                    {
+                        db.RentalRequests.Add(new RentalRequest
+                        {
+                            AccommodationId = sampaguita.Id,
+                            StudentId = juan.Id,
+                            MoveInLabel = "Jan 2027",
+                            Status = "Pending",
+                            RequestedAt = DateTime.UtcNow.AddHours(-2)
+                        });
+                    }
+
+                    bool hasBeaThread = await db.Conversations.AnyAsync(c =>
+                        c.StudentId == bea.Id && c.LandlordId == ana.Id && c.AccommodationId == annex.Id);
+
+                    if (!hasBeaThread)
+                    {
+                        var beaThread = new Conversation
+                        {
+                            StudentId = bea.Id,
+                            LandlordId = ana.Id,
+                            AccommodationId = annex.Id,
+                            LastMessageAt = DateTime.UtcNow.AddMinutes(-12)
+                        };
+
+                        db.Conversations.Add(beaThread);
+                        await db.SaveChangesAsync();
+
+                        db.ChatMessages.AddRange(
+                            new ChatMessage
+                            {
+                                ConversationId = beaThread.Id,
+                                SenderId = bea.Id,
+                                Content = "Hi Ms. Ana! Will any slot open in Sampaguita Annex next term?",
+                                DisplayTimeLabel = "9:40 AM",
+                                IsRead = false,
+                                SentAt = DateTime.UtcNow.AddMinutes(-15)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = beaThread.Id,
+                                SenderId = bea.Id,
+                                Content = "I can also join a waitlist if one is available.",
+                                DisplayTimeLabel = "9:42 AM",
+                                IsRead = false,
+                                SentAt = DateTime.UtcNow.AddMinutes(-12)
+                            });
+                    }
+
+                    await db.SaveChangesAsync();
+                }
+            }
         }
 
-        private static async Task<AppUser> EnsureLandlordAsync(
+        private static async Task<AppUser> EnsureUserAsync(
             ApplicationDbContext db,
             string fullName,
             string email,
-            string passwordHash)
+            string passwordHash,
+            string role)
         {
             AppUser? existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (existing != null)
@@ -507,19 +644,19 @@ namespace Dormasa.Web.Data
                 return existing;
             }
 
-            var landlord = new AppUser
+            var user = new AppUser
             {
                 FullName = fullName,
                 Email = email,
                 PasswordHash = passwordHash,
-                Role = "Landlord",
+                Role = role,
                 IsIdVerified = true,
                 AccountStatus = "Active"
             };
 
-            db.Users.Add(landlord);
+            db.Users.Add(user);
             await db.SaveChangesAsync();
-            return landlord;
+            return user;
         }
     }
 }

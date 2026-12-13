@@ -1,0 +1,265 @@
+@model Dormasa.Web.ViewModels.LandlordDashboardViewModel
+@{
+    ViewData["Title"] = "Landlord Dashboard";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<div class="landlord-dashboard-wrap">
+    <header class="dashboard-greeting-row">
+        <div>
+            <h1 class="dashboard-greeting-title">Welcome back, @Model.FirstName</h1>
+            <p class="dashboard-greeting-sub">Here's what needs your attention today.</p>
+        </div>
+
+        <a href="#" class="btn-post-listing">
+            <span aria-hidden="true">+</span>
+            <span>Post a listing</span>
+        </a>
+    </header>
+
+    @if (TempData["DashboardSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mt-3 mb-0" role="alert">@okMsg</div>
+    }
+    @if (TempData["DashboardError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mt-3 mb-0" role="alert">@errMsg</div>
+    }
+
+    <section class="dashboard-kpi-grid" aria-label="Dashboard summary metrics">
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5L12 3l9 7.5"></path>
+                    <path d="M5 9.5V20h14V9.5"></path>
+                    <path d="M9.5 20v-6h5v6"></path>
+                </svg>
+            </div>
+            <div class="kpi-label">Active listings</div>
+            <div class="kpi-value">@Model.ActiveListingsCount</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+            <div class="kpi-label">Open rental requests</div>
+            <div class="kpi-value">@Model.OpenRequestsCount</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </div>
+            <div class="kpi-label">Unread messages</div>
+            <div class="kpi-value">@Model.UnreadMessagesCount</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+            </div>
+            <div class="kpi-label">Average rating</div>
+            <div class="kpi-value">@(Model.OverallAverageRating > 0 ? Model.OverallAverageRating.ToString("0.0") : "—")</div>
+        </div>
+    </section>
+
+    <section class="dashboard-section-card" aria-label="Rental requests">
+        <h2 class="dashboard-card-heading">Rental requests</h2>
+
+        @if (Model.PendingRequests.Count == 0)
+        {
+            <p class="text-muted small mb-0">No pending rental requests right now.</p>
+        }
+        else
+        {
+            @foreach (var req in Model.PendingRequests)
+            {
+                <div class="rental-request-row">
+                    <div class="request-left">
+                        <span class="request-student-avatar">@req.StudentInitials</span>
+                        <div>
+                            <div class="request-student-top">
+                                <strong>@req.StudentPublicName</strong>
+                                @if (req.StudentIsVerified)
+                                {
+                                    <span class="request-verified-tag">&#10003; Verified student</span>
+                                }
+                            </div>
+                            <div class="request-sub-line">
+                                Wants to rent <strong>@req.AccommodationTitle</strong> &middot; Move-in @req.MoveInLabel
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="request-actions">
+                        <form asp-controller="Landlord" asp-action="DeclineRequest" method="post" class="m-0">
+                            <input type="hidden" name="requestId" value="@req.RequestId" />
+                            <button type="submit" class="btn-req-decline">Decline</button>
+                        </form>
+
+                        <form asp-controller="Landlord" asp-action="ApproveRequest" method="post" class="m-0">
+                            <input type="hidden" name="requestId" value="@req.RequestId" />
+                            <button type="submit" class="btn-req-approve">Approve</button>
+                        </form>
+
+                        <form asp-controller="Landlord" asp-action="MessageStudent" method="post" class="m-0">
+                            <input type="hidden" name="requestId" value="@req.RequestId" />
+                            <button type="submit" class="btn-req-message-link">Message</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        }
+    </section>
+
+    <section class="dashboard-section-card" aria-label="My listings">
+        <div class="listings-header-bar">
+            <h2 class="dashboard-card-heading mb-0">My listings</h2>
+            <span class="listings-total-count">
+                @Model.Listings.Count @(Model.Listings.Count == 1 ? "listing" : "listings")
+            </span>
+        </div>
+
+        @if (Model.Listings.Count == 0)
+        {
+            <div class="py-4 text-center text-muted small">
+                You haven't posted any listings yet.
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model.Listings)
+            {
+                <div class="my-listing-row">
+                    <div class="my-listing-main">
+                        <div class="my-listing-thumb">
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Title" />
+                            }
+                            else
+                            {
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                            }
+                        </div>
+
+                        <div>
+                            <p class="my-listing-title">@item.Title</p>
+                            <div class="my-listing-type">
+                                @item.AccommodationType &middot; @item.DormType &middot; @item.RoomType
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="my-listing-price">
+                        &#8369;@item.MonthlyRent.ToString("N0")<span class="price-unit">/mo</span>
+                    </div>
+
+                    <div>
+                        <div class="my-listing-slots-label">Slots available</div>
+                        <div class="my-listing-slots-val">
+                            @(item.ListingStatus == "Draft" ? "Not set" : $"{item.AvailableSlots} of {item.TotalSlots}")
+                        </div>
+                    </div>
+
+                    <div>
+                        @if (item.ReviewCount > 0)
+                        {
+                            <span class="my-listing-rating">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="#F3A21E" aria-hidden="true">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                </svg>
+                                <span>@item.AverageRating.ToString("0.0") (@item.ReviewCount)</span>
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="my-listing-no-reviews">No reviews yet</span>
+                        }
+                    </div>
+
+                    <div>
+                        @if (item.ListingStatus == "Active")
+                        {
+                            <span class="status-pill status-active">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                </svg>
+                                <span>Active</span>
+                            </span>
+                        }
+                        else if (item.ListingStatus == "Full")
+                        {
+                            <span class="status-pill status-full">
+                                <span aria-hidden="true">&times;</span>
+                                <span>Full</span>
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="status-pill status-draft">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 15 14"></polyline>
+                                </svg>
+                                <span>Draft</span>
+                            </span>
+                        }
+                    </div>
+
+                    <div class="my-listing-actions">
+                        <a href="#" class="btn-listing-edit">Edit</a>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn-listing-kebab" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for @item.Title">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <circle cx="12" cy="5" r="2"></circle>
+                                    <circle cx="12" cy="12" r="2"></circle>
+                                    <circle cx="12" cy="19" r="2"></circle>
+                                </svg>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                <li>
+                                    <a asp-controller="Listings" asp-action="Details" asp-route-id="@item.Id" class="dropdown-item small">
+                                        View public listing
+                                    </a>
+                                </li>
+                                <li>
+                                    <form asp-controller="Landlord" asp-action="ToggleDraft" asp-route-id="@item.Id" method="post" class="m-0">
+                                        <button type="submit" class="dropdown-item small">
+                                            @(item.ListingStatus == "Draft" ? "Publish listing" : "Move to Draft")
+                                        </button>
+                                    </form>
+                                </li>
+                                <li><hr class="dropdown-divider my-1" /></li>
+                                <li>
+                                    <form asp-controller="Landlord" asp-action="DeleteListing" asp-route-id="@item.Id" method="post" class="m-0">
+                                        <button type="submit" class="dropdown-item small text-danger fw-semibold">
+                                            Delete listing
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </section>
+</div>

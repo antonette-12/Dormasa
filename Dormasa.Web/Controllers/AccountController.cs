@@ -30,6 +30,10 @@ namespace Dormasa.Web.Controllers
         {
             if (User?.Identity?.IsAuthenticated == true)
             {
+                if (User.IsInRole("Landlord"))
+                {
+                    return RedirectToAction("Dashboard", "Landlord");
+                }
                 return RedirectToAction("Index", "Home");
             }
 
@@ -59,6 +63,11 @@ namespace Dormasa.Web.Controllers
                 return Redirect(model.ReturnUrl);
             }
 
+            if (user.Role == "Landlord")
+            {
+                return RedirectToAction("Dashboard", "Landlord");
+            }
+
             return RedirectToAction("Index", "Home");
         }
 
@@ -67,6 +76,10 @@ namespace Dormasa.Web.Controllers
         {
             if (User?.Identity?.IsAuthenticated == true)
             {
+                if (User.IsInRole("Landlord"))
+                {
+                    return RedirectToAction("Dashboard", "Landlord");
+                }
                 return RedirectToAction("Index", "Home");
             }
 
@@ -129,6 +142,11 @@ namespace Dormasa.Web.Controllers
             }
 
             TempData["VerificationSubmitted"] = "Your ID has been submitted for verification.";
+            if (User.IsInRole("Landlord"))
+            {
+                return RedirectToAction("Dashboard", "Landlord");
+            }
+
             return RedirectToAction("Index", "Home");
         }
 

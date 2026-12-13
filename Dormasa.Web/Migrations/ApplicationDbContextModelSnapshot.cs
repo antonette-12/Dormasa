@@ -96,6 +96,13 @@ namespace Dormasa.Web.Migrations
                     b.Property<int>("LandlordId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ListingStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Active");
+
                     b.Property<decimal>("MonthlyRent")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -144,6 +151,8 @@ namespace Dormasa.Web.Migrations
                             t.HasCheckConstraint("CK_Accommodations_Distance", "[DistanceMeters] >= 0");
 
                             t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
+
+                            t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft')");
 
                             t.HasCheckConstraint("CK_Accommodations_Rating", "[AverageRating] >= 0 AND [AverageRating] <= 5");
 
@@ -360,6 +369,13 @@ namespace Dormasa.Web.Migrations
 
                     b.Property<int>("AccommodationId")
                         .HasColumnType("int");
+
+                    b.Property<string>("MoveInLabel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("Jan 2027");
 
                     b.Property<DateTime>("RequestedAt")
                         .ValueGeneratedOnAdd()

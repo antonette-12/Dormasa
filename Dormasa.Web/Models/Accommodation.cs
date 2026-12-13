@@ -82,6 +82,10 @@ namespace Dormasa.Web.Models
         [Range(1, 30)]
         public int PhotoCount { get; set; } = 6;
 
+        [Required]
+        [StringLength(20)]
+        public string ListingStatus { get; set; } = "Active"; // Active, Full, or Draft
+
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
