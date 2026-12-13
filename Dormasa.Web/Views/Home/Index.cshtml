@@ -226,18 +226,24 @@
 
                     <article class="listing-card">
                         <div class="listing-media">
-                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                            {
-                                <img src="@item.ImageUrl" alt="@item.Title" class="listing-photo" />
-                            }
-                            else
-                            {
-                                <svg class="listing-placeholder-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
-                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                                    <polyline points="21 15 16 10 5 21"></polyline>
-                                </svg>
-                            }
+                            <a asp-controller="Listings"
+                               asp-action="Details"
+                               asp-route-id="@item.Id"
+                               class="w-100 h-100 d-flex align-items-center justify-content-center text-decoration-none"
+                               aria-label="View @item.Title">
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.Title" class="listing-photo" />
+                                }
+                                else
+                                {
+                                    <svg class="listing-placeholder-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                }
+                            </a>
 
                             @if (item.IsTopRated)
                             {
@@ -257,7 +263,14 @@
 
                         <div class="listing-body">
                             <div class="listing-header-row">
-                                <h3 class="listing-title">@item.Title</h3>
+                                <h3 class="listing-title">
+                                    <a asp-controller="Listings"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="text-decoration-none text-reset">
+                                        @item.Title
+                                    </a>
+                                </h3>
                                 <div class="listing-price">
                                     &#8369;@item.MonthlyRent.ToString("N0")<span class="price-unit">/mo</span>
                                 </div>

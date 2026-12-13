@@ -17,6 +17,8 @@ namespace Dormasa.Web.Data
         public DbSet<SavedListing> SavedListings { get; set; }
         public DbSet<Conversation> Conversations { get; set; }
         public DbSet<ChatMessage> ChatMessages { get; set; }
+        public DbSet<TenantReview> TenantReviews { get; set; }
+        public DbSet<RentalRequest> RentalRequests { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -73,7 +75,12 @@ namespace Dormasa.Web.Data
                 entity.Property(a => a.MonthlyRent).HasPrecision(10, 2);
                 entity.Property(a => a.AverageRating).HasPrecision(3, 2);
                 entity.Property(a => a.IsActive).HasDefaultValue(true);
-                entity.Property(a => a.AvailableSlots).HasDefaultValue(1);
+                entity.Property(a => a.AvailableSlots).HasDefaultValue(3);
+                entity.Property(a => a.TotalSlots).HasDefaultValue(12);
+                entity.Property(a => a.RoomCapacityLabel).HasDefaultValue("Shared, 4 per room");
+                entity.Property(a => a.DepositTerms).HasDefaultValue("1 month");
+                entity.Property(a => a.AmenitiesCsv).HasDefaultValue("Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included");
+                entity.Property(a => a.PhotoCount).HasDefaultValue(6);
                 entity.Property(a => a.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
 
                 entity.HasOne(a => a.University)
@@ -140,6 +147,44 @@ namespace Dormasa.Web.Data
                 entity.HasOne(m => m.Sender)
                     .WithMany()
                     .HasForeignKey(m => m.SenderId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<TenantReview>(entity =>
+            {
+                entity.ToTable("TenantReviews", t =>
+                {
+                    t.HasCheckConstraint("CK_TenantReviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
+                    t.HasCheckConstraint("CK_TenantReviews_HelpfulCount", "[HelpfulCount] >= 0");
+                });
+
+                entity.Property(r => r.HelpfulCount).HasDefaultValue(0);
+                entity.Property(r => r.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(r => r.Accommodation)
+                    .WithMany(a => a.Reviews)
+                    .HasForeignKey(r => r.AccommodationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<RentalRequest>(entity =>
+            {
+                entity.ToTable("RentalRequests", t =>
+                {
+                    t.HasCheckConstraint("CK_RentalRequests_Status", "[Status] IN ('Pending', 'Approved', 'Declined')");
+                });
+
+                entity.Property(r => r.Status).HasDefaultValue("Pending");
+                entity.Property(r => r.RequestedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(r => r.Accommodation)
+                    .WithMany()
+                    .HasForeignKey(r => r.AccommodationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(r => r.Student)
+                    .WithMany()
+                    .HasForeignKey(r => r.StudentId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }

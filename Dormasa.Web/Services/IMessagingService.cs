@@ -17,5 +17,7 @@ namespace Dormasa.Web.Services
             int conversationId,
             string content,
             string? attachmentUrl = null);
+
+        Task<int?> GetOrCreateConversationAsync(int studentId, int accommodationId);
     }
 }

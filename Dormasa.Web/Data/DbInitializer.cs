@@ -83,11 +83,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 2800m,
                         DistanceMeters = 400,
                         Address = "Mabini St., Sta. Mesa, Manila",
-                        Description = "Budget-friendly shared bedspace with study desks, Wi-Fi, and 24/7 CCTV near PUP Main Gate.",
+                        Description = "Budget-friendly shared bedspace near PUP Main Gate with individual lockers, study desks, Wi-Fi, and 24/7 CCTV.",
                         AverageRating = 4.6m,
                         ReviewCount = 38,
                         IsTopRated = true,
-                        AvailableSlots = 4
+                        AvailableSlots = 4,
+                        TotalSlots = 16,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Study area,CCTV and guard,Individual lockers,Water included,Common lounge",
+                        PhotoCount = 5
                     },
                     new Accommodation
                     {
@@ -100,11 +105,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 4500m,
                         DistanceMeters = 250,
                         Address = "Teresa St., Sta. Mesa, Manila",
-                        Description = "Clean, secure female dormitory just a 3-minute walk from PUP Sta. Mesa with biometric entry.",
+                        Description = "A female-only dormitory a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.",
                         AverageRating = 4.8m,
                         ReviewCount = 52,
                         IsTopRated = true,
-                        AvailableSlots = 3
+                        AvailableSlots = 3,
+                        TotalSlots = 12,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
+                        PhotoCount = 6
                     },
                     new Accommodation
                     {
@@ -117,11 +127,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 8000m,
                         DistanceMeters = 600,
                         Address = "Pureza St., Sta. Mesa, Manila",
-                        Description = "Private studio apartment near LRT-2 Pureza and PUP with own bathroom and kitchenette.",
+                        Description = "Private studio apartment near LRT-2 Pureza and PUP with own bathroom, kitchenette, and sub-metered utilities.",
                         AverageRating = 4.4m,
                         ReviewCount = 19,
                         IsTopRated = false,
-                        AvailableSlots = 2
+                        AvailableSlots = 2,
+                        TotalSlots = 8,
+                        RoomCapacityLabel = "Private, 1–2 per unit",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Aircon ready,No curfew",
+                        PhotoCount = 6
                     },
                     new Accommodation
                     {
@@ -134,11 +149,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 3900m,
                         DistanceMeters = 900,
                         Address = "Altura St., Sta. Mesa, Manila",
-                        Description = "Spacious co-ed student dormitory with common study lounge and laundry area.",
+                        Description = "Spacious co-ed student dormitory with separated male and female wings, common study lounge, and laundry area.",
                         AverageRating = 4.1m,
                         ReviewCount = 7,
                         IsTopRated = false,
-                        AvailableSlots = 5
+                        AvailableSlots = 5,
+                        TotalSlots = 20,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
+                        PhotoCount = 4
                     },
                     new Accommodation
                     {
@@ -151,11 +171,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 6500m,
                         DistanceMeters = 750,
                         Address = "V. Mapa St., Sta. Mesa, Manila",
-                        Description = "Quiet private room apartment with air-conditioning, fiber internet, and sub-metered utilities.",
+                        Description = "Quiet private room apartment with air-conditioning, fiber internet, and sub-metered electricity and water.",
                         AverageRating = 4.7m,
                         ReviewCount = 24,
                         IsTopRated = false,
-                        AvailableSlots = 2
+                        AvailableSlots = 2,
+                        TotalSlots = 10,
+                        RoomCapacityLabel = "Private, solo or duo",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Air-conditioning,Own bathroom,CCTV and guard,Study desk,Visitor lounge",
+                        PhotoCount = 6
                     },
                     new Accommodation
                     {
@@ -168,11 +193,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 3200m,
                         DistanceMeters = 1100,
                         Address = "Old Sta. Mesa, Manila",
-                        Description = "Affordable female bedspace with individual lockers, drinking water included, and curfew security.",
+                        Description = "Affordable female bedspace with individual lockers, purified drinking water included, and evening guard duty.",
                         AverageRating = 3.9m,
                         ReviewCount = 11,
                         IsTopRated = false,
-                        AvailableSlots = 6
+                        AvailableSlots = 6,
+                        TotalSlots = 18,
+                        RoomCapacityLabel = "Shared, 6 per room",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Water included,Shared kitchen,CCTV and guard,Individual lockers,Laundry area",
+                        PhotoCount = 4
                     },
                     new Accommodation
                     {
@@ -185,11 +215,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 5500m,
                         DistanceMeters = 180,
                         Address = "Dapitan St., Sampaloc, Manila",
-                        Description = "Modern student dorm steps away from UST Dapitan Gate with study pods and Wi-Fi.",
+                        Description = "Modern student dorm steps away from UST Dapitan Gate with study pods and fiber Wi-Fi.",
                         AverageRating = 4.7m,
                         ReviewCount = 41,
                         IsTopRated = true,
-                        AvailableSlots = 3
+                        AvailableSlots = 3,
+                        TotalSlots = 16,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Study area,Air-conditioning,CCTV and guard,Elevator,Laundry area",
+                        PhotoCount = 6
                     },
                     new Accommodation
                     {
@@ -206,7 +241,12 @@ namespace Dormasa.Web.Data
                         AverageRating = 4.6m,
                         ReviewCount = 29,
                         IsTopRated = true,
-                        AvailableSlots = 2
+                        AvailableSlots = 2,
+                        TotalSlots = 12,
+                        RoomCapacityLabel = "Private, solo studio",
+                        DepositTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Study desk,No curfew",
+                        PhotoCount = 6
                     }
                 };
 
@@ -219,142 +259,237 @@ namespace Dormasa.Web.Data
                 AppUser? student = await db.Users.FirstOrDefaultAsync(u => u.Email == "student@school.edu")
                     ?? await db.Users.FirstOrDefaultAsync(u => u.Role == "Student");
 
-                if (student == null)
+                if (student != null)
                 {
-                    return;
+                    string defaultHash = authService.HashPassword("Dormasa@123");
+
+                    AppUser ana = await EnsureLandlordAsync(db, "Ana R.", "ana.r@dormasa.ph", defaultHash);
+                    AppUser rey = await EnsureLandlordAsync(db, "Rey T.", "rey.t@dormasa.ph", defaultHash);
+                    AppUser liza = await EnsureLandlordAsync(db, "Liza M.", "liza.m@dormasa.ph", defaultHash);
+
+                    Accommodation? sampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
+                    Accommodation? mabini = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Mabini Bedspaces");
+                    Accommodation? luna = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
+
+                    if (sampaguita != null && mabini != null && luna != null)
+                    {
+                        sampaguita.LandlordId = ana.Id;
+                        mabini.LandlordId = rey.Id;
+                        luna.LandlordId = liza.Id;
+                        await db.SaveChangesAsync();
+
+                        DateTime now = DateTime.UtcNow;
+
+                        var threadAna = new Conversation
+                        {
+                            StudentId = student.Id,
+                            LandlordId = ana.Id,
+                            AccommodationId = sampaguita.Id,
+                            LastMessageAt = now.AddMinutes(-5)
+                        };
+
+                        var threadRey = new Conversation
+                        {
+                            StudentId = student.Id,
+                            LandlordId = rey.Id,
+                            AccommodationId = mabini.Id,
+                            LastMessageAt = now.AddDays(-1)
+                        };
+
+                        var threadLiza = new Conversation
+                        {
+                            StudentId = student.Id,
+                            LandlordId = liza.Id,
+                            AccommodationId = luna.Id,
+                            LastMessageAt = now.AddDays(-3)
+                        };
+
+                        db.Conversations.AddRange(threadAna, threadRey, threadLiza);
+                        await db.SaveChangesAsync();
+
+                        db.ChatMessages.AddRange(
+                            new ChatMessage
+                            {
+                                ConversationId = threadAna.Id,
+                                SenderId = ana.Id,
+                                Content = "Hi Juan! Thanks for your interest in Sampaguita Dorm.",
+                                DisplayTimeLabel = "10:12 AM",
+                                IsRead = true,
+                                SentAt = now.AddMinutes(-17)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadAna.Id,
+                                SenderId = student.Id,
+                                Content = "Hello! Is there still a slot for next semester?",
+                                DisplayTimeLabel = "10:15 AM",
+                                IsRead = true,
+                                SentAt = now.AddMinutes(-14)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadAna.Id,
+                                SenderId = ana.Id,
+                                Content = "Yes, 3 slots are left in the shared rooms. Would you like to visit this weekend?",
+                                DisplayTimeLabel = "10:20 AM",
+                                IsRead = false,
+                                SentAt = now.AddMinutes(-9)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadAna.Id,
+                                SenderId = student.Id,
+                                Content = "Yes please. Saturday afternoon works for me.",
+                                DisplayTimeLabel = "10:22 AM",
+                                IsRead = true,
+                                SentAt = now.AddMinutes(-7)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadAna.Id,
+                                SenderId = ana.Id,
+                                Content = "Great, Saturday at 2 PM. Please bring a valid ID.",
+                                DisplayTimeLabel = "10:24 AM",
+                                IsRead = false,
+                                SentAt = now.AddMinutes(-5)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadRey.Id,
+                                SenderId = student.Id,
+                                Content = "Hi Sir Rey! Do you still have bedspace slots near PUP?",
+                                DisplayTimeLabel = "Yesterday",
+                                IsRead = true,
+                                SentAt = now.AddDays(-1).AddMinutes(-20)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadRey.Id,
+                                SenderId = rey.Id,
+                                Content = "The male-only room still has one slot open.",
+                                DisplayTimeLabel = "Yesterday",
+                                IsRead = true,
+                                SentAt = now.AddDays(-1)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadLiza.Id,
+                                SenderId = student.Id,
+                                Content = "Good day! How much is the monthly rent for the private room?",
+                                DisplayTimeLabel = "Mon",
+                                IsRead = true,
+                                SentAt = now.AddDays(-3).AddMinutes(-15)
+                            },
+                            new ChatMessage
+                            {
+                                ConversationId = threadLiza.Id,
+                                SenderId = liza.Id,
+                                Content = "Thanks for asking! The private room is ₱6,500.",
+                                DisplayTimeLabel = "Mon",
+                                IsRead = true,
+                                SentAt = now.AddDays(-3)
+                            });
+
+                        await db.SaveChangesAsync();
+                    }
                 }
+            }
 
-                string defaultHash = authService.HashPassword("Dormasa@123");
-
-                AppUser ana = await EnsureLandlordAsync(db, "Ana R.", "ana.r@dormasa.ph", defaultHash);
-                AppUser rey = await EnsureLandlordAsync(db, "Rey T.", "rey.t@dormasa.ph", defaultHash);
-                AppUser liza = await EnsureLandlordAsync(db, "Liza M.", "liza.m@dormasa.ph", defaultHash);
-
+            if (!await db.TenantReviews.AnyAsync())
+            {
                 Accommodation? sampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
                 Accommodation? mabini = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Mabini Bedspaces");
+                Accommodation? narra = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Narra Apartments");
                 Accommodation? luna = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
 
-                if (sampaguita == null || mabini == null || luna == null)
+                if (sampaguita != null)
                 {
-                    return;
+                    sampaguita.Description = "A female-only dormitory a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.";
+                    sampaguita.AvailableSlots = 3;
+                    sampaguita.TotalSlots = 12;
+                    sampaguita.RoomCapacityLabel = "Shared, 4 per room";
+                    sampaguita.DepositTerms = "1 month";
+                    sampaguita.AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included";
+                    sampaguita.PhotoCount = 6;
+
+                    DateTime now = DateTime.UtcNow;
+
+                    db.TenantReviews.AddRange(
+                        new TenantReview
+                        {
+                            AccommodationId = sampaguita.Id,
+                            ReviewerName = "Maria S.",
+                            StayPeriod = "Stayed Aug 2025 – Jun 2026",
+                            ReviewMonthLabel = "Jul 2026",
+                            Rating = 5,
+                            Comment = "Quiet at night and the owner fixes problems quickly. Walking to campus takes about five minutes.",
+                            HelpfulCount = 4,
+                            CreatedAt = now.AddDays(-10)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = sampaguita.Id,
+                            ReviewerName = "Jessa L.",
+                            StayPeriod = "Stayed Jun 2025 – May 2026",
+                            ReviewMonthLabel = "Jun 2026",
+                            Rating = 4,
+                            Comment = "Clean rooms and a good study area. Water pressure on the top floor can be weak in the morning.",
+                            LandlordReply = "Thanks, Jessa. We have had the pump checked.",
+                            HelpfulCount = 2,
+                            CreatedAt = now.AddDays(-40)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = sampaguita.Id,
+                            ReviewerName = "Carla D.",
+                            StayPeriod = "Stayed Aug 2024 – Jun 2025",
+                            ReviewMonthLabel = "Jun 2025",
+                            Rating = 5,
+                            Comment = "Felt safe because of the guard and the curfew. Worth the price so close to school.",
+                            HelpfulCount = 6,
+                            CreatedAt = now.AddDays(-395)
+                        });
                 }
 
-                sampaguita.LandlordId = ana.Id;
-                mabini.LandlordId = rey.Id;
-                luna.LandlordId = liza.Id;
-                await db.SaveChangesAsync();
-
-                DateTime now = DateTime.UtcNow;
-
-                var threadAna = new Conversation
+                if (mabini != null)
                 {
-                    StudentId = student.Id,
-                    LandlordId = ana.Id,
-                    AccommodationId = sampaguita.Id,
-                    LastMessageAt = now.AddMinutes(-5)
-                };
-
-                var threadRey = new Conversation
-                {
-                    StudentId = student.Id,
-                    LandlordId = rey.Id,
-                    AccommodationId = mabini.Id,
-                    LastMessageAt = now.AddDays(-1)
-                };
-
-                var threadLiza = new Conversation
-                {
-                    StudentId = student.Id,
-                    LandlordId = liza.Id,
-                    AccommodationId = luna.Id,
-                    LastMessageAt = now.AddDays(-3)
-                };
-
-                db.Conversations.AddRange(threadAna, threadRey, threadLiza);
-                await db.SaveChangesAsync();
-
-                db.ChatMessages.AddRange(
-                    new ChatMessage
+                    mabini.RoomCapacityLabel = "Shared, 4 per room";
+                    mabini.TotalSlots = 16;
+                    db.TenantReviews.Add(new TenantReview
                     {
-                        ConversationId = threadAna.Id,
-                        SenderId = ana.Id,
-                        Content = "Hi Juan! Thanks for your interest in Sampaguita Dorm.",
-                        DisplayTimeLabel = "10:12 AM",
-                        IsRead = true,
-                        SentAt = now.AddMinutes(-17)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadAna.Id,
-                        SenderId = student.Id,
-                        Content = "Hello! Is there still a slot for next semester?",
-                        DisplayTimeLabel = "10:15 AM",
-                        IsRead = true,
-                        SentAt = now.AddMinutes(-14)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadAna.Id,
-                        SenderId = ana.Id,
-                        Content = "Yes, 3 slots are left in the shared rooms. Would you like to visit this weekend?",
-                        DisplayTimeLabel = "10:20 AM",
-                        IsRead = false,
-                        SentAt = now.AddMinutes(-9)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadAna.Id,
-                        SenderId = student.Id,
-                        Content = "Yes please. Saturday afternoon works for me.",
-                        DisplayTimeLabel = "10:22 AM",
-                        IsRead = true,
-                        SentAt = now.AddMinutes(-7)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadAna.Id,
-                        SenderId = ana.Id,
-                        Content = "Great, Saturday at 2 PM. Please bring a valid ID.",
-                        DisplayTimeLabel = "10:24 AM",
-                        IsRead = false,
-                        SentAt = now.AddMinutes(-5)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadRey.Id,
-                        SenderId = student.Id,
-                        Content = "Hi Sir Rey! Do you still have bedspace slots near PUP?",
-                        DisplayTimeLabel = "Yesterday",
-                        IsRead = true,
-                        SentAt = now.AddDays(-1).AddMinutes(-20)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadRey.Id,
-                        SenderId = rey.Id,
-                        Content = "The male-only room still has one slot open.",
-                        DisplayTimeLabel = "Yesterday",
-                        IsRead = true,
-                        SentAt = now.AddDays(-1)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadLiza.Id,
-                        SenderId = student.Id,
-                        Content = "Good day! How much is the monthly rent for the private room?",
-                        DisplayTimeLabel = "Mon",
-                        IsRead = true,
-                        SentAt = now.AddDays(-3).AddMinutes(-15)
-                    },
-                    new ChatMessage
-                    {
-                        ConversationId = threadLiza.Id,
-                        SenderId = liza.Id,
-                        Content = "Thanks for asking! The private room is ₱6,500.",
-                        DisplayTimeLabel = "Mon",
-                        IsRead = true,
-                        SentAt = now.AddDays(-3)
+                        AccommodationId = mabini.Id,
+                        ReviewerName = "Paolo M.",
+                        StayPeriod = "Stayed Aug 2025 – Jun 2026",
+                        ReviewMonthLabel = "Jul 2026",
+                        Rating = 5,
+                        Comment = "Very affordable for PUP students and the Wi-Fi is reliable during exam week.",
+                        HelpfulCount = 5,
+                        CreatedAt = DateTime.UtcNow.AddDays(-15)
                     });
+                }
+
+                if (narra != null)
+                {
+                    narra.RoomCapacityLabel = "Private, 1–2 per unit";
+                    narra.TotalSlots = 8;
+                }
+
+                if (luna != null)
+                {
+                    luna.RoomCapacityLabel = "Private, solo or duo";
+                    luna.TotalSlots = 10;
+                    db.TenantReviews.Add(new TenantReview
+                    {
+                        AccommodationId = luna.Id,
+                        ReviewerName = "Bea R.",
+                        StayPeriod = "Stayed Jul 2025 – May 2026",
+                        ReviewMonthLabel = "Jun 2026",
+                        Rating = 5,
+                        Comment = "Peaceful building with clean private rooms and responsive caretaker.",
+                        HelpfulCount = 3,
+                        CreatedAt = DateTime.UtcNow.AddDays(-25)
+                    });
+                }
 
                 await db.SaveChangesAsync();
             }

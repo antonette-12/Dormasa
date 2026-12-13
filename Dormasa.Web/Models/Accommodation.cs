@@ -26,15 +26,15 @@ namespace Dormasa.Web.Models
 
         [Required]
         [StringLength(20)]
-        public string AccommodationType { get; set; } = "Dorm"; // Dorm, Apartment, Bedspace
+        public string AccommodationType { get; set; } = "Dorm";
 
         [Required]
         [StringLength(20)]
-        public string DormType { get; set; } = "Co-ed"; // Male-only, Female-only, Co-ed
+        public string DormType { get; set; } = "Co-ed";
 
         [Required]
         [StringLength(20)]
-        public string RoomType { get; set; } = "Shared"; // Private, Shared
+        public string RoomType { get; set; } = "Shared";
 
         [Required]
         [Range(500, 100000)]
@@ -62,15 +62,38 @@ namespace Dormasa.Web.Models
         public bool IsTopRated { get; set; }
 
         [Range(0, 500)]
-        public int AvailableSlots { get; set; } = 1;
+        public int AvailableSlots { get; set; } = 3;
+
+        [Range(1, 500)]
+        public int TotalSlots { get; set; } = 12;
+
+        [Required]
+        [StringLength(60)]
+        public string RoomCapacityLabel { get; set; } = "Shared, 4 per room";
+
+        [Required]
+        [StringLength(60)]
+        public string DepositTerms { get; set; } = "1 month";
+
+        [Required]
+        [StringLength(400)]
+        public string AmenitiesCsv { get; set; } = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included";
+
+        [Range(1, 30)]
+        public int PhotoCount { get; set; } = 6;
 
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        public ICollection<TenantReview> Reviews { get; set; } = new List<TenantReview>();
+
         public string FormattedDistance =>
             DistanceMeters >= 1000
                 ? $"{(DistanceMeters / 1000.0):0.#} km"
                 : $"{DistanceMeters} m";
+
+        public int EstimatedWalkMinutes =>
+            Math.Max(1, (int)Math.Round(DistanceMeters / 80.0));
     }
 }

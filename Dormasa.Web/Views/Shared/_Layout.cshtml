@@ -1,6 +1,6 @@
 ﻿@{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
-    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    bool isBrowseActive = currentController == "Home" || currentController == "Listings";
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
     bool isVerified = User.FindFirst("IsIdVerified")?.Value == "True";
 
@@ -36,7 +36,7 @@
                     <nav class="dormasa-nav-links" aria-label="Main navigation">
                         <a asp-controller="Home"
                            asp-action="Index"
-                           class="dormasa-nav-link @(currentController == "Home" && currentAction == "Index" ? "is-active" : "")">
+                           class="dormasa-nav-link @(isBrowseActive ? "is-active" : "")">
                             Browse
                         </a>
                         <a href="#" class="dormasa-nav-link">Saved</a>
@@ -79,7 +79,7 @@
                                 </li>
                                 <li><hr class="dropdown-divider my-1" /></li>
                                 <li>
-                                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+     <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                                         <button type="submit" class="dropdown-item small text-danger fw-semibold">
                                             Log out
                                         </button>

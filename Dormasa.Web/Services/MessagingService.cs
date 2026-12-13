@@ -88,7 +88,7 @@ namespace Dormasa.Web.Services
                     PartnerIsVerified = partnerVerified,
                     PartnerRoleLabel = roleLabel,
                     AccommodationTitle = conv.Accommodation?.Title ?? "Accommodation",
-                    LastMessagePreview = lastMsg?.Content ?? "No messages yet.",
+                    LastMessagePreview = lastMsg?.Content ?? "Start the conversation",
                     LastMessageTimeLabel = FormatTimeLabel(lastMsg),
                     UnreadCount = unreadCount
                 });
@@ -203,7 +203,7 @@ namespace Dormasa.Web.Services
                 _db.ChatMessages.Add(newMessage);
                 conv.LastMessageAt = nowUtc;
 
-                await _db.SaveChangesAsync();
+                await dbSaveChangesAsync();
 
                 if (tx != null)
                 {
@@ -228,6 +228,46 @@ namespace Dormasa.Web.Services
                 }
             }
         }
+
+        public async Task<int?> GetOrCreateConversationAsync(int studentId, int accommodationId)
+        {
+            Accommodation? listing = await _db.Accommodations
+                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+
+            if (listing == null)
+            {
+                return null;
+            }
+
+            Conversation? existing = await _db.Conversations.FirstOrDefaultAsync(c =>
+                c.AccommodationId == accommodationId &&
+                ((c.StudentId == studentId && c.LandlordId == listing.LandlordId) ||
+                 (c.LandlordId == studentId)));
+
+            if (existing != null)
+            {
+                return existing.Id;
+            }
+
+            if (studentId == listing.LandlordId)
+            {
+                return null;
+            }
+
+            var conversation = new Conversation
+            {
+                StudentId = studentId,
+                LandlordId = listing.LandlordId,
+                AccommodationId = accommodationId,
+                LastMessageAt = DateTime.UtcNow
+            };
+
+            _db.Conversations.Add(conversation);
+            await _db.SaveChangesAsync();
+            return conversation.Id;
+        }
+
+        private Task<int> dbSaveChangesAsync() => _db.SaveChangesAsync();
 
         private static string FormatTimeLabel(ChatMessage? message)
         {

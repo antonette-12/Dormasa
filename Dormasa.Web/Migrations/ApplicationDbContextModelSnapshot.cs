@@ -40,10 +40,17 @@ namespace Dormasa.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("AmenitiesCsv")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .HasDefaultValue("Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included");
+
                     b.Property<int>("AvailableSlots")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
-                        .HasDefaultValue(1);
+                        .HasDefaultValue(3);
 
                     b.Property<decimal>("AverageRating")
                         .HasPrecision(3, 2)
@@ -53,6 +60,13 @@ namespace Dormasa.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("DepositTerms")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasDefaultValue("1 month");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -86,8 +100,20 @@ namespace Dormasa.Web.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<int>("PhotoCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(6);
+
                     b.Property<int>("ReviewCount")
                         .HasColumnType("int");
+
+                    b.Property<string>("RoomCapacityLabel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasDefaultValue("Shared, 4 per room");
 
                     b.Property<string>("RoomType")
                         .IsRequired()
@@ -98,6 +124,11 @@ namespace Dormasa.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("TotalSlots")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(12);
 
                     b.Property<int>("UniversityId")
                         .HasColumnType("int");
@@ -319,6 +350,44 @@ namespace Dormasa.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dormasa.Web.Models.RentalRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccommodationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccommodationId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("RentalRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalRequests_Status", "[Status] IN ('Pending', 'Approved', 'Declined')");
+                        });
+                });
+
             modelBuilder.Entity("Dormasa.Web.Models.SavedListing", b =>
                 {
                     b.Property<int>("Id")
@@ -346,6 +415,66 @@ namespace Dormasa.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("SavedListings", (string)null);
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.TenantReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccommodationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("HelpfulCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("LandlordReply")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReviewMonthLabel")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReviewerName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("StayPeriod")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccommodationId");
+
+                    b.ToTable("TenantReviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TenantReviews_HelpfulCount", "[HelpfulCount] >= 0");
+
+                            t.HasCheckConstraint("CK_TenantReviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
+                        });
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.University", b =>
@@ -455,6 +584,25 @@ namespace Dormasa.Web.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Dormasa.Web.Models.RentalRequest", b =>
+                {
+                    b.HasOne("Dormasa.Web.Models.Accommodation", "Accommodation")
+                        .WithMany()
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dormasa.Web.Models.AppUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Accommodation");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("Dormasa.Web.Models.SavedListing", b =>
                 {
                     b.HasOne("Dormasa.Web.Models.Accommodation", "Accommodation")
@@ -472,6 +620,22 @@ namespace Dormasa.Web.Migrations
                     b.Navigation("Accommodation");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.TenantReview", b =>
+                {
+                    b.HasOne("Dormasa.Web.Models.Accommodation", "Accommodation")
+                        .WithMany("Reviews")
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Accommodation");
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.Accommodation", b =>
+                {
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.Conversation", b =>

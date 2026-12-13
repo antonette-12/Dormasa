@@ -150,9 +150,9 @@
                             </div>
                         </div>
 
-                        <a asp-controller="Home"
-                           asp-action="Index"
-                           asp-route-SearchQuery="@activeAcc.Title"
+                        <a asp-controller="Listings"
+                           asp-action="Details"
+                           asp-route-id="@activeAcc.Id"
                            class="chat-view-listing-link">
                             View listing
                         </a>
