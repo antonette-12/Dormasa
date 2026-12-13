@@ -1,0 +1,249 @@
+@model Dormasa.Web.ViewModels.MessagesViewModel
+@{
+    ViewData["Title"] = "Messages";
+    int? activeId = Model.ActiveConversation?.Id;
+    var activeAcc = Model.ActiveConversation?.Accommodation;
+    int? lastOutgoingId = Model.ActiveMessages
+        .LastOrDefault(m => m.SenderId == Model.CurrentUserId)?.Id;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/messages.css" asp-append-version="true" />
+}
+
+<section class="messages-shell" aria-label="Messages workspace">
+    <aside class="inbox-pane" aria-label="Conversations list">
+        <div class="inbox-header">
+            <h1 class="inbox-title">Messages</h1>
+
+            <form method="get" asp-controller="Messages" asp-action="Index" class="inbox-search-box">
+                @if (Model.UnreadOnly)
+                {
+                    <input type="hidden" name="unread" value="true" />
+                }
+                <svg class="inbox-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text"
+                       name="q"
+                       id="threadSearchInput"
+                       value="@Model.SearchTerm"
+                       class="inbox-search-input"
+                       placeholder="Search conversations"
+                       aria-label="Search conversations" />
+            </form>
+
+            <div class="inbox-pills">
+                <a asp-controller="Messages"
+                   asp-action="Index"
+                   asp-route-q="@Model.SearchTerm"
+                   class="inbox-pill @(!Model.UnreadOnly ? "is-active" : "")">
+                    All
+                </a>
+                <a asp-controller="Messages"
+                   asp-action="Index"
+                   asp-route-unread="true"
+                   asp-route-q="@Model.SearchTerm"
+                   class="inbox-pill @(Model.UnreadOnly ? "is-active" : "")">
+                    Unread (@Model.UnreadThreadCount)
+                </a>
+            </div>
+        </div>
+
+        <div class="thread-list">
+            @if (Model.Threads.Count == 0)
+            {
+                <div class="p-4 text-center text-muted small">
+                    No conversations found.
+                </div>
+            }
+            else
+            {
+                @foreach (var thread in Model.Threads)
+                {
+                    bool isSelected = activeId.HasValue && activeId.Value == thread.ConversationId;
+
+                    <a asp-controller="Messages"
+                       asp-action="Index"
+                       asp-route-id="@thread.ConversationId"
+                       asp-route-markRead="true"
+                       class="thread-row @(isSelected ? "is-active" : "")"
+                       data-search="@thread.PartnerName @thread.AccommodationTitle @thread.LastMessagePreview">
+                        <span class="thread-avatar">@thread.PartnerInitials</span>
+
+                        <div class="thread-info">
+                            <div class="thread-top-line">
+                                <span class="thread-partner-name">@thread.PartnerName</span>
+                                <span class="thread-time">@thread.LastMessageTimeLabel</span>
+                            </div>
+
+                            <div class="thread-listing-name">@thread.AccommodationTitle</div>
+
+                            <div class="thread-preview-line">
+                                <span class="thread-preview-text @(thread.UnreadCount > 0 ? "is-unread" : "")">
+                                    @thread.LastMessagePreview
+                                </span>
+
+                                @if (thread.UnreadCount > 0)
+                                {
+                                    <span class="unread-count-badge">@thread.UnreadCount</span>
+                                }
+                            </div>
+                        </div>
+                    </a>
+                }
+            }
+        </div>
+    </aside>
+
+    <div class="chat-pane">
+        @if (Model.ActiveConversation == null)
+        {
+            <div class="empty-chat-state">
+                <h2 class="h5 fw-bold text-dark mb-2">Select a conversation</h2>
+                <p class="small mb-0">Your messages with verified landlords and students will appear here.</p>
+            </div>
+        }
+        else
+        {
+            <header class="chat-header">
+                <span class="thread-avatar">@Model.ActivePartnerInitials</span>
+                <div>
+                    <h2 class="chat-partner-name">@Model.ActivePartnerName</h2>
+                    @if (Model.ActivePartnerIsVerified)
+                    {
+                        <div class="chat-verified-sub">
+                            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <span>@Model.ActivePartnerRoleLabel</span>
+                        </div>
+                    }
+                </div>
+            </header>
+
+            <div class="chat-body" id="chatScrollBody">
+                @if (activeAcc != null)
+                {
+                    <div class="chat-listing-banner">
+                        <div class="chat-listing-left">
+                            <div class="chat-listing-thumb">
+                                @if (!string.IsNullOrWhiteSpace(activeAcc.ImageUrl))
+                                {
+                                    <img src="@activeAcc.ImageUrl" alt="@activeAcc.Title" />
+                                }
+                                else
+                                {
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                }
+                            </div>
+                            <div>
+                                <p class="chat-listing-title">@activeAcc.Title</p>
+                                <div class="chat-listing-meta">
+                                    &#8369;@activeAcc.MonthlyRent.ToString("N0") / month &middot; @activeAcc.AccommodationType &middot; @activeAcc.RoomType room
+                                </div>
+                            </div>
+                        </div>
+
+                        <a asp-controller="Home"
+                           asp-action="Index"
+                           asp-route-SearchQuery="@activeAcc.Title"
+                           class="chat-view-listing-link">
+                            View listing
+                        </a>
+                    </div>
+                }
+
+                <div class="chat-safety-banner">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                    </svg>
+                    <span>
+                        <strong>Stay safe.</strong> Visit the place before you pay, and never send money to anyone outside Dormasa.
+                    </span>
+                </div>
+
+                <div class="chat-date-divider">
+                    <span class="chat-date-pill">Today</span>
+                </div>
+
+                <div class="chat-messages-stream">
+                    @foreach (var msg in Model.ActiveMessages)
+                    {
+                        bool isOutgoing = msg.SenderId == Model.CurrentUserId;
+                        string timeText = !string.IsNullOrWhiteSpace(msg.DisplayTimeLabel)
+                            ? msg.DisplayTimeLabel
+                            : msg.SentAt.ToLocalTime().ToString("h:mm tt");
+
+                        if (isOutgoing && lastOutgoingId.HasValue && msg.Id == lastOutgoingId.Value && msg.IsRead)
+                        {
+                            timeText = $"{timeText} · Seen";
+                        }
+
+                        <div class="bubble-group @(isOutgoing ? "is-outgoing" : "is-incoming")">
+                            <div class="chat-bubble @(isOutgoing ? "bubble-outgoing" : "bubble-incoming")">
+                                @if (!string.IsNullOrWhiteSpace(msg.AttachmentUrl))
+                                {
+                                    <img src="@msg.AttachmentUrl" alt="Chat attachment" class="bubble-attachment-img" />
+                                }
+                                <span>@msg.Content</span>
+                            </div>
+                            <div class="bubble-timestamp">@timeText</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <footer class="chat-composer">
+                <form asp-controller="Messages"
+                      asp-action="Send"
+                      method="post"
+                      enctype="multipart/form-data"
+                      id="chatComposerForm">
+                    <input type="hidden" name="conversationId" value="@Model.ActiveConversation.Id" />
+                    <input type="file" name="attachment" id="chatAttachmentInput" accept=".jpg,.jpeg,.png" class="visually-hidden" />
+
+                    <div id="attachmentChip" class="composer-attachment-chip d-none">
+                        <span id="attachmentFileName"></span>
+                        <button type="button" id="clearAttachmentBtn" class="btn-close" style="font-size: 0.6rem;" aria-label="Remove attachment"></button>
+                    </div>
+
+                    <div class="composer-row">
+                        <button type="button" id="chatAttachBtn" class="btn-chat-attach" aria-label="Attach photo">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        </button>
+
+                        <input type="text"
+                               name="content"
+                               id="chatMessageInput"
+                               class="chat-text-input"
+                               placeholder="Write a message"
+                               maxlength="1000"
+                               autocomplete="off" />
+
+                        <button type="submit" class="btn-chat-send" aria-label="Send message">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </footer>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/messages.js" asp-append-version="true"></script>
+}

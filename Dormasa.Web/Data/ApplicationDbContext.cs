@@ -15,6 +15,8 @@ namespace Dormasa.Web.Data
         public DbSet<University> Universities { get; set; }
         public DbSet<Accommodation> Accommodations { get; set; }
         public DbSet<SavedListing> SavedListings { get; set; }
+        public DbSet<Conversation> Conversations { get; set; }
+        public DbSet<ChatMessage> ChatMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -100,6 +102,45 @@ namespace Dormasa.Web.Data
                     .WithMany()
                     .HasForeignKey(s => s.AccommodationId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Conversation>(entity =>
+            {
+                entity.ToTable("Conversations");
+                entity.HasIndex(c => new { c.StudentId, c.LandlordId, c.AccommodationId }).IsUnique();
+                entity.Property(c => c.LastMessageAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(c => c.Student)
+                    .WithMany()
+                    .HasForeignKey(c => c.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(c => c.Landlord)
+                    .WithMany()
+                    .HasForeignKey(c => c.LandlordId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(c => c.Accommodation)
+                    .WithMany()
+                    .HasForeignKey(c => c.AccommodationId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ChatMessage>(entity =>
+            {
+                entity.ToTable("ChatMessages");
+                entity.Property(m => m.IsRead).HasDefaultValue(false);
+                entity.Property(m => m.SentAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(m => m.Conversation)
+                    .WithMany(c => c.Messages)
+                    .HasForeignKey(m => m.ConversationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(m => m.Sender)
+                    .WithMany()
+                    .HasForeignKey(m => m.SenderId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

@@ -41,7 +41,11 @@
                         </a>
                         <a href="#" class="dormasa-nav-link">Saved</a>
                         <a href="#" class="dormasa-nav-link">Compare</a>
-                        <a href="#" class="dormasa-nav-link">Messages</a>
+                        <a asp-controller="Messages"
+                           asp-action="Index"
+                           class="dormasa-nav-link @(currentController == "Messages" ? "is-active" : "")">
+                            Messages
+                        </a>
                     </nav>
                 </div>
 
