@@ -10,10 +10,12 @@ namespace Dormasa.Web.Controllers
     public class LandlordController : Controller
     {
         private readonly ILandlordService _landlordService;
+        private readonly IWebHostEnvironment? _env;
 
-        public LandlordController(ILandlordService landlordService)
+        public LandlordController(ILandlordService landlordService, IWebHostEnvironment? env = null)
         {
             _landlordService = landlordService;
+            _env = env;
         }
 
         [HttpGet]
@@ -26,6 +28,55 @@ namespace Dormasa.Web.Controllers
 
             LandlordDashboardViewModel viewModel = await _landlordService.GetDashboardAsync(landlordId);
             return View(viewModel);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> PostListing(int? id = null)
+        {
+            if (!TryGetUserId(out int landlordId))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            PostListingViewModel? viewModel = await _landlordService.GetPostListingModelAsync(landlordId, id);
+            if (viewModel == null)
+            {
+                return NotFound();
+            }
+
+            if (viewModel.Address == "Address pending")
+            {
+                viewModel.Address = string.Empty;
+            }
+
+            return View(viewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PostListing(PostListingViewModel model)
+        {
+            if (!TryGetUserId(out int landlordId))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            string webRoot = _env?.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var (success, errorMessage, saved) = await _landlordService.SaveListingAsync(landlordId, model, webRoot);
+
+            if (!success || saved == null)
+            {
+                PostListingViewModel? meta = await _landlordService.GetPostListingModelAsync(landlordId);
+                model.Universities = meta?.Universities ?? new();
+                ModelState.AddModelError(string.Empty, errorMessage ?? "Unable to save listing.");
+                return View(model);
+            }
+
+            TempData["DashboardSuccess"] = saved.ListingStatus == "Draft"
+                ? $"Saved \"{saved.Title}\" as a draft."
+                : $"Published \"{saved.Title}\" successfully!";
+
+            return RedirectToAction(nameof(Dashboard));
         }
 
         [HttpPost]

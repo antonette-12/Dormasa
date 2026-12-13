@@ -40,6 +40,13 @@ namespace Dormasa.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("AdvancePaymentTerms")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)")
+                        .HasDefaultValue("1 month");
+
                     b.Property<string>("AmenitiesCsv")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -55,6 +62,11 @@ namespace Dormasa.Web.Migrations
                     b.Property<decimal>("AverageRating")
                         .HasPrecision(3, 2)
                         .HasColumnType("decimal(3,2)");
+
+                    b.Property<int>("BedsPerRoom")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(4);
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -111,6 +123,10 @@ namespace Dormasa.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(6);
+
+                    b.Property<string>("PhotoUrlsCsv")
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
 
                     b.Property<int>("ReviewCount")
                         .HasColumnType("int");

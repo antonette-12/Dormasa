@@ -49,7 +49,12 @@
                                class="dormasa-nav-link @(currentController == "Landlord" && currentAction == "Dashboard" ? "is-active" : "")">
                                 Dashboard
                             </a>
-                            <a href="#" class="dormasa-nav-link">Post a listing</a>
+                            <a asp-controller="Landlord"
+                               asp-action="PostListing"
+                               asp-route-id=""
+                               class="dormasa-nav-link @(currentController == "Landlord" && currentAction == "PostListing" ? "is-active" : "")">
+                                Post a listing
+                            </a>
                             <a asp-controller="Messages"
                                asp-action="Index"
                                class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(currentController == "Messages" ? "is-active" : "")">

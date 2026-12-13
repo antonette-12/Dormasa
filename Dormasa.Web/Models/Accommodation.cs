@@ -36,6 +36,9 @@ namespace Dormasa.Web.Models
         [StringLength(20)]
         public string RoomType { get; set; } = "Shared";
 
+        [Range(1, 20)]
+        public int BedsPerRoom { get; set; } = 4;
+
         [Required]
         [Range(500, 100000)]
         public decimal MonthlyRent { get; set; }
@@ -52,6 +55,9 @@ namespace Dormasa.Web.Models
 
         [StringLength(300)]
         public string? ImageUrl { get; set; }
+
+        [StringLength(1500)]
+        public string? PhotoUrlsCsv { get; set; }
 
         [Range(0, 5)]
         public decimal AverageRating { get; set; }
@@ -76,15 +82,19 @@ namespace Dormasa.Web.Models
         public string DepositTerms { get; set; } = "1 month";
 
         [Required]
+        [StringLength(60)]
+        public string AdvancePaymentTerms { get; set; } = "1 month";
+
+        [Required]
         [StringLength(400)]
         public string AmenitiesCsv { get; set; } = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included";
 
-        [Range(1, 30)]
+        [Range(0, 30)]
         public int PhotoCount { get; set; } = 6;
 
         [Required]
         [StringLength(20)]
-        public string ListingStatus { get; set; } = "Active"; // Active, Full, or Draft
+        public string ListingStatus { get; set; } = "Active";
 
         public bool IsActive { get; set; } = true;
 

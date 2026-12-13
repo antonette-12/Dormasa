@@ -14,7 +14,7 @@
             <p class="dashboard-greeting-sub">Here's what needs your attention today.</p>
         </div>
 
-        <a href="#" class="btn-post-listing">
+        <a asp-controller="Landlord" asp-action="PostListing" class="btn-post-listing">
             <span aria-hidden="true">+</span>
             <span>Post a listing</span>
         </a>
@@ -224,7 +224,12 @@
                     </div>
 
                     <div class="my-listing-actions">
-                        <a href="#" class="btn-listing-edit">Edit</a>
+                        <a asp-controller="Landlord"
+                           asp-action="PostListing"
+                           asp-route-id="@item.Id"
+                           class="btn-listing-edit">
+                            Edit
+                        </a>
 
                         <div class="dropdown">
                             <button type="button" class="btn-listing-kebab" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for @item.Title">

@@ -75,6 +75,8 @@ namespace Dormasa.Web.Data
 
                 entity.Property(a => a.MonthlyRent).HasPrecision(10, 2);
                 entity.Property(a => a.AverageRating).HasPrecision(3, 2);
+                entity.Property(a => a.BedsPerRoom).HasDefaultValue(4);
+                entity.Property(a => a.AdvancePaymentTerms).HasDefaultValue("1 month");
                 entity.Property(a => a.ListingStatus).HasDefaultValue("Active");
                 entity.Property(a => a.IsActive).HasDefaultValue(true);
                 entity.Property(a => a.AvailableSlots).HasDefaultValue(3);

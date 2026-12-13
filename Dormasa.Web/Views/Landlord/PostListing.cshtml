@@ -1,0 +1,433 @@
+@model Dormasa.Web.ViewModels.PostListingViewModel
+@{
+    bool isEditing = Model.Id.HasValue && Model.Id.Value > 0;
+    string pageTitle = isEditing ? "Edit listing" : "Post a listing";
+    ViewData["Title"] = pageTitle;
+
+    string[] dormTypes = { "Male-only", "Female-only", "Co-ed" };
+    string[] roomTypes = { "Private", "Shared" };
+    string[] allAmenities =
+    {
+        "Free Wi-Fi",
+        "Laundry area",
+        "Study area",
+        "CCTV and guard",
+        "Shared kitchen",
+        "Water included",
+        "Air conditioning",
+        "Parking"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/post-listing.css" asp-append-version="true" />
+}
+
+<div class="post-listing-wrap">
+    <nav class="post-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Landlord" asp-action="Dashboard">Dashboard</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>@pageTitle</span>
+    </nav>
+
+    <h1 class="post-page-heading">@pageTitle</h1>
+
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var globalErrors) && globalErrors.Errors.Count > 0)
+    {
+        <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+            @foreach (var err in globalErrors.Errors)
+            {
+                <div>@err.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <form asp-controller="Landlord"
+          asp-action="PostListing"
+          method="post"
+          enctype="multipart/form-data"
+          id="postListingForm"
+          novalidate>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="SubmitAction" id="submitActionInput" />
+        <input type="hidden" asp-for="ExistingPlaceholderPhotos" id="existingPlaceholderCountInput" />
+
+        <div class="post-layout-grid">
+            <div class="post-sections-stack">
+                <section class="post-card">
+                    <h2 class="post-card-title">1. Basics</h2>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="post-label">Listing title</label>
+                        <input asp-for="Title"
+                               id="titleInput"
+                               type="text"
+                               class="form-control post-input"
+                               placeholder="e.g. Sampaguita Dorm" />
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="post-label">Accommodation type</span>
+                        <div class="accom-type-grid">
+                            <label class="accom-type-card @(Model.AccommodationType == "Dorm" ? "is-selected" : "")">
+                                <input type="radio" asp-for="AccommodationType" value="Dorm" class="visually-hidden" />
+                                <span class="accom-type-top">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M3 10.5L12 3l9 7.5"></path>
+                                        <path d="M5 9.5V20h14V9.5"></path>
+                                        <path d="M9.5 20v-6h5v6"></path>
+                                    </svg>
+                                    <span class="accom-radio-ring" aria-hidden="true"></span>
+                                </span>
+                                <span class="accom-type-name">Dorm</span>
+                            </label>
+
+                            <label class="accom-type-card @(Model.AccommodationType == "Apartment" ? "is-selected" : "")">
+                                <input type="radio" asp-for="AccommodationType" value="Apartment" class="visually-hidden" />
+                                <span class="accom-type-top">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                                        <line x1="9" y1="6" x2="9.01" y2="6"></line>
+                                        <line x1="15" y1="6" x2="15.01" y2="6"></line>
+                                        <line x1="9" y1="10" x2="9.01" y2="10"></line>
+                                        <line x1="15" y1="10" x2="15.01" y2="10"></line>
+                                        <line x1="9" y1="14" x2="9.01" y2="14"></line>
+                                        <line x1="15" y1="14" x2="15.01" y2="14"></line>
+                                        <path d="M9 22v-4h6v4"></path>
+                                    </svg>
+                                    <span class="accom-radio-ring" aria-hidden="true"></span>
+                                </span>
+                                <span class="accom-type-name">Apartment</span>
+                            </label>
+
+                            <label class="accom-type-card @(Model.AccommodationType == "Bedspace" ? "is-selected" : "")">
+                                <input type="radio" asp-for="AccommodationType" value="Bedspace" class="visually-hidden" />
+                                <span class="accom-type-top">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 4v16"></path>
+                                        <path d="M2 8h18a2 2 0 0 1 2 2v10"></path>
+                                        <path d="M2 17h20"></path>
+                                        <path d="M6 8v9"></path>
+                                    </svg>
+                                    <span class="accom-radio-ring" aria-hidden="true"></span>
+                                </span>
+                                <span class="accom-type-name">Bedspace</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="post-label">Dorm type</span>
+                        <div class="pill-radio-group">
+                            @foreach (string dt in dormTypes)
+                            {
+                                <label class="pill-radio-option">
+                                    <input type="radio" asp-for="DormType" value="@dt" class="visually-hidden" />
+                                    <span class="pill-check" aria-hidden="true">&#10003;</span>
+                                    <span>@dt</span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-sm-5">
+                            <span class="post-label">Room</span>
+                            <div class="pill-radio-group">
+                                @foreach (string rt in roomTypes)
+                                {
+                                    <label class="pill-radio-option">
+                                        <input type="radio" asp-for="RoomType" value="@rt" class="visually-hidden" />
+                                        <span class="pill-check" aria-hidden="true">&#10003;</span>
+                                        <span>@rt</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-sm-7">
+                            <label asp-for="BedsPerRoom" class="post-label">Beds per room</label>
+                            <input asp-for="BedsPerRoom"
+                                   id="bedsInput"
+                                   type="number"
+                                   min="1"
+                                   max="20"
+                                   class="form-control post-input" />
+                        </div>
+                    </div>
+                </section>
+
+                <section class="post-card">
+                    <h2 class="post-card-title">2. Location</h2>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="UniversityId" class="post-label">Nearest university</label>
+                            <select asp-for="UniversityId" class="form-select post-select">
+                                @foreach (var uni in Model.Universities)
+                                {
+                                    <option value="@uni.Id">@uni.ShortName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="DistanceMeters" class="post-label">Distance from campus (meters)</label>
+                            <input asp-for="DistanceMeters"
+                                   id="distanceInput"
+                                   type="number"
+                                   min="0"
+                                   max="50000"
+                                   class="form-control post-input" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label asp-for="Address" class="post-label">Street address</label>
+                        <input asp-for="Address"
+                               id="addressInput"
+                               type="text"
+                               class="form-control post-input"
+                               placeholder="House number, street, barangay, city" />
+                    </div>
+
+                    <div class="map-pin-preview-box">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        <span id="mapPinPreviewText">Map pin appears here</span>
+                    </div>
+                </section>
+
+                <section class="post-card">
+                    <h2 class="post-card-title">3. Price and slots</h2>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-4">
+                            <label asp-for="MonthlyRent" class="post-label">Monthly rent (&#8369;)</label>
+                            <input asp-for="MonthlyRent"
+                                   id="monthlyRentInput"
+                                   type="number"
+                                   min="500"
+                                   step="100"
+                                   class="form-control post-input" />
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label asp-for="DepositTerms" class="post-label">Deposit</label>
+                            <input asp-for="DepositTerms"
+                                   type="text"
+                                   class="form-control post-input"
+                                   placeholder="1 month" />
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label asp-for="AdvancePaymentTerms" class="post-label">Advance payment</label>
+                            <input asp-for="AdvancePaymentTerms"
+                                   type="text"
+                                   class="form-control post-input"
+                                   placeholder="1 month" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="TotalSlots" class="post-label">Total slots</label>
+                            <input asp-for="TotalSlots"
+                                   id="totalSlotsInput"
+                                   type="number"
+                                   min="1"
+                                   max="500"
+                                   class="form-control post-input" />
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="AvailableSlots" class="post-label">Slots available now</label>
+                            <input asp-for="AvailableSlots"
+                                   id="availableSlotsInput"
+                                   type="number"
+                                   min="0"
+                                   max="500"
+                                   class="form-control post-input" />
+                        </div>
+                    </div>
+                </section>
+
+                <section class="post-card">
+                    <h2 class="post-card-title">4. Photos</h2>
+                    <p class="photos-sub-hint">The first photo is the cover. JPG or PNG, up to 5 MB each.</p>
+
+                    <input type="file"
+                           name="UploadedPhotos"
+                           id="uploadedPhotosInput"
+                           accept=".jpg,.jpeg,.png"
+                           multiple
+                           class="visually-hidden" />
+
+                    <div class="photos-tiles-row" id="photosTilesContainer">
+                        @foreach (string url in Model.ExistingPhotoUrls)
+                        {
+                            <div class="photo-tile existing-url-tile">
+                                <input type="hidden" name="ExistingPhotoUrls" value="@url" />
+                                <img src="@url" alt="Listing photo" />
+                                <button type="button" class="btn-remove-photo-tile btn-remove-existing-url" aria-label="Remove photo">&times;</button>
+                            </div>
+                        }
+
+                        @for (int p = 0; p < Model.ExistingPlaceholderPhotos; p++)
+                        {
+                            <div class="photo-tile placeholder-photo-tile">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                                <button type="button" class="btn-remove-photo-tile btn-remove-placeholder" aria-label="Remove photo">&times;</button>
+                            </div>
+                        }
+
+                        <div id="newPhotoTilesHost" class="d-contents" style="display: contents;"></div>
+
+                        <button type="button" id="addPhotoTileBtn" class="btn-add-photo-tile">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            <span>Add photo</span>
+                        </button>
+                    </div>
+
+                    <div id="photoWarningBanner" class="photo-requirement-banner">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span id="photoWarningText">Add 3 more photos to publish. At least 3 photos are needed.</span>
+                    </div>
+                </section>
+
+                <section class="post-card">
+                    <h2 class="post-card-title">5. Amenities</h2>
+
+                    <div class="amenities-check-grid">
+                        @foreach (string amenity in allAmenities)
+                        {
+                            bool checkedState = Model.Amenities != null && Model.Amenities.Contains(amenity);
+
+                            <label class="amenity-check-label">
+                                <input type="checkbox"
+                                       name="Amenities"
+                                       value="@amenity"
+                                       class="form-check-input dormasa-check amenity-checkbox"
+                                       checked="@checkedState" />
+                                <span>@amenity</span>
+                            </label>
+                        }
+                    </div>
+                </section>
+
+                <section class="post-card">
+                    <h2 class="post-card-title">6. Description</h2>
+
+                    <textarea asp-for="Description"
+                              id="descriptionInput"
+                              maxlength="1000"
+                              class="post-desc-textarea"
+                              placeholder="Describe the rooms, distance to campus, security, curfew, and utilities..."></textarea>
+
+                    <div class="desc-counter-row" id="descCharCounter">@((Model.Description?.Length ?? 0))/1000</div>
+                </section>
+            </div>
+
+            <aside class="publish-sticky-card" aria-label="Publishing checklist">
+                <h2 class="publish-card-heading">Ready to publish?</h2>
+
+                <ul class="checklist-list">
+                    <li class="checklist-row" id="check-basics">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Basics</div>
+                            <div class="checklist-item-sub">Add a listing title</div>
+                        </div>
+                    </li>
+
+                    <li class="checklist-row" id="check-location">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Location</div>
+                            <div class="checklist-item-sub">Add your street address</div>
+                        </div>
+                    </li>
+
+                    <li class="checklist-row" id="check-price">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Price and slots</div>
+                            <div class="checklist-item-sub"></div>
+                        </div>
+                    </li>
+
+                    <li class="checklist-row" id="check-photos">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Photos</div>
+                            <div class="checklist-item-sub">0 of 3 added</div>
+                        </div>
+                    </li>
+
+                    <li class="checklist-row" id="check-amenities">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Amenities</div>
+                            <div class="checklist-item-sub"></div>
+                        </div>
+                    </li>
+
+                    <li class="checklist-row" id="check-description">
+                        <svg class="check-icon-done d-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path></svg>
+                        <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <div>
+                            <div class="checklist-item-title">Description</div>
+                            <div class="checklist-item-sub">Write a description</div>
+                        </div>
+                    </li>
+                </ul>
+
+                <div class="verified-badge-notice">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" class="flex-shrink-0 mt-1">
+                        <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>Your Verified landlord badge will show on this listing.</span>
+                </div>
+
+                <button type="submit" id="publishListingBtn" class="btn-publish-listing" disabled>
+                    <svg id="publishLockIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>@(isEditing ? "Publish changes" : "Publish listing")</span>
+                </button>
+
+                <div id="finishStepsHint" class="finish-steps-hint">
+                    Finish the steps above to publish.
+                </div>
+
+                <button type="submit" id="saveDraftBtn" class="btn-save-draft mt-2">
+                    Save as draft
+                </button>
+            </aside>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/post-listing.js" asp-append-version="true"></script>
+}

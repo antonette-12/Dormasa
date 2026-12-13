@@ -1,6 +1,7 @@
 using Dormasa.Web.Data;
 using Dormasa.Web.Models;
 using Dormasa.Web.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -8,6 +9,17 @@ namespace Dormasa.Web.Services
 {
     public class LandlordService : ILandlordService
     {
+        public const long MaxPhotoBytes = 5 * 1024 * 1024;
+
+        private static readonly HashSet<string> AllowedPhotoExt = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png"
+        };
+
+        private static readonly HashSet<string> AllowedTypes = new() { "Dorm", "Apartment", "Bedspace" };
+        private static readonly HashSet<string> AllowedDormTypes = new() { "Male-only", "Female-only", "Co-ed" };
+        private static readonly HashSet<string> AllowedRoomTypes = new() { "Private", "Shared" };
+
         private readonly ApplicationDbContext _db;
 
         public LandlordService(ApplicationDbContext db)
@@ -288,6 +300,267 @@ namespace Dormasa.Web.Services
                     await tx.DisposeAsync();
                 }
             }
+        }
+
+        public async Task<PostListingViewModel?> GetPostListingModelAsync(int landlordId, int? listingId = null)
+        {
+            List<University> universities = await _db.Universities.OrderBy(u => u.Id).ToListAsync();
+            int defaultUniId = universities.FirstOrDefault(u => u.ShortName == "PUP Sta. Mesa")?.Id
+                ?? universities.FirstOrDefault()?.Id ?? 0;
+
+            if (!listingId.HasValue)
+            {
+                return new PostListingViewModel
+                {
+                    UniversityId = defaultUniId,
+                    Universities = universities
+                };
+            }
+
+            Accommodation? existing = await _db.Accommodations
+                .FirstOrDefaultAsync(a => a.Id == listingId.Value && a.LandlordId == landlordId);
+
+            if (existing == null)
+            {
+                return null;
+            }
+
+            List<string> existingUrls = (existing.PhotoUrlsCsv ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            if (existingUrls.Count == 0 && !string.IsNullOrWhiteSpace(existing.ImageUrl))
+            {
+                existingUrls.Add(existing.ImageUrl);
+            }
+
+            int placeholderCount = existingUrls.Count == 0
+                ? (existing.ListingStatus == "Draft" ? 2 : Math.Max(0, existing.PhotoCount))
+                : 0;
+
+            List<string> amenities = (existing.AmenitiesCsv ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            return new PostListingViewModel
+            {
+                Id = existing.Id,
+                Title = existing.Title,
+                AccommodationType = existing.AccommodationType,
+                DormType = existing.DormType,
+                RoomType = existing.RoomType,
+                BedsPerRoom = existing.BedsPerRoom > 0 ? existing.BedsPerRoom : 4,
+                UniversityId = existing.UniversityId,
+                DistanceMeters = existing.DistanceMeters,
+                Address = existing.Address,
+                MonthlyRent = existing.MonthlyRent,
+                DepositTerms = existing.DepositTerms,
+                AdvancePaymentTerms = existing.AdvancePaymentTerms,
+                TotalSlots = existing.TotalSlots,
+                AvailableSlots = existing.AvailableSlots,
+                ExistingPhotoUrls = existingUrls,
+                ExistingPlaceholderPhotos = placeholderCount,
+                Amenities = amenities,
+                Description = existing.Description,
+                Universities = universities
+            };
+        }
+
+        public async Task<(bool Success, string? ErrorMessage, Accommodation? Listing)> SaveListingAsync(
+            int landlordId,
+            PostListingViewModel model,
+            string webRootPath)
+        {
+            if (model == null)
+            {
+                throw new ArgumentNullException(nameof(model));
+            }
+
+            bool isDraft = string.Equals(model.SubmitAction, "draft", StringComparison.OrdinalIgnoreCase);
+
+            string type = AllowedTypes.Contains(model.AccommodationType) ? model.AccommodationType : "Dorm";
+            string dormType = AllowedDormTypes.Contains(model.DormType) ? model.DormType : "Co-ed";
+            string roomType = AllowedRoomTypes.Contains(model.RoomType) ? model.RoomType : "Shared";
+            int beds = Math.Clamp(model.BedsPerRoom <= 0 ? 1 : model.BedsPerRoom, 1, 20);
+
+            int universityId = model.UniversityId;
+            if (universityId <= 0 || !await _db.Universities.AnyAsync(u => u.Id == universityId))
+            {
+                University? fallbackUni = await _db.Universities.OrderBy(u => u.Id).FirstOrDefaultAsync();
+                if (fallbackUni == null)
+                {
+                    return (false, "No university is configured in the database.", null);
+                }
+                universityId = fallbackUni.Id;
+            }
+
+            List<IFormFile> validUploads = (model.UploadedPhotos ?? new List<IFormFile>())
+                .Where(f => f != null && f.Length > 0)
+                .ToList();
+
+            foreach (IFormFile photo in validUploads)
+            {
+                if (photo.Length > MaxPhotoBytes)
+                {
+                    return (false, "Each photo must be 5 MB or smaller.", null);
+                }
+
+                string ext = Path.GetExtension(photo.FileName);
+                if (string.IsNullOrWhiteSpace(ext) || !AllowedPhotoExt.Contains(ext))
+                {
+                    return (false, "Photos must be JPG or PNG files.", null);
+                }
+            }
+
+            List<string> keptUrls = (model.ExistingPhotoUrls ?? new List<string>())
+                .Where(u => !string.IsNullOrWhiteSpace(u))
+                .Select(u => u.Trim())
+                .ToList();
+
+            int totalPhotos = keptUrls.Count + Math.Max(0, model.ExistingPlaceholderPhotos) + validUploads.Count;
+
+            List<string> cleanAmenities = (model.Amenities ?? new List<string>())
+                .Where(a => !string.IsNullOrWhiteSpace(a))
+                .Select(a => a.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (!isDraft)
+            {
+                if (string.IsNullOrWhiteSpace(model.Title))
+                {
+                    return (false, "Please enter a listing title before publishing.", null);
+                }
+
+                if (string.IsNullOrWhiteSpace(model.Address))
+                {
+                    return (false, "Please enter the street address before publishing.", null);
+                }
+
+                if (model.MonthlyRent <= 0)
+                {
+                    return (false, "Monthly rent must be greater than zero.", null);
+                }
+
+                if (model.TotalSlots < 1 || model.AvailableSlots < 0 || model.AvailableSlots > model.TotalSlots)
+                {
+                    return (false, "Available slots must be between 0 and total slots.", null);
+                }
+
+                if (totalPhotos < 3)
+                {
+                    return (false, "At least 3 photos are needed to publish.", null);
+                }
+
+                if (cleanAmenities.Count == 0)
+                {
+                    return (false, "Please select at least one amenity.", null);
+                }
+
+                if (string.IsNullOrWhiteSpace(model.Description))
+                {
+                    return (false, "Please add a description before publishing.", null);
+                }
+            }
+
+            Accommodation? target;
+            if (model.Id.HasValue && model.Id.Value > 0)
+            {
+                target = await _db.Accommodations
+                    .FirstOrDefaultAsync(a => a.Id == model.Id.Value && a.LandlordId == landlordId);
+
+                if (target == null)
+                {
+                    return (false, "Listing not found.", null);
+                }
+            }
+            else
+            {
+                target = new Accommodation
+                {
+                    LandlordId = landlordId,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _db.Accommodations.Add(target);
+            }
+
+            var savedNewUrls = new List<string>();
+            if (validUploads.Count > 0)
+            {
+                string uploadsDir = Path.Combine(webRootPath, "uploads", "listings");
+                Directory.CreateDirectory(uploadsDir);
+
+                foreach (IFormFile file in validUploads)
+                {
+                    string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+                    string fileName = $"listing_{Guid.NewGuid():N}{ext}";
+                    string fullPath = Path.Combine(uploadsDir, fileName);
+
+                    await using var stream = new FileStream(fullPath, FileMode.Create);
+                    await file.CopyToAsync(stream);
+                    savedNewUrls.Add($"/uploads/listings/{fileName}");
+                }
+            }
+
+            List<string> allUrls = keptUrls.Concat(savedNewUrls).ToList();
+
+            target.Title = string.IsNullOrWhiteSpace(model.Title) ? "Untitled draft listing" : model.Title.Trim();
+            target.AccommodationType = type;
+            target.DormType = dormType;
+            target.RoomType = roomType;
+            target.BedsPerRoom = beds;
+            target.RoomCapacityLabel = roomType == "Private" && beds == 1
+                ? "Private, solo room"
+                : $"{roomType}, {beds} per room";
+
+            target.UniversityId = universityId;
+            target.DistanceMeters = Math.Max(0, model.DistanceMeters);
+            target.Address = string.IsNullOrWhiteSpace(model.Address) ? "Address pending" : model.Address.Trim();
+
+            target.MonthlyRent = model.MonthlyRent > 0 ? model.MonthlyRent : 1000m;
+            target.DepositTerms = string.IsNullOrWhiteSpace(model.DepositTerms) ? "1 month" : model.DepositTerms.Trim();
+            target.AdvancePaymentTerms = string.IsNullOrWhiteSpace(model.AdvancePaymentTerms) ? "1 month" : model.AdvancePaymentTerms.Trim();
+
+            target.TotalSlots = Math.Max(1, model.TotalSlots);
+            target.AvailableSlots = Math.Clamp(model.AvailableSlots, 0, target.TotalSlots);
+
+            target.AmenitiesCsv = cleanAmenities.Count > 0
+                ? string.Join(",", cleanAmenities)
+                : "Free Wi-Fi";
+
+            target.Description = (model.Description ?? string.Empty).Trim();
+
+            if (allUrls.Count > 0)
+            {
+                target.ImageUrl = allUrls[0];
+                target.PhotoUrlsCsv = string.Join(",", allUrls);
+            }
+            else
+            {
+                target.ImageUrl = null;
+                target.PhotoUrlsCsv = null;
+            }
+
+            target.PhotoCount = Math.Max(0, totalPhotos);
+
+            if (isDraft)
+            {
+                target.ListingStatus = "Draft";
+                target.IsActive = false;
+            }
+            else if (target.AvailableSlots > 0)
+            {
+                target.ListingStatus = "Active";
+                target.IsActive = true;
+            }
+            else
+            {
+                target.ListingStatus = "Full";
+                target.IsActive = false;
+            }
+
+            await _db.SaveChangesAsync();
+            return (true, null, target);
         }
     }
 }
