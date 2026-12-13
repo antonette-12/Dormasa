@@ -30,6 +30,10 @@ namespace Dormasa.Web.Controllers
         {
             if (User?.Identity?.IsAuthenticated == true)
             {
+                if (User.IsInRole("Admin"))
+                {
+                    return RedirectToAction("VerificationQueue", "Admin");
+                }
                 if (User.IsInRole("Landlord"))
                 {
                     return RedirectToAction("Dashboard", "Landlord");
@@ -63,6 +67,11 @@ namespace Dormasa.Web.Controllers
                 return Redirect(model.ReturnUrl);
             }
 
+            if (user.Role == "Admin")
+            {
+                return RedirectToAction("VerificationQueue", "Admin");
+            }
+
             if (user.Role == "Landlord")
             {
                 return RedirectToAction("Dashboard", "Landlord");
@@ -76,6 +85,10 @@ namespace Dormasa.Web.Controllers
         {
             if (User?.Identity?.IsAuthenticated == true)
             {
+                if (User.IsInRole("Admin"))
+                {
+                    return RedirectToAction("VerificationQueue", "Admin");
+                }
                 if (User.IsInRole("Landlord"))
                 {
                     return RedirectToAction("Dashboard", "Landlord");

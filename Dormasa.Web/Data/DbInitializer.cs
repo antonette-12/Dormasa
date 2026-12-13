@@ -629,6 +629,207 @@ namespace Dormasa.Web.Data
                     await db.SaveChangesAsync();
                 }
             }
+
+            if (!await db.Users.AnyAsync(u => u.Role == "Admin"))
+            {
+                string defaultHash = authService.HashPassword("Dormasa@123");
+                DateTime now = DateTime.UtcNow;
+
+                await EnsureUserAsync(db, "Admin Dormasa", "admin@dormasa.ph", defaultHash, "Admin", isVerified: true);
+
+                List<IdVerification> existingPending = await db.IdVerifications
+                    .Include(v => v.User)
+                    .Where(v => v.Status == "Pending")
+                    .ToListAsync();
+
+                foreach (IdVerification oldRow in existingPending)
+                {
+                    oldRow.Status = "Approved";
+                    oldRow.ReviewedAt = now.AddDays(-5);
+                }
+
+                await db.SaveChangesAsync();
+
+                // 6 Pending requests shown in the Verification Queue
+                AppUser juanApplicant = await EnsureUserAsync(db, "Juan Diaz", "juan.d@school.edu", defaultHash, "Student", isVerified: false);
+                AppUser carloApplicant = await EnsureUserAsync(db, "Carlo Mendoza", "carlo.m@dormasa.ph", defaultHash, "Landlord", isVerified: false);
+                AppUser beaApplicant = await EnsureUserAsync(db, "Bea Soriano", "bea.s@school.edu", defaultHash, "Student", isVerified: false);
+                AppUser markApplicant = await EnsureUserAsync(db, "Mark Tan", "mark.t@school.edu", defaultHash, "Student", isVerified: false);
+                AppUser lornaApplicant = await EnsureUserAsync(db, "Lorna Perez", "lorna.p@dormasa.ph", defaultHash, "Landlord", isVerified: false);
+                AppUser kenApplicant = await EnsureUserAsync(db, "Ken Aquino", "ken.a@school.edu", defaultHash, "Student", isVerified: false);
+
+                db.IdVerifications.AddRange(
+                    new IdVerification
+                    {
+                        UserId = juanApplicant.Id,
+                        IdType = "Driver's license",
+                        FrontFilePath = "seed/juan-d-front.jpg",
+                        BackFilePath = "seed/juan-d-back.jpg",
+                        SelfieFilePath = "seed/juan-d-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = false,
+                        SubmittedAt = now.AddHours(-2)
+                    },
+                    new IdVerification
+                    {
+                        UserId = carloApplicant.Id,
+                        IdType = "Passport",
+                        FrontFilePath = "seed/carlo-m-front.jpg",
+                        BackFilePath = "seed/carlo-m-back.jpg",
+                        SelfieFilePath = "seed/carlo-m-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = false,
+                        SubmittedAt = now.AddHours(-5)
+                    },
+                    new IdVerification
+                    {
+                        UserId = beaApplicant.Id,
+                        IdType = "PhilSys National ID",
+                        FrontFilePath = "seed/bea-s-front.jpg",
+                        BackFilePath = "seed/bea-s-back.jpg",
+                        SelfieFilePath = "seed/bea-s-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = true,
+                        SubmittedAt = now.AddHours(-26)
+                    },
+                    new IdVerification
+                    {
+                        UserId = markApplicant.Id,
+                        IdType = "UMID",
+                        FrontFilePath = "seed/mark-t-front.jpg",
+                        BackFilePath = "seed/mark-t-back.jpg",
+                        SelfieFilePath = "seed/mark-t-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = false,
+                        SubmittedAt = now.AddHours(-30)
+                    },
+                    new IdVerification
+                    {
+                        UserId = lornaApplicant.Id,
+                        IdType = "Driver's license",
+                        FrontFilePath = "seed/lorna-p-front.jpg",
+                        BackFilePath = "seed/lorna-p-back.jpg",
+                        SelfieFilePath = "seed/lorna-p-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = false,
+                        SubmittedAt = now.AddHours(-50)
+                    },
+                    new IdVerification
+                    {
+                        UserId = kenApplicant.Id,
+                        IdType = "Passport",
+                        FrontFilePath = "seed/ken-a-front.jpg",
+                        BackFilePath = "seed/ken-a-back.jpg",
+                        SelfieFilePath = "seed/ken-a-selfie.jpg",
+                        Status = "Pending",
+                        IsResubmitted = false,
+                        SubmittedAt = now.AddHours(-54)
+                    });
+
+                // 3 Rejected requests (1 rejected today + 2 earlier, including Bea S.'s first attempt)
+                AppUser dinoRejected = await EnsureUserAsync(db, "Dino Ramos", "dino.r@school.edu", defaultHash, "Student", isVerified: false);
+                AppUser ricaRejected = await EnsureUserAsync(db, "Rica Valdez", "rica.v@dormasa.ph", defaultHash, "Landlord", isVerified: false);
+
+                int existingRejectedCount = await db.IdVerifications.CountAsync(v => v.Status == "Rejected");
+                if (existingRejectedCount == 0)
+                {
+                    db.IdVerifications.AddRange(
+                        new IdVerification
+                        {
+                            UserId = dinoRejected.Id,
+                            IdType = "Postal ID",
+                            FrontFilePath = "seed/dino-r-front.jpg",
+                            BackFilePath = "seed/dino-r-back.jpg",
+                            SelfieFilePath = "seed/dino-r-selfie.jpg",
+                            Status = "Rejected",
+                            SubmittedAt = now.AddHours(-6),
+                            ReviewedAt = now,
+                            RejectionReason = "ID photo was blurry. Please upload a clearer photo."
+                        },
+                        new IdVerification
+                        {
+                            UserId = beaApplicant.Id,
+                            IdType = "PhilSys National ID",
+                            FrontFilePath = "seed/bea-s-prev-front.jpg",
+                            BackFilePath = "seed/bea-s-prev-back.jpg",
+                            SelfieFilePath = "seed/bea-s-prev-selfie.jpg",
+                            Status = "Rejected",
+                            SubmittedAt = now.AddDays(-3),
+                            ReviewedAt = now.AddDays(-2),
+                            RejectionReason = "Back side of ID was cropped."
+                        },
+                        new IdVerification
+                        {
+                            UserId = ricaRejected.Id,
+                            IdType = "Driver's license",
+                            FrontFilePath = "seed/rica-v-front.jpg",
+                            BackFilePath = "seed/rica-v-back.jpg",
+                            SelfieFilePath = "seed/rica-v-selfie.jpg",
+                            Status = "Rejected",
+                            SubmittedAt = now.AddDays(-5),
+                            ReviewedAt = now.AddDays(-4),
+                            RejectionReason = "Selfie did not clearly show the ID card."
+                        });
+                }
+
+                // 4 Approved today + historical Approved records bringing total Approved to 32
+                var todayApprovedSpecs = new (string Name, string Email, string Role, string IdType)[]
+                {
+                    ("Sofia Reyes", "sofia.r@school.edu", "Student", "PhilSys National ID"),
+                    ("Miguel Cruz", "miguel.c@school.edu", "Student", "Passport"),
+                    ("Hannah Lim", "hannah.l@dormasa.ph", "Landlord", "Driver's license"),
+                    ("Paolo Garcia", "paolo.g@school.edu", "Student", "UMID")
+                };
+
+                foreach (var spec in todayApprovedSpecs)
+                {
+                    AppUser verifiedUser = await EnsureUserAsync(db, spec.Name, spec.Email, defaultHash, spec.Role, isVerified: true);
+                    db.IdVerifications.Add(new IdVerification
+                    {
+                        UserId = verifiedUser.Id,
+                        IdType = spec.IdType,
+                        FrontFilePath = "seed/approved-front.jpg",
+                        BackFilePath = "seed/approved-back.jpg",
+                        SelfieFilePath = "seed/approved-selfie.jpg",
+                        Status = "Approved",
+                        SubmittedAt = now.AddHours(-8),
+                        ReviewedAt = now
+                    });
+                }
+
+                await db.SaveChangesAsync();
+
+                int currentApprovedTotal = await db.IdVerifications.CountAsync(v => v.Status == "Approved");
+                int remainingHistoricalNeeded = Math.Max(0, 32 - currentApprovedTotal);
+
+                if (remainingHistoricalNeeded > 0)
+                {
+                    List<AppUser> verifiedPool = await db.Users
+                        .Where(u => u.IsIdVerified && u.Role != "Admin")
+                        .OrderBy(u => u.Id)
+                        .ToListAsync();
+
+                    string[] sampleIdTypes = { "PhilSys National ID", "Driver's license", "Passport", "UMID" };
+
+                    for (int i = 0; i < remainingHistoricalNeeded && verifiedPool.Count > 0; i++)
+                    {
+                        AppUser targetUser = verifiedPool[i % verifiedPool.Count];
+                        db.IdVerifications.Add(new IdVerification
+                        {
+                            UserId = targetUser.Id,
+                            IdType = sampleIdTypes[i % sampleIdTypes.Length],
+                            FrontFilePath = $"seed/hist-{i + 1}-front.jpg",
+                            BackFilePath = $"seed/hist-{i + 1}-back.jpg",
+                            SelfieFilePath = $"seed/hist-{i + 1}-selfie.jpg",
+                            Status = "Approved",
+                            SubmittedAt = now.AddDays(-(i + 4)),
+                            ReviewedAt = now.AddDays(-(i + 3))
+                        });
+                    }
+
+                    await db.SaveChangesAsync();
+                }
+            }
         }
 
         private static async Task<AppUser> EnsureUserAsync(
@@ -636,7 +837,8 @@ namespace Dormasa.Web.Data
             string fullName,
             string email,
             string passwordHash,
-            string role)
+            string role,
+            bool isVerified = true)
         {
             AppUser? existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (existing != null)
@@ -650,7 +852,7 @@ namespace Dormasa.Web.Data
                 Email = email,
                 PasswordHash = passwordHash,
                 Role = role,
-                IsIdVerified = true,
+                IsIdVerified = isVerified,
                 AccountStatus = "Active"
             };
 

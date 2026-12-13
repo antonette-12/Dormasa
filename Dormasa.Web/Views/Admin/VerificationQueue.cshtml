@@ -1,0 +1,358 @@
+@model Dormasa.Web.ViewModels.AdminVerificationQueueViewModel
+@{
+    ViewData["Title"] = "Verification queue";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="admin-queue-wrap">
+    <header>
+        <h1 class="admin-page-title">Verification queue</h1>
+        <p class="admin-page-subtitle">Check each ID before approving. Oldest requests are shown first.</p>
+    </header>
+
+    @if (TempData["AdminSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mt-3 mb-0" role="alert">@okMsg</div>
+    }
+    @if (TempData["AdminError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mt-3 mb-0" role="alert">@errMsg</div>
+    }
+
+    <section class="admin-kpi-grid" aria-label="Verification summary metrics">
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Pending</div>
+            <div class="admin-kpi-value">@Model.PendingCount</div>
+            <div class="admin-kpi-caption">Waiting for review</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Approved today</div>
+            <div class="admin-kpi-value">@Model.ApprovedTodayCount</div>
+            <div class="admin-kpi-caption">Verified accounts</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Rejected today</div>
+            <div class="admin-kpi-value">@Model.RejectedTodayCount</div>
+            <div class="admin-kpi-caption">Asked to resubmit</div>
+        </div>
+    </section>
+
+    <section class="admin-queue-card" aria-label="Verification requests table">
+        <div class="admin-queue-toolbar">
+            <div class="admin-status-pills" role="tablist" aria-label="Filter by verification status">
+                <a asp-controller="Admin"
+                   asp-action="VerificationQueue"
+                   asp-route-status="Pending"
+                   asp-route-role="@Model.SelectedRole"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Pending" ? "is-active" : "")">
+                    Pending (@Model.PendingCount)
+                </a>
+                <a asp-controller="Admin"
+                   asp-action="VerificationQueue"
+                   asp-route-status="Approved"
+                   asp-route-role="@Model.SelectedRole"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Approved" ? "is-active" : "")">
+                    Approved (@Model.TotalApprovedCount)
+                </a>
+                <a asp-controller="Admin"
+                   asp-action="VerificationQueue"
+                   asp-route-status="Rejected"
+                   asp-route-role="@Model.SelectedRole"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Rejected" ? "is-active" : "")">
+                    Rejected (@Model.TotalRejectedCount)
+                </a>
+            </div>
+
+            <form asp-controller="Admin" asp-action="VerificationQueue" method="get" class="admin-filter-controls m-0">
+                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+
+                <select name="role"
+                        class="form-select admin-role-select"
+                        aria-label="Filter by role"
+                        onchange="this.form.submit()"
+                        style="width: auto;">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedRole))">All roles</option>
+                    <option value="Student" selected="@(Model.SelectedRole == "Student")">Student</option>
+                    <option value="Landlord" selected="@(Model.SelectedRole == "Landlord")">Landlord</option>
+                </select>
+
+                <div class="admin-search-box">
+                    <svg class="admin-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text"
+                           id="queueSearchInput"
+                           name="q"
+                           value="@Model.SearchQuery"
+                           class="admin-search-input"
+                           placeholder="Search by name"
+                           aria-label="Search by name" />
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-table-responsive">
+            <table class="admin-queue-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Applicant</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">ID type</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody id="verificationQueueBody">
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No verification requests match your current filter.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr data-applicant-search="@($"{item.ApplicantShortName} {item.ApplicantFullName} {item.IdType}".ToLowerInvariant())">
+                                <td>
+                                    <div class="applicant-cell">
+                                        <span class="applicant-avatar">@item.Initials</span>
+                                        <span class="applicant-name">@item.ApplicantShortName</span>
+                                        @if (item.IsResubmitted)
+                                        {
+                                            <span class="badge-resubmitted">Resubmitted</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@item.Role</td>
+                                <td>@item.IdType</td>
+                                <td>@item.SubmittedLabel</td>
+                                <td>
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <span class="queue-status-badge queue-status-pending">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 15 14"></polyline>
+                                            </svg>
+                                            <span>Pending</span>
+                                        </span>
+                                    }
+                                    else if (item.Status == "Approved")
+                                    {
+                                        <span class="queue-status-badge queue-status-approved">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                            </svg>
+                                            <span>Approved</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="queue-status-badge queue-status-rejected">
+                                            <span aria-hidden="true">&times;</span>
+                                            <span>Rejected</span>
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <button type="button"
+                                            class="btn-queue-review"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#reviewIdModal"
+                                            data-id="@item.VerificationId"
+                                            data-initials="@item.Initials"
+                                            data-fullname="@item.ApplicantFullName"
+                                            data-email="@item.ApplicantEmail"
+                                            data-role="@item.Role"
+                                            data-idtype="@item.IdType"
+                                            data-submitted="@item.SubmittedLabel"
+                                            data-status="@item.Status"
+                                            data-front="@item.FrontFileName"
+                                            data-back="@item.BackFileName"
+                                            data-selfie="@item.SelfieFileName"
+                                            data-reason="@(item.RejectionReason ?? "")">
+                                        @(item.Status == "Pending" ? "Review" : "Details")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="modal fade" id="reviewIdModal" tabindex="-1" aria-labelledby="reviewIdModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow" style="border-radius: 18px;">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="applicant-avatar" id="modalAvatar">JD</span>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="reviewIdModalLabel" style="color: #121D33;">Applicant Name</h5>
+                        <div class="small text-muted" id="modalSubMeta">Student &middot; Driver's license</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 py-3">
+                <div class="id-preview-grid mb-3">
+                    <div class="id-preview-box">
+                        <div class="id-preview-label">ID &ndash; front</div>
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <circle cx="9" cy="10" r="2"></circle>
+                            <line x1="15" y1="8" x2="17" y2="8"></line>
+                            <line x1="15" y1="12" x2="17" y2="12"></line>
+                            <line x1="7" y1="16" x2="17" y2="16"></line>
+                        </svg>
+                        <div class="id-preview-filename" id="modalFrontFile">front.jpg</div>
+                    </div>
+
+                    <div class="id-preview-box">
+                        <div class="id-preview-label">ID &ndash; back</div>
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <line x1="7" y1="9" x2="17" y2="9"></line>
+                            <line x1="7" y1="13" x2="14" y2="13"></line>
+                        </svg>
+                        <div class="id-preview-filename" id="modalBackFile">back.jpg</div>
+                    </div>
+
+                    <div class="id-preview-box">
+                        <div class="id-preview-label">Selfie holding ID</div>
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <div class="id-preview-filename" id="modalSelfieFile">selfie.jpg</div>
+                    </div>
+                </div>
+
+                <div id="modalReasonAlert" class="alert alert-danger small py-2 px-3 d-none mb-2"></div>
+
+                <div id="modalPendingControls">
+                    <form asp-controller="Admin" asp-action="RejectVerification" method="post" id="rejectVerificationForm" class="mb-2">
+                        <input type="hidden" name="verificationId" id="rejectVerificationId" />
+                        <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                        <input type="hidden" name="role" value="@Model.SelectedRole" />
+                        <input type="hidden" name="q" value="@Model.SearchQuery" />
+
+                        <label for="rejectReasonInput" class="form-label small fw-semibold mb-1" style="color: #334155;">
+                            Note if asking to resubmit (optional)
+                        </label>
+                        <input type="text"
+                               id="rejectReasonInput"
+                               name="reason"
+                               class="form-control form-control-sm"
+                               placeholder="e.g., ID photo is blurry or cropped" />
+                    </form>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top px-4 py-3 d-flex justify-content-between">
+                <button type="button" class="btn btn-light btn-sm fw-semibold px-3" data-bs-dismiss="modal">Close</button>
+
+                <div class="d-flex align-items-center gap-2" id="modalActionButtons">
+                    <button type="submit"
+                            form="rejectVerificationForm"
+                            class="btn btn-outline-danger btn-sm fw-bold px-3"
+                            style="border-radius: 9px;">
+                        Reject &amp; ask to resubmit
+                    </button>
+
+                    <form asp-controller="Admin" asp-action="ApproveVerification" method="post" class="m-0">
+                        <input type="hidden" name="verificationId" id="approveVerificationId" />
+                        <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                        <input type="hidden" name="role" value="@Model.SelectedRole" />
+                        <input type="hidden" name="q" value="@Model.SearchQuery" />
+                        <button type="submit" class="btn-queue-review">
+                            Approve ID
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById("queueSearchInput");
+            const tableBody = document.getElementById("verificationQueueBody");
+
+            if (searchInput && tableBody) {
+                searchInput.addEventListener("input", function () {
+                    const term = searchInput.value.trim().toLowerCase();
+                    const rows = tableBody.querySelectorAll("tr[data-applicant-search]");
+                    rows.forEach(function (row) {
+                        const haystack = row.getAttribute("data-applicant-search") || "";
+                        row.style.display = !term || haystack.indexOf(term) !== -1 ? "" : "none";
+                    });
+                });
+            }
+
+            const reviewModal = document.getElementById("reviewIdModal");
+            if (reviewModal) {
+                reviewModal.addEventListener("show.bs.modal", function (event) {
+                    const btn = event.relatedTarget;
+                    if (!btn) return;
+
+                    const id = btn.getAttribute("data-id") || "";
+                    const initials = btn.getAttribute("data-initials") || "JD";
+                    const fullName = btn.getAttribute("data-fullname") || "Applicant";
+                    const email = btn.getAttribute("data-email") || "";
+                    const role = btn.getAttribute("data-role") || "Student";
+                    const idType = btn.getAttribute("data-idtype") || "";
+                    const submitted = btn.getAttribute("data-submitted") || "";
+                    const status = btn.getAttribute("data-status") || "Pending";
+                    const front = btn.getAttribute("data-front") || "";
+                    const back = btn.getAttribute("data-back") || "";
+                    const selfie = btn.getAttribute("data-selfie") || "";
+                    const reason = btn.getAttribute("data-reason") || "";
+
+                    document.getElementById("modalAvatar").textContent = initials;
+                    document.getElementById("reviewIdModalLabel").textContent = fullName;
+                    document.getElementById("modalSubMeta").textContent =
+                        role + " · " + idType + " · " + email + " · Submitted " + submitted;
+
+                    document.getElementById("modalFrontFile").textContent = front;
+                    document.getElementById("modalBackFile").textContent = back;
+                    document.getElementById("modalSelfieFile").textContent = selfie;
+
+                    document.getElementById("approveVerificationId").value = id;
+                    document.getElementById("rejectVerificationId").value = id;
+
+                    const isPending = status === "Pending";
+                    document.getElementById("modalPendingControls").classList.toggle("d-none", !isPending);
+                    document.getElementById("modalActionButtons").classList.toggle("d-none", !isPending);
+
+                    const reasonAlert = document.getElementById("modalReasonAlert");
+                    if (status === "Rejected" && reason) {
+                        reasonAlert.textContent = "Rejection note: " + reason;
+                        reasonAlert.classList.remove("d-none");
+                    } else {
+                        reasonAlert.classList.add("d-none");
+                    }
+                });
+            }
+        })();
+    </script>
+}

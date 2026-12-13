@@ -46,6 +46,7 @@ namespace Dormasa.Web.Data
                 });
 
                 entity.Property(v => v.Status).HasDefaultValue("Pending");
+                entity.Property(v => v.IsResubmitted).HasDefaultValue(false);
                 entity.Property(v => v.SubmittedAt).HasDefaultValueSql("GETUTCDATE()");
 
                 entity.HasOne(v => v.User)

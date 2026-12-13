@@ -1,11 +1,13 @@
 ﻿@using System.Security.Claims
 @using Dormasa.Web.Services
 @inject ILandlordService LandlordNavService
+@inject IAdminService AdminNavService
 @{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
     bool isVerified = User.FindFirst("IsIdVerified")?.Value == "True";
+    bool isAdmin = User.IsInRole("Admin");
     bool isLandlord = User.IsInRole("Landlord");
     bool isBrowseActive = currentController == "Home" || currentController == "Listings";
 
@@ -13,7 +15,13 @@
     string initials = MessagingService.ComputeInitials(displayName);
 
     int navUnreadCount = 0;
-    if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int navUserId))
+    int navPendingVerifications = 0;
+
+    if (isAuthenticated && isAdmin)
+    {
+        navPendingVerifications = await AdminNavService.GetPendingVerificationCountAsync();
+    }
+    else if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int navUserId))
     {
         navUnreadCount = await LandlordNavService.GetUnreadMessageCountAsync(navUserId);
     }
@@ -36,7 +44,34 @@
         <div class="dormasa-shell-container">
             <div class="dormasa-navbar">
                 <div class="dormasa-nav-left">
-                    @if (isLandlord)
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Admin" asp-action="VerificationQueue" class="dormasa-brand">
+                            <span class="dormasa-logo-mark">D</span>
+                            <span class="dormasa-brand-text">Dormasa</span>
+                            <span style="background: #F3A21E; color: #121D33; font-size: 0.72rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; letter-spacing: 0.01em; margin-left: 2px;">
+                                Admin
+                            </span>
+                        </a>
+
+                        <nav class="dormasa-nav-links" aria-label="Admin navigation">
+                            <a asp-controller="Admin"
+                               asp-action="VerificationQueue"
+                               class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(currentController == "Admin" && currentAction == "VerificationQueue" ? "is-active" : "")">
+                                <span>Verification queue</span>
+                                @if (navPendingVerifications > 0)
+                                {
+                                    <span style="background: #F3A21E; color: #121D33; font-size: 0.72rem; font-weight: 800; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;">
+                                        @navPendingVerifications
+                                    </span>
+                                }
+                            </a>
+                            <a href="#" class="dormasa-nav-link">Listings</a>
+                            <a href="#" class="dormasa-nav-link">Reviews</a>
+                            <a href="#" class="dormasa-nav-link">Users</a>
+                        </nav>
+                    }
+                    else if (isLandlord)
                     {
                         <a asp-controller="Landlord" asp-action="Dashboard" class="dormasa-brand">
                             <span class="dormasa-logo-mark">D</span>
@@ -95,7 +130,11 @@
                 <div class="dormasa-nav-right">
                     @if (isAuthenticated)
                     {
-                        @if (isVerified)
+                        @if (isAdmin)
+                        {
+                            <span style="color: #E2E8F0; font-size: 0.86rem; font-weight: 600;">Admin</span>
+                        }
+                        else if (isVerified)
                         {
                             <span class="nav-verified-tag">
                                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">

@@ -34,6 +34,13 @@ namespace Dormasa.Web.Models
         [StringLength(20)]
         public string Status { get; set; } = "Pending";
 
+        public bool IsResubmitted { get; set; }
+
         public DateTime SubmittedAt { get; set; } = DateTime.UtcNow;
+
+        public DateTime? ReviewedAt { get; set; }
+
+        [StringLength(300)]
+        public string? RejectionReason { get; set; }
     }
 }
