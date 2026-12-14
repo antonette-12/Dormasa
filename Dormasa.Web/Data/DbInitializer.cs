@@ -903,7 +903,6 @@ namespace Dormasa.Web.Data
                 await db.SaveChangesAsync();
             }
 
-            // Ensure real campus map coordinates are populated on all universities
             List<University> allUnis = await db.Universities.ToListAsync();
             bool coordsChanged = false;
             foreach (University uni in allUnis)
@@ -930,6 +929,222 @@ namespace Dormasa.Web.Data
 
             if (coordsChanged)
             {
+                await db.SaveChangesAsync();
+            }
+
+            // Ensure every user account (Student, Landlord, and Admin) has notifications seeded
+            List<int> userIdsWithNotifs = await db.Notifications
+                .Select(n => n.UserId)
+                .Distinct()
+                .ToListAsync();
+
+            var userSetWithNotifs = userIdsWithNotifs.ToHashSet();
+            List<AppUser> usersWithoutNotifs = await db.Users
+                .Where(u => !userSetWithNotifs.Contains(u.Id))
+                .ToListAsync();
+
+            if (usersWithoutNotifs.Count > 0)
+            {
+                DateTime now = DateTime.UtcNow;
+                int sampaguitaId = (await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm"))?.Id ?? 1;
+                int lunaId = (await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences"))?.Id ?? 5;
+                int rizalId = (await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Rizal Bedspace"))?.Id ?? 6;
+
+                foreach (AppUser u in usersWithoutNotifs)
+                {
+                    if (u.Role == "Admin")
+                    {
+                        db.Notifications.AddRange(
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Requests",
+                                IconType = "verified",
+                                TimeGroup = "Today",
+                                Title = "Juan D. submitted an ID for verification",
+                                Body = "Student · Driver's license waiting in the queue.",
+                                TimeLabel = "2 hours ago",
+                                ActionLabel = "Review ID",
+                                ActionUrl = "/Admin/VerificationQueue",
+                                IsRead = false,
+                                CreatedAt = now.AddHours(-2)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Requests",
+                                IconType = "verified",
+                                TimeGroup = "Today",
+                                Title = "Carlo M. submitted a Passport",
+                                Body = "Landlord · Passport waiting in the queue.",
+                                TimeLabel = "5 hours ago",
+                                ActionLabel = "Review ID",
+                                ActionUrl = "/Admin/VerificationQueue",
+                                IsRead = false,
+                                CreatedAt = now.AddHours(-5)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Requests",
+                                IconType = "verified",
+                                TimeGroup = "This week",
+                                Title = "Bea S. resubmitted her PhilSys National ID",
+                                Body = "Updated ID photos are ready for verification review.",
+                                TimeLabel = "Yesterday",
+                                ActionLabel = "Review ID",
+                                ActionUrl = "/Admin/VerificationQueue",
+                                IsRead = false,
+                                CreatedAt = now.AddDays(-1)
+                            });
+                    }
+                    else if (u.Role == "Landlord")
+                    {
+                        db.Notifications.AddRange(
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Messages",
+                                IconType = "message",
+                                TimeGroup = "Today",
+                                Title = "Bea Cruz sent you a message",
+                                Body = "I can also join a waitlist if one is available.",
+                                TimeLabel = "9:42 AM",
+                                ActionLabel = "Reply",
+                                ActionUrl = "/Messages",
+                                IsRead = false,
+                                CreatedAt = now.AddMinutes(-20)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Requests",
+                                IconType = "approved",
+                                TimeGroup = "Today",
+                                Title = "Juan D. requested to rent Sampaguita Dorm",
+                                Body = "Verified student · Move-in Jan 2027",
+                                TimeLabel = "8:15 AM",
+                                ActionLabel = "View request",
+                                ActionUrl = "/Landlord/Dashboard",
+                                IsRead = false,
+                                CreatedAt = now.AddHours(-2)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Reviews",
+                                IconType = "star",
+                                TimeGroup = "This week",
+                                Title = "Maria S. left a 5-star review",
+                                Body = "Sampaguita Dorm · Quiet at night and the owner fixes problems quickly.",
+                                TimeLabel = "Mon",
+                                ActionUrl = $"/Listings/Details/{sampaguitaId}#reviewsSection",
+                                IsRead = true,
+                                CreatedAt = now.AddDays(-2)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "System",
+                                IconType = "verified",
+                                TimeGroup = "Earlier",
+                                Title = "Your landlord account is verified",
+                                Body = "Your Verified landlord badge is active on all published listings.",
+                                TimeLabel = "Dec 1",
+                                ActionUrl = "/Settings#section-verification",
+                                IsRead = true,
+                                CreatedAt = now.AddDays(-13)
+                            });
+                    }
+                    else
+                    {
+                        string firstName = u.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Juan";
+
+                        db.Notifications.AddRange(
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Messages",
+                                IconType = "message",
+                                TimeGroup = "Today",
+                                Title = "Ana R. sent you a message",
+                                Body = "Great, Saturday at 2 PM. Please bring a valid ID.",
+                                TimeLabel = "10:24 AM",
+                                ActionLabel = "Reply",
+                                ActionUrl = "/Messages",
+                                IsRead = false,
+                                CreatedAt = now.AddMinutes(-15)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Requests",
+                                IconType = "approved",
+                                TimeGroup = "Today",
+                                Title = "Your rental request was approved",
+                                Body = "Luna Residences · Move-in Jan 2027",
+                                TimeLabel = "9:05 AM",
+                                ActionLabel = "View details",
+                                ActionUrl = $"/Listings/Details/{lunaId}",
+                                IsRead = false,
+                                CreatedAt = now.AddHours(-1)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Reviews",
+                                IconType = "star",
+                                TimeGroup = "This week",
+                                Title = "How was your stay at Rizal Bedspace?",
+                                Body = "Your stay has ended. Share your experience with future students.",
+                                TimeLabel = "Mon",
+                                ActionLabel = "Write a review",
+                                ActionUrl = $"/Listings/WriteReview/{rizalId}",
+                                IsRead = false,
+                                CreatedAt = now.AddDays(-2)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "Reviews",
+                                IconType = "reply",
+                                TimeGroup = "This week",
+                                Title = "Ana R. replied to your review",
+                                Body = $"Thank you, {firstName}. Glad you enjoyed your stay.",
+                                TimeLabel = "Sun",
+                                ActionUrl = $"/Listings/Details/{sampaguitaId}#reviewsSection",
+                                IsRead = true,
+                                CreatedAt = now.AddDays(-3)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "System",
+                                IconType = "heart",
+                                TimeGroup = "Earlier",
+                                Title = "Luna Residences has 2 slots left",
+                                Body = "A place you saved is almost full.",
+                                TimeLabel = "Dec 6",
+                                ActionUrl = $"/Listings/Details/{lunaId}",
+                                IsRead = true,
+                                CreatedAt = now.AddDays(-8)
+                            },
+                            new UserNotification
+                            {
+                                UserId = u.Id,
+                                Category = "System",
+                                IconType = "verified",
+                                TimeGroup = "Earlier",
+                                Title = "Your account is verified",
+                                Body = "You can now rent, message and review.",
+                                TimeLabel = "Dec 3",
+                                ActionUrl = "/Settings#section-verification",
+                                IsRead = true,
+                                CreatedAt = now.AddDays(-11)
+                            });
+                    }
+                }
+
                 await db.SaveChangesAsync();
             }
         }

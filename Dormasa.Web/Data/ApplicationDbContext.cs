@@ -19,6 +19,7 @@ namespace Dormasa.Web.Data
         public DbSet<ChatMessage> ChatMessages { get; set; }
         public DbSet<TenantReview> TenantReviews { get; set; }
         public DbSet<RentalRequest> RentalRequests { get; set; }
+        public DbSet<UserNotification> Notifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -202,6 +203,24 @@ namespace Dormasa.Web.Data
                     .WithMany()
                     .HasForeignKey(r => r.StudentId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<UserNotification>(entity =>
+            {
+                entity.ToTable("Notifications", t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_Notifications_Category",
+                        "[Category] IN ('Messages', 'Requests', 'Reviews', 'System')");
+                });
+
+                entity.Property(n => n.IsRead).HasDefaultValue(false);
+                entity.Property(n => n.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(n => n.User)
+                    .WithMany()
+                    .HasForeignKey(n => n.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

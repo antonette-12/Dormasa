@@ -1,12 +1,13 @@
 ﻿@using System.Security.Claims
 @using Dormasa.Web.Services
+@using Dormasa.Web.ViewModels
 @inject ILandlordService LandlordNavService
 @inject IAdminService AdminNavService
+@inject INotificationService NotificationNavService
 @{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
-    bool isVerified = User.FindFirst("IsIdVerified")?.Value == "True";
     bool isAdmin = User.IsInRole("Admin");
     bool isLandlord = User.IsInRole("Landlord");
     bool isBrowseActive = currentController == "Home" || currentController == "Listings";
@@ -19,14 +20,20 @@
 
     int navUnreadCount = 0;
     int navPendingVerifications = 0;
+    NotificationBellViewModel bellSummary = new();
 
-    if (isAuthenticated && isAdmin)
+    if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int navUserId))
     {
-        navPendingVerifications = await AdminNavService.GetPendingVerificationCountAsync();
-    }
-    else if (isAuthenticated && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int navUserId))
-    {
-        navUnreadCount = await LandlordNavService.GetUnreadMessageCountAsync(navUserId);
+        bellSummary = await NotificationNavService.GetBellSummaryAsync(navUserId, maxItems: 3);
+
+        if (isAdmin)
+        {
+            navPendingVerifications = await AdminNavService.GetPendingVerificationCountAsync();
+        }
+        else if (isLandlord)
+        {
+            navUnreadCount = await LandlordNavService.GetUnreadMessageCountAsync(navUserId);
+        }
     }
 }
 <!DOCTYPE html>
@@ -40,6 +47,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/browse.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/notifications.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="dormasa-app-body">
@@ -138,25 +146,123 @@
                 <div class="dormasa-nav-right">
                     @if (isAuthenticated)
                     {
-                        @if (isAdmin)
-                        {
-                            <span style="color: #E2E8F0; font-size: 0.86rem; font-weight: 600;">Admin</span>
-                        }
-                        else if (isVerified)
-                        {
-                            <span class="nav-verified-tag">
-                                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                    <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                        <div class="dropdown">
+                            <button class="nav-bell-btn @(currentController == "Notifications" ? "is-active-bell" : "")"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside"
+                                    aria-expanded="false"
+                                    aria-label="Notifications">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                                 </svg>
-                                @(isLandlord ? "Verified landlord" : "Verified")
-                            </span>
-                        }
-                        else
-                        {
-                            <a asp-controller="Account" asp-action="VerifyIdentity" class="nav-verified-tag">
-                                Verify ID
-                            </a>
-                        }
+                                @if (bellSummary.UnreadCount > 0)
+                                {
+                                    <span class="nav-bell-badge">@bellSummary.UnreadCount</span>
+                                }
+                            </button>
+
+                            <div class="dropdown-menu dropdown-menu-end notif-popover-menu">
+                                <div class="notif-popover-header">
+                                    <h3 class="notif-popover-title">Notifications</h3>
+                                    @if (bellSummary.UnreadCount > 0)
+                                    {
+                                        <form asp-controller="Notifications" asp-action="MarkAllAsRead" method="post" class="m-0">
+                                            <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
+                                            <button type="submit" class="btn-popover-mark-all">Mark all as read</button>
+                                        </form>
+                                    }
+                                </div>
+
+                                @if (bellSummary.RecentItems.Count == 0)
+                                {
+                                    <div class="p-4 text-center text-muted small">
+                                        No notifications yet.
+                                    </div>
+                                }
+                                else
+                                {
+                                    @foreach (var n in bellSummary.RecentItems)
+                                    {
+                                        bool isGreenIcon = n.IconType == "approved" || n.IconType == "verified";
+
+                                        <a asp-controller="Notifications"
+                                           asp-action="Open"
+                                           asp-route-id="@n.Id"
+                                           class="notif-popover-item @(!n.IsRead ? "is-unread" : "")">
+                                            <div>
+                                                @if (!n.IsRead)
+                                                {
+                                                    <span class="notif-unread-dot d-inline-block"></span>
+                                                }
+                                            </div>
+
+                                            <span class="notif-icon-circle @(isGreenIcon ? "is-green" : "")">
+                                                @if (n.IconType == "message")
+                                                {
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                                    </svg>
+                                                }
+                                                else if (n.IconType == "approved")
+                                                {
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <circle cx="12" cy="12" r="10"></circle>
+                                                        <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                                    </svg>
+                                                }
+                                                else if (n.IconType == "star")
+                                                {
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                                    </svg>
+                                                }
+                                                else if (n.IconType == "reply")
+                                                {
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="9 17 4 12 9 7"></polyline>
+                                                        <path d="M20 18v-2a4 4 0 0 0-4-4H4"></path>
+                                                    </svg>
+                                                }
+                                                else if (n.IconType == "heart")
+                                                {
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                                                    </svg>
+                                                }
+                                                else
+                                                {
+                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                                        <path d="M9 12l2 2 4-4"></path>
+                                                    </svg>
+                                                }
+                                            </span>
+
+                                            <div>
+                                                <div class="notif-item-title-line">
+                                                    <span>@n.Title</span>
+                                                    @if (!n.IsRead)
+                                                    {
+                                                        <span class="notif-badge-new">New</span>
+                                                    }
+                                                </div>
+                                                <div class="notif-item-body">@n.Body</div>
+                                            </div>
+
+                                            <div class="notif-item-time">@n.TimeLabel</div>
+                                        </a>
+                                    }
+                                }
+
+                                <div class="notif-popover-footer">
+                                    <a asp-controller="Notifications" asp-action="Index" class="btn-see-all-notifs">
+                                        See all notifications
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="dropdown">
                             <button class="avatar-circle-btn overflow-hidden p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@displayName">
