@@ -10,13 +10,21 @@ namespace Dormasa.Web.Services
     public class LandlordService : ILandlordService
     {
         public const long MaxPhotoBytes = 5 * 1024 * 1024;
+        public const int MaxPhotosPerListing = 10;
+        private const double EarthRadiusKm = 6371.0;
 
         private static readonly HashSet<string> AllowedPhotoExt = new(StringComparer.OrdinalIgnoreCase)
         {
             ".jpg", ".jpeg", ".png"
         };
 
-        private static readonly HashSet<string> AllowedTypes = new() { "Dorm", "Apartment", "Bedspace" };
+        private static readonly Dictionary<string, string> CanonicalTypes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Bedspace"] = "Bedspace",
+            ["Condo unit"] = "Condo unit",
+            ["Apartment"] = "Apartment"
+        };
+
         private static readonly HashSet<string> AllowedDormTypes = new() { "Male-only", "Female-only", "Co-ed" };
         private static readonly HashSet<string> AllowedRoomTypes = new() { "Private", "Shared" };
 
@@ -25,6 +33,41 @@ namespace Dormasa.Web.Services
         public LandlordService(ApplicationDbContext db)
         {
             _db = db;
+        }
+
+        public static double CalculateRadiusDistanceKm(
+            double campusLat,
+            double campusLng,
+            double pinLat,
+            double pinLng)
+        {
+            double dLat = DegreesToRadians(pinLat - campusLat);
+            double dLng = DegreesToRadians(pinLng - campusLng);
+
+            double lat1Rad = DegreesToRadians(campusLat);
+            double lat2Rad = DegreesToRadians(pinLat);
+
+            double a = Math.Sin(dLat / 2.0) * Math.Sin(dLat / 2.0) +
+                       Math.Cos(lat1Rad) * Math.Cos(lat2Rad) *
+                       Math.Sin(dLng / 2.0) * Math.Sin(dLng / 2.0);
+
+            double c = 2.0 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1.0 - a));
+            return Math.Max(0.0, EarthRadiusKm * c);
+        }
+
+        public static int CalculateRadiusDistanceMeters(
+            double campusLat,
+            double campusLng,
+            double pinLat,
+            double pinLng)
+        {
+            double km = CalculateRadiusDistanceKm(campusLat, campusLng, pinLat, pinLng);
+            return Math.Clamp((int)Math.Round(km * 1000.0), 0, 50000);
+        }
+
+        private static double DegreesToRadians(double degrees)
+        {
+            return degrees * (Math.PI / 180.0);
         }
 
         public async Task<LandlordDashboardViewModel> GetDashboardAsync(int landlordId)
@@ -305,19 +348,30 @@ namespace Dormasa.Web.Services
         public async Task<PostListingViewModel?> GetPostListingModelAsync(int landlordId, int? listingId = null)
         {
             List<University> universities = await _db.Universities.OrderBy(u => u.Id).ToListAsync();
-            int defaultUniId = universities.FirstOrDefault(u => u.ShortName == "PUP Sta. Mesa")?.Id
-                ?? universities.FirstOrDefault()?.Id ?? 0;
+            University? defaultUni = universities.FirstOrDefault(u => u.ShortName == "PUP Sta. Mesa")
+                ?? universities.FirstOrDefault();
 
             if (!listingId.HasValue)
             {
+                double baseLat = defaultUni?.Latitude ?? 14.5979;
+                double baseLng = defaultUni?.Longitude ?? 121.0108;
+                double pinLat = Math.Round(baseLat + 0.0022, 6);
+                double pinLng = Math.Round(baseLng + 0.0005, 6);
+
                 return new PostListingViewModel
                 {
-                    UniversityId = defaultUniId,
+                    AccommodationType = "Bedspace",
+                    UniversityId = defaultUni?.Id ?? 0,
+                    Latitude = pinLat,
+                    Longitude = pinLng,
+                    DistanceMeters = CalculateRadiusDistanceMeters(baseLat, baseLng, pinLat, pinLng),
+                    ExistingPlaceholderPhotos = 2,
                     Universities = universities
                 };
             }
 
             Accommodation? existing = await _db.Accommodations
+                .Include(a => a.University)
                 .FirstOrDefaultAsync(a => a.Id == listingId.Value && a.LandlordId == landlordId);
 
             if (existing == null)
@@ -327,6 +381,7 @@ namespace Dormasa.Web.Services
 
             List<string> existingUrls = (existing.PhotoUrlsCsv ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Take(MaxPhotosPerListing)
                 .ToList();
 
             if (existingUrls.Count == 0 && !string.IsNullOrWhiteSpace(existing.ImageUrl))
@@ -335,23 +390,36 @@ namespace Dormasa.Web.Services
             }
 
             int placeholderCount = existingUrls.Count == 0
-                ? (existing.ListingStatus == "Draft" ? 2 : Math.Max(0, existing.PhotoCount))
+                ? Math.Clamp(existing.ListingStatus == "Draft" ? 2 : existing.PhotoCount, 0, MaxPhotosPerListing)
                 : 0;
 
             List<string> amenities = (existing.AmenitiesCsv ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
 
+            string mappedType = CanonicalTypes.TryGetValue(existing.AccommodationType ?? string.Empty, out string? canonical)
+                ? canonical
+                : "Bedspace";
+
+            double uniLat = existing.University?.Latitude ?? defaultUni?.Latitude ?? 14.5979;
+            double uniLng = existing.University?.Longitude ?? defaultUni?.Longitude ?? 121.0108;
+
+            double resolvedLat = existing.Latitude
+                ?? Math.Round(uniLat + ((existing.DistanceMeters > 0 ? existing.DistanceMeters : 250) / 111320.0), 6);
+            double resolvedLng = existing.Longitude ?? uniLng;
+
             return new PostListingViewModel
             {
                 Id = existing.Id,
                 Title = existing.Title,
-                AccommodationType = existing.AccommodationType,
+                AccommodationType = mappedType,
                 DormType = existing.DormType,
                 RoomType = existing.RoomType,
-                BedsPerRoom = existing.BedsPerRoom > 0 ? existing.BedsPerRoom : 4,
+                BedsPerRoom = existing.RoomType == "Private" ? null : (existing.BedsPerRoom > 0 ? existing.BedsPerRoom : 4),
                 UniversityId = existing.UniversityId,
                 DistanceMeters = existing.DistanceMeters,
+                Latitude = resolvedLat,
+                Longitude = resolvedLng,
                 Address = existing.Address,
                 MonthlyRent = existing.MonthlyRent,
                 DepositTerms = existing.DepositTerms,
@@ -378,20 +446,35 @@ namespace Dormasa.Web.Services
 
             bool isDraft = string.Equals(model.SubmitAction, "draft", StringComparison.OrdinalIgnoreCase);
 
-            string type = AllowedTypes.Contains(model.AccommodationType) ? model.AccommodationType : "Dorm";
+            string type = CanonicalTypes.TryGetValue(model.AccommodationType ?? string.Empty, out string? canonicalType)
+                ? canonicalType
+                : "Bedspace";
+
             string dormType = AllowedDormTypes.Contains(model.DormType) ? model.DormType : "Co-ed";
             string roomType = AllowedRoomTypes.Contains(model.RoomType) ? model.RoomType : "Shared";
-            int beds = Math.Clamp(model.BedsPerRoom <= 0 ? 1 : model.BedsPerRoom, 1, 20);
 
-            int universityId = model.UniversityId;
-            if (universityId <= 0 || !await _db.Universities.AnyAsync(u => u.Id == universityId))
+            int beds;
+            if (roomType == "Private")
             {
-                University? fallbackUni = await _db.Universities.OrderBy(u => u.Id).FirstOrDefaultAsync();
-                if (fallbackUni == null)
+                beds = 1;
+            }
+            else
+            {
+                if (!isDraft && (!model.BedsPerRoom.HasValue || model.BedsPerRoom.Value < 1))
                 {
-                    return (false, "No university is configured in the database.", null);
+                    return (false, "Please enter the number of beds per room for shared rooms.", null);
                 }
-                universityId = fallbackUni.Id;
+
+                beds = Math.Clamp(model.BedsPerRoom ?? 4, 1, 20);
+            }
+
+            University? selectedUni = await _db.Universities
+                .FirstOrDefaultAsync(u => u.Id == model.UniversityId)
+                ?? await _db.Universities.OrderBy(u => u.Id).FirstOrDefaultAsync();
+
+            if (selectedUni == null)
+            {
+                return (false, "No university is configured in the database.", null);
             }
 
             List<IFormFile> validUploads = (model.UploadedPhotos ?? new List<IFormFile>())
@@ -418,6 +501,10 @@ namespace Dormasa.Web.Services
                 .ToList();
 
             int totalPhotos = keptUrls.Count + Math.Max(0, model.ExistingPlaceholderPhotos) + validUploads.Count;
+            if (totalPhotos > MaxPhotosPerListing)
+            {
+                return (false, $"You can upload up to {MaxPhotosPerListing} photos per listing.", null);
+            }
 
             List<string> cleanAmenities = (model.Amenities ?? new List<string>())
                 .Where(a => !string.IsNullOrWhiteSpace(a))
@@ -502,19 +589,31 @@ namespace Dormasa.Web.Services
                 }
             }
 
-            List<string> allUrls = keptUrls.Concat(savedNewUrls).ToList();
+            List<string> allUrls = keptUrls.Concat(savedNewUrls).Take(MaxPhotosPerListing).ToList();
+
+            int computedDistanceMeters = model.DistanceMeters;
+            if (model.Latitude.HasValue && model.Longitude.HasValue)
+            {
+                computedDistanceMeters = CalculateRadiusDistanceMeters(
+                    selectedUni.Latitude,
+                    selectedUni.Longitude,
+                    model.Latitude.Value,
+                    model.Longitude.Value);
+            }
 
             target.Title = string.IsNullOrWhiteSpace(model.Title) ? "Untitled draft listing" : model.Title.Trim();
             target.AccommodationType = type;
             target.DormType = dormType;
             target.RoomType = roomType;
             target.BedsPerRoom = beds;
-            target.RoomCapacityLabel = roomType == "Private" && beds == 1
-                ? "Private, solo room"
-                : $"{roomType}, {beds} per room";
+            target.RoomCapacityLabel = roomType == "Private"
+                ? "Private room"
+                : $"Shared, {beds} per room";
 
-            target.UniversityId = universityId;
-            target.DistanceMeters = Math.Max(0, model.DistanceMeters);
+            target.UniversityId = selectedUni.Id;
+            target.Latitude = model.Latitude;
+            target.Longitude = model.Longitude;
+            target.DistanceMeters = Math.Max(0, computedDistanceMeters);
             target.Address = string.IsNullOrWhiteSpace(model.Address) ? "Address pending" : model.Address.Trim();
 
             target.MonthlyRent = model.MonthlyRent > 0 ? model.MonthlyRent : 1000m;
@@ -541,7 +640,7 @@ namespace Dormasa.Web.Services
                 target.PhotoUrlsCsv = null;
             }
 
-            target.PhotoCount = Math.Max(0, totalPhotos);
+            target.PhotoCount = Math.Clamp(totalPhotos, 0, MaxPhotosPerListing);
 
             if (isDraft)
             {

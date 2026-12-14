@@ -12,7 +12,7 @@ namespace Dormasa.Web.ViewModels
         public string Title { get; set; } = string.Empty;
 
         [Required]
-        public string AccommodationType { get; set; } = "Dorm";
+        public string AccommodationType { get; set; } = "Bedspace";
 
         [Required]
         public string DormType { get; set; } = "Female-only";
@@ -21,12 +21,16 @@ namespace Dormasa.Web.ViewModels
         public string RoomType { get; set; } = "Shared";
 
         [Range(1, 20)]
-        public int BedsPerRoom { get; set; } = 4;
+        public int? BedsPerRoom { get; set; } = 4;
 
         public int UniversityId { get; set; }
 
         [Range(0, 50000)]
         public int DistanceMeters { get; set; } = 250;
+
+        public double? Latitude { get; set; }
+
+        public double? Longitude { get; set; }
 
         [StringLength(200)]
         public string? Address { get; set; }
@@ -62,7 +66,7 @@ namespace Dormasa.Web.ViewModels
         [StringLength(1000)]
         public string? Description { get; set; }
 
-        public string SubmitAction { get; set; } = "publish"; // "publish" or "draft"
+        public string SubmitAction { get; set; } = "publish";
 
         public List<University> Universities { get; set; } = new();
     }

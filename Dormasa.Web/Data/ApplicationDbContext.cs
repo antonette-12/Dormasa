@@ -67,13 +67,15 @@ namespace Dormasa.Web.Data
             {
                 entity.ToTable("Universities");
                 entity.HasIndex(u => u.ShortName).IsUnique();
+                entity.Property(u => u.Latitude).HasDefaultValue(14.5979);
+                entity.Property(u => u.Longitude).HasDefaultValue(121.0108);
             });
 
             modelBuilder.Entity<Accommodation>(entity =>
             {
                 entity.ToTable("Accommodations", t =>
                 {
-                    t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Apartment', 'Bedspace')");
+                    t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Bedspace', 'Condo unit', 'Apartment')");
                     t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
                     t.HasCheckConstraint("CK_Accommodations_RoomType", "[RoomType] IN ('Private', 'Shared')");
                     t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft')");

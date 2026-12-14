@@ -50,21 +50,27 @@ namespace Dormasa.Web.Data
                 {
                     Name = "Polytechnic University of the Philippines - Sta. Mesa",
                     ShortName = "PUP Sta. Mesa",
-                    Area = "Sta. Mesa, Manila"
+                    Area = "Sta. Mesa, Manila",
+                    Latitude = 14.5979,
+                    Longitude = 121.0108
                 };
 
                 var ust = new University
                 {
                     Name = "University of Santo Tomas",
                     ShortName = "UST España",
-                    Area = "Sampaloc, Manila"
+                    Area = "Sampaloc, Manila",
+                    Latitude = 14.6098,
+                    Longitude = 120.9896
                 };
 
                 var upd = new University
                 {
                     Name = "University of the Philippines Diliman",
                     ShortName = "UP Diliman",
-                    Area = "Diliman, Quezon City"
+                    Area = "Diliman, Quezon City",
+                    Latitude = 14.6537,
+                    Longitude = 121.0685
                 };
 
                 db.Universities.AddRange(pup, ust, upd);
@@ -870,7 +876,6 @@ namespace Dormasa.Web.Data
                 await db.SaveChangesAsync();
             }
 
-            // Ensure Rizal Bedspace and Luna Residences have distinct comparison terms & amenities
             Accommodation? rizalExisting = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Rizal Bedspace");
             Accommodation? lunaExisting = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
 
@@ -895,6 +900,36 @@ namespace Dormasa.Web.Data
                     lunaExisting.AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Laundry area,Water included,Air conditioning,Parking";
                 }
 
+                await db.SaveChangesAsync();
+            }
+
+            // Ensure real campus map coordinates are populated on all universities
+            List<University> allUnis = await db.Universities.ToListAsync();
+            bool coordsChanged = false;
+            foreach (University uni in allUnis)
+            {
+                if (uni.ShortName == "PUP Sta. Mesa" && (Math.Abs(uni.Latitude - 14.5979) > 0.0001 || Math.Abs(uni.Longitude - 121.0108) > 0.0001))
+                {
+                    uni.Latitude = 14.5979;
+                    uni.Longitude = 121.0108;
+                    coordsChanged = true;
+                }
+                else if (uni.ShortName == "UST España" && (Math.Abs(uni.Latitude - 14.6098) > 0.0001 || Math.Abs(uni.Longitude - 120.9896) > 0.0001))
+                {
+                    uni.Latitude = 14.6098;
+                    uni.Longitude = 120.9896;
+                    coordsChanged = true;
+                }
+                else if (uni.ShortName == "UP Diliman" && (Math.Abs(uni.Latitude - 14.6537) > 0.0001 || Math.Abs(uni.Longitude - 121.0685) > 0.0001))
+                {
+                    uni.Latitude = 14.6537;
+                    uni.Longitude = 121.0685;
+                    coordsChanged = true;
+                }
+            }
+
+            if (coordsChanged)
+            {
                 await db.SaveChangesAsync();
             }
         }

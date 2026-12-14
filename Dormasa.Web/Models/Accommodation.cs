@@ -26,7 +26,7 @@ namespace Dormasa.Web.Models
 
         [Required]
         [StringLength(20)]
-        public string AccommodationType { get; set; } = "Dorm";
+        public string AccommodationType { get; set; } = "Bedspace";
 
         [Required]
         [StringLength(20)]
@@ -45,6 +45,10 @@ namespace Dormasa.Web.Models
 
         [Range(0, 50000)]
         public int DistanceMeters { get; set; }
+
+        public double? Latitude { get; set; }
+
+        public double? Longitude { get; set; }
 
         [Required]
         [StringLength(200)]
@@ -104,7 +108,7 @@ namespace Dormasa.Web.Models
 
         public string FormattedDistance =>
             DistanceMeters >= 1000
-                ? $"{(DistanceMeters / 1000.0):0.#} km"
+                ? $"{(DistanceMeters / 1000.0):0.##} km"
                 : $"{DistanceMeters} m";
 
         public int EstimatedWalkMinutes =>

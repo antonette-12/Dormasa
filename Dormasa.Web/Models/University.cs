@@ -19,6 +19,10 @@ namespace Dormasa.Web.Models
         [StringLength(80)]
         public string Area { get; set; } = string.Empty;
 
+        public double Latitude { get; set; } = 14.5979;
+
+        public double Longitude { get; set; } = 121.0108;
+
         public ICollection<Accommodation> Accommodations { get; set; } = new List<Accommodation>();
     }
 }

@@ -108,12 +108,18 @@ namespace Dormasa.Web.Migrations
                     b.Property<int>("LandlordId")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("ListingStatus")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("Active");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
 
                     b.Property<decimal>("MonthlyRent")
                         .HasPrecision(10, 2)
@@ -176,7 +182,7 @@ namespace Dormasa.Web.Migrations
 
                             t.HasCheckConstraint("CK_Accommodations_RoomType", "[RoomType] IN ('Private', 'Shared')");
 
-                            t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Apartment', 'Bedspace')");
+                            t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Bedspace', 'Condo unit', 'Apartment')");
                         });
                 });
 
@@ -561,6 +567,16 @@ namespace Dormasa.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
+
+                    b.Property<double>("Latitude")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(14.597899999999999);
+
+                    b.Property<double>("Longitude")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("float")
+                        .HasDefaultValue(121.0108);
 
                     b.Property<string>("Name")
                         .IsRequired()

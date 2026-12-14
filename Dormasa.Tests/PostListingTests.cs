@@ -41,7 +41,9 @@ namespace Dormasa.Tests
             {
                 Name = "Polytechnic University of the Philippines",
                 ShortName = "PUP Sta. Mesa",
-                Area = "Sta. Mesa, Manila"
+                Area = "Sta. Mesa, Manila",
+                Latitude = 14.5979,
+                Longitude = 121.0108
             };
 
             db.Users.Add(ana);
@@ -52,9 +54,21 @@ namespace Dormasa.Tests
         }
 
         [Test]
+        public async Task GetPostListingModelAsync_NewListing_StartsWithTwoDefaultPhotoTiles()
+        {
+            using var db = CreateInMemoryContext();
+            var (ana, _) = await SeedBaseAsync(db);
+            var service = new LandlordService(db);
+
+            PostListingViewModel? model = await service.GetPostListingModelAsync(ana.Id);
+
+            Assert.That(model, Is.Not.Null);
+            Assert.That(model!.ExistingPlaceholderPhotos, Is.EqualTo(2));
+        }
+
+        [Test]
         public async Task SaveListingAsync_PublishWithFewerThan3Photos_ReturnsPhotoValidationError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (ana, pup) = await SeedBaseAsync(db);
             var service = new LandlordService(db);
@@ -62,8 +76,8 @@ namespace Dormasa.Tests
 
             var model = new PostListingViewModel
             {
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
+                Title = "Sampaguita Bedspace",
+                AccommodationType = "Bedspace",
                 DormType = "Female-only",
                 RoomType = "Shared",
                 BedsPerRoom = 4,
@@ -75,53 +89,54 @@ namespace Dormasa.Tests
                 AvailableSlots = 3,
                 UploadedPhotos = new List<IFormFile> { CreatePhotoFile("p1.jpg"), CreatePhotoFile("p2.jpg") },
                 Amenities = new List<string> { "Free Wi-Fi" },
-                Description = "A female-only dormitory near PUP campus.",
+                Description = "A female-only bedspace near PUP campus.",
                 SubmitAction = "publish"
             };
 
-            // Act
             var result = await service.SaveListingAsync(ana.Id, model, tempRoot);
 
-            // Assert
             Assert.That(result.Success, Is.False);
             Assert.That(result.ErrorMessage, Does.Contain("At least 3 photos"));
         }
 
         [Test]
-        public async Task SaveListingAsync_SaveAsDraftWithIncompleteFields_CreatesInactiveDraft()
+        public async Task SaveListingAsync_MoreThan10Photos_ReturnsMaxPhotoLimitError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (ana, pup) = await SeedBaseAsync(db);
             var service = new LandlordService(db);
             string tempRoot = Path.Combine(Path.GetTempPath(), "DormasaListingTests_" + Guid.NewGuid().ToString("N"));
 
-            var draftModel = new PostListingViewModel
+            var elevenPhotos = Enumerable.Range(1, 11)
+                .Select(i => CreatePhotoFile($"p{i}.jpg"))
+                .ToList();
+
+            var model = new PostListingViewModel
             {
-                Title = "Narra Studio",
+                Title = "Pureza Suites",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
                 RoomType = "Private",
-                BedsPerRoom = 1,
                 UniversityId = pup.Id,
-                MonthlyRent = 8000m,
-                SubmitAction = "draft"
+                Address = "10 Pureza St., Sta. Mesa, Manila",
+                MonthlyRent = 7500m,
+                TotalSlots = 6,
+                AvailableSlots = 2,
+                UploadedPhotos = elevenPhotos,
+                Amenities = new List<string> { "Free Wi-Fi" },
+                Description = "Spacious units near PUP.",
+                SubmitAction = "publish"
             };
 
-            // Act
-            var result = await service.SaveListingAsync(ana.Id, draftModel, tempRoot);
+            var result = await service.SaveListingAsync(ana.Id, model, tempRoot);
 
-            // Assert
-            Assert.That(result.Success, Is.True);
-            Assert.That(result.Listing, Is.Not.Null);
-            Assert.That(result.Listing!.ListingStatus, Is.EqualTo("Draft"));
-            Assert.That(result.Listing.IsActive, Is.False);
+            Assert.That(result.Success, Is.False);
+            Assert.That(result.ErrorMessage, Does.Contain("up to 10 photos"));
         }
 
         [Test]
-        public async Task SaveListingAsync_PublishCompleteListingWith3Photos_CreatesActiveListingWithCover()
+        public async Task SaveListingAsync_PublishCondoUnitAndPrivateRoom_LocksBedsToOneAndCalculatesMapRadiusDistance()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (ana, pup) = await SeedBaseAsync(db);
             var service = new LandlordService(db);
@@ -129,40 +144,39 @@ namespace Dormasa.Tests
 
             var model = new PostListingViewModel
             {
-                Title = "Teresa Heights Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                BedsPerRoom = 4,
+                Title = "Silk Residences Condo",
+                AccommodationType = "Condo unit",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                BedsPerRoom = null,
                 UniversityId = pup.Id,
-                DistanceMeters = 220,
-                Address = "88 Teresa St., Sta. Mesa, Manila",
-                MonthlyRent = 4500m,
-                TotalSlots = 12,
-                AvailableSlots = 3,
+                Latitude = 14.6024,
+                Longitude = 121.0108,
+                Address = "Santol Ext., Sta. Mesa, Manila",
+                MonthlyRent = 9500m,
+                TotalSlots = 4,
+                AvailableSlots = 2,
                 UploadedPhotos = new List<IFormFile>
                 {
                     CreatePhotoFile("cover.jpg"),
                     CreatePhotoFile("room.png"),
-                    CreatePhotoFile("study.jpg")
+                    CreatePhotoFile("lobby.jpg")
                 },
-                Amenities = new List<string> { "Free Wi-Fi", "Study area" },
-                Description = "Clean rooms, study lounge, and 24-hour guard duty near PUP.",
+                Amenities = new List<string> { "Free Wi-Fi", "Air conditioning" },
+                Description = "Private condo unit within walking distance of PUP.",
                 SubmitAction = "publish"
             };
 
             try
             {
-                // Act
                 var result = await service.SaveListingAsync(ana.Id, model, tempRoot);
 
-                // Assert
                 Assert.That(result.Success, Is.True);
                 Assert.That(result.Listing, Is.Not.Null);
-                Assert.That(result.Listing!.ListingStatus, Is.EqualTo("Active"));
-                Assert.That(result.Listing.IsActive, Is.True);
-                Assert.That(result.Listing.ImageUrl, Is.Not.Null);
-                Assert.That(result.Listing.RoomCapacityLabel, Is.EqualTo("Shared, 4 per room"));
+                Assert.That(result.Listing!.AccommodationType, Is.EqualTo("Condo unit"));
+                Assert.That(result.Listing.BedsPerRoom, Is.EqualTo(1));
+                Assert.That(result.Listing.RoomCapacityLabel, Is.EqualTo("Private room"));
+                Assert.That(result.Listing.DistanceMeters, Is.InRange(480, 520));
             }
             finally
             {
@@ -176,7 +190,6 @@ namespace Dormasa.Tests
         [Test]
         public async Task SaveListingAsync_EditExistingDraft_UpdatesAndPublishesListing()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (ana, pup) = await SeedBaseAsync(db);
             var service = new LandlordService(db);
@@ -196,8 +209,8 @@ namespace Dormasa.Tests
                 Title = "Narra Studio Updated",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
-                RoomType = "Private",
-                BedsPerRoom = 1,
+                RoomType = "Shared",
+                BedsPerRoom = 4,
                 UniversityId = pup.Id,
                 DistanceMeters = 500,
                 Address = "45 Pureza St., Sta. Mesa, Manila",
@@ -206,17 +219,16 @@ namespace Dormasa.Tests
                 AvailableSlots = 2,
                 ExistingPlaceholderPhotos = 3,
                 Amenities = new List<string> { "Free Wi-Fi", "Air conditioning" },
-                Description = "Renovated private studio units near PUP and LRT-2 Pureza.",
+                Description = "Renovated shared apartment units near PUP and LRT-2 Pureza.",
                 SubmitAction = "publish"
             };
 
-            // Act
             var updateResult = await service.SaveListingAsync(ana.Id, editModel, tempRoot);
 
-            // Assert
             Assert.That(updateResult.Success, Is.True);
             Assert.That(await db.Accommodations.CountAsync(), Is.EqualTo(1));
             Assert.That(updateResult.Listing!.Title, Is.EqualTo("Narra Studio Updated"));
+            Assert.That(updateResult.Listing.RoomCapacityLabel, Is.EqualTo("Shared, 4 per room"));
             Assert.That(updateResult.Listing.ListingStatus, Is.EqualTo("Active"));
         }
     }

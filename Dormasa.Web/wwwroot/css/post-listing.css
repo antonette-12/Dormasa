@@ -83,6 +83,22 @@
     box-shadow: 0 0 0 3px rgba(18, 29, 51, 0.1);
 }
 
+.post-input.is-locked,
+.post-input:disabled {
+    background-color: #EEF1F5;
+    border-color: #CBD5E1;
+    color: #64748B;
+    cursor: not-allowed;
+}
+
+.post-input.is-auto-calc {
+    background-color: #F4F6F9;
+    border-color: #CBD5E1;
+    font-weight: 700;
+    color: #121D33;
+    cursor: default;
+}
+
 .accom-type-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -96,17 +112,17 @@
     cursor: pointer;
     background-color: #FFFFFF;
     user-select: none;
-    transition: border-color 0.14s ease;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
 .accom-type-card:hover {
     border-color: var(--dormasa-navy);
 }
 
-.accom-type-card.is-selected,
-.accom-type-card:has(input:checked) {
-    border: 1.6px solid var(--dormasa-navy);
-    padding: 11.4px 13.4px;
+.accom-type-card.is-selected {
+    border: 1.8px solid var(--dormasa-navy);
+    background-color: #FAFBFD;
+    padding: 11.2px 13.2px;
 }
 
 .accom-type-top {
@@ -127,13 +143,11 @@
     justify-content: center;
 }
 
-.accom-type-card.is-selected .accom-radio-ring,
-.accom-type-card:has(input:checked) .accom-radio-ring {
+.accom-type-card.is-selected .accom-radio-ring {
     border-color: var(--dormasa-navy);
 }
 
-.accom-type-card.is-selected .accom-radio-ring::after,
-.accom-type-card:has(input:checked) .accom-radio-ring::after {
+.accom-type-card.is-selected .accom-radio-ring::after {
     content: "";
     width: 8px;
     height: 8px;
@@ -174,30 +188,86 @@
     display: none;
 }
 
-.pill-radio-option.is-selected,
-.pill-radio-option:has(input:checked) {
+.pill-radio-option.is-selected {
     background-color: var(--dormasa-navy);
     border-color: var(--dormasa-navy);
     color: #FFFFFF;
 }
 
-.pill-radio-option.is-selected .pill-check,
-.pill-radio-option:has(input:checked) .pill-check {
+.pill-radio-option.is-selected .pill-check {
     display: inline;
 }
 
-.map-pin-preview-box {
+.address-locate-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-locate-address {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1.5px solid #121D33;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.btn-locate-address:hover {
+    background: #F1F5F9;
+}
+
+.listing-leaflet-map {
     margin-top: 14px;
-    height: 112px;
+    height: 255px;
+    width: 100%;
     border-radius: 12px;
-    background-color: #D2D5D9;
-    color: #364052;
+    border: 1px solid #CBD5E1;
+    overflow: hidden;
+    background-color: #E2E8F0;
+    z-index: 1;
+}
+
+.map-helper-bar {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: #525B6C;
+}
+
+.campus-marker-badge {
+    background: #121D33;
+    color: #F3A21E;
+    border: 2px solid #FFFFFF;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.7rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    font-size: 0.8rem;
-    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.property-marker-pin {
+    background: #F3A21E;
+    color: #121D33;
+    border: 2.5px solid #121D33;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }
 
 .photos-sub-hint {

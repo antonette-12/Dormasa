@@ -155,7 +155,7 @@ namespace Dormasa.Web.Controllers
             }
 
             TempData["VerificationSubmitted"] = "Your ID has been submitted for verification.";
-            if (User.IsInRole("Landlord"))
+            if (User?.IsInRole("Landlord") == true)
             {
                 return RedirectToAction("Dashboard", "Landlord");
             }
