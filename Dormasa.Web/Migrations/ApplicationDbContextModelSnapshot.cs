@@ -219,10 +219,32 @@ namespace Dormasa.Web.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<bool>("NotifyNewMessages")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotifyRentalUpdates")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("NotifyTips")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("PreferredUniversityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProfilePhotoUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -233,6 +255,8 @@ namespace Dormasa.Web.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("PreferredUniversityId");
 
                     b.ToTable("Users", null, t =>
                         {
@@ -573,6 +597,16 @@ namespace Dormasa.Web.Migrations
                     b.Navigation("Landlord");
 
                     b.Navigation("University");
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.AppUser", b =>
+                {
+                    b.HasOne("Dormasa.Web.Models.University", "PreferredUniversity")
+                        .WithMany()
+                        .HasForeignKey("PreferredUniversityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PreferredUniversity");
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.ChatMessage", b =>

@@ -1,0 +1,414 @@
+@model Dormasa.Web.ViewModels.SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    bool hasPhoto = !string.IsNullOrWhiteSpace(Model.ProfilePhotoUrl);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+}
+
+<div id="settingsAntiForgery" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<div class="settings-page-wrap">
+    <h1 class="settings-page-title">Settings</h1>
+
+    <div class="settings-layout-grid">
+        <nav class="settings-side-nav" aria-label="Settings sections">
+            <a href="#section-profile" class="settings-nav-item is-active">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Profile</span>
+            </a>
+
+            <a href="#section-verification" class="settings-nav-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <path d="M9 12l2 2 4-4"></path>
+                </svg>
+                <span>Verification</span>
+            </a>
+
+            <a href="#section-security" class="settings-nav-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>Password and security</span>
+            </a>
+
+            <a href="#section-notifications" class="settings-nav-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>Notifications</span>
+            </a>
+
+            <a href="#section-privacy" class="settings-nav-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <span>Privacy and account</span>
+            </a>
+        </nav>
+
+        <div class="settings-sections-stack">
+            <section class="settings-card" id="section-profile" aria-labelledby="headingProfile">
+                <h2 class="settings-card-heading" id="headingProfile">Profile</h2>
+
+                @if (TempData["ProfileSuccess"] is string profOk)
+                {
+                    <div class="alert alert-success py-2 px-3 small mb-3" role="alert">@profOk</div>
+                }
+                @if (TempData["ProfileError"] is string profErr)
+                {
+                    <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@profErr</div>
+                }
+
+                <form asp-controller="Settings" asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                    <input type="file" name="PhotoFile" id="photoFileInput" accept=".jpg,.jpeg,.png" class="d-none" />
+                    <input type="hidden" name="RemovePhoto" id="removePhotoFlag" value="false" />
+
+                    <div class="profile-avatar-row">
+                        <div class="settings-avatar-circle">
+                            <img id="settingsAvatarImg"
+                                 src="@(Model.ProfilePhotoUrl ?? "")"
+                                 alt="@Model.FullName"
+                                 class="@(hasPhoto ? "" : "d-none")" />
+                            <span id="settingsAvatarInitials" class="@(hasPhoto ? "d-none" : "")">@Model.Initials</span>
+                        </div>
+
+                        <div>
+                            <div class="avatar-btn-group">
+                                <button type="button" id="btnChangePhoto" class="btn-settings-outline">
+                                    Change photo
+                                </button>
+                                <button type="button" id="btnRemovePhoto" class="btn-settings-outline">
+                                    Remove
+                                </button>
+                            </div>
+                            <div class="avatar-hint-text">JPG or PNG, up to 5 MB</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-form-grid">
+                        <div>
+                            <label class="settings-label" for="profileFullName">Full name</label>
+                            <input type="text"
+                                   id="profileFullName"
+                                   name="FullName"
+                                   value="@Model.FullName"
+                                   class="settings-input"
+                                   required />
+                            <div class="settings-field-hint">This is also the name on your ID.</div>
+                        </div>
+
+                        <div>
+                            <label class="settings-label" for="profileEmail">Email</label>
+                            <input type="email"
+                                   id="profileEmail"
+                                   name="Email"
+                                   value="@Model.Email"
+                                   class="settings-input"
+                                   required />
+                        </div>
+
+                        <div>
+                            <label class="settings-label" for="profileMobile">Mobile number</label>
+                            <input type="text"
+                                   id="profileMobile"
+                                   name="MobileNumber"
+                                   value="@Model.MobileNumber"
+                                   placeholder="0917 123 4567"
+                                   class="settings-input" />
+                        </div>
+
+                        <div>
+                            <label class="settings-label" for="profileUniversity">School or university</label>
+                            <select id="profileUniversity"
+                                    name="PreferredUniversityId"
+                                    class="form-select settings-input">
+                                @if (Model.Role != "Student")
+                                {
+                                    <option value="">Not applicable</option>
+                                }
+                                @foreach (var uni in Model.Universities)
+                                {
+                                    <option value="@uni.Id" selected="@(Model.PreferredUniversityId == uni.Id)">
+                                        @uni.ShortName
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-settings-primary">Save changes</button>
+                </form>
+            </section>
+
+            <section class="settings-card" id="section-verification" aria-labelledby="headingVerification">
+                <h2 class="settings-card-heading" id="headingVerification">Verification</h2>
+
+                @if (Model.IsIdVerified)
+                {
+                    <div class="verification-approved-box">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                        </svg>
+                        <div>
+                            <div class="verification-approved-title">Verified</div>
+                            <div class="verification-approved-sub">Your ID was approved on @Model.ApprovedDateLabel.</div>
+                        </div>
+                    </div>
+
+                    <div class="verification-meta-pair">
+                        <div>
+                            <div class="verification-meta-label">ID type</div>
+                            <div class="verification-meta-val">@Model.VerifiedIdType</div>
+                        </div>
+                        <div>
+                            <div class="verification-meta-label">Name on ID</div>
+                            <div class="verification-meta-val">@Model.FullName</div>
+                        </div>
+                    </div>
+                }
+                else if (Model.VerificationStatus == "Pending")
+                {
+                    <div class="verification-name-warning mb-3">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 15 14"></polyline>
+                        </svg>
+                        <span>Your ID (@Model.VerifiedIdType) is currently waiting for verification review.</span>
+                    </div>
+                }
+                else
+                {
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <div class="alert alert-danger py-2 px-3 small mb-3">
+                            <strong>Asked to resubmit:</strong> @Model.RejectionReason
+                        </div>
+                    }
+                    <p class="small text-muted mb-3">
+                        Verify your government-issued ID so you can rent, message, review, or publish listings on Dormasa.
+                    </p>
+                    <a asp-controller="Account" asp-action="VerifyIdentity" class="btn-settings-outline mb-3">
+                        Verify your ID
+                    </a>
+                }
+
+                <div class="verification-name-warning">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>If you change your name, you will need to verify again. Until then you can't rent, message or review.</span>
+                </div>
+            </section>
+
+            <section class="settings-card" id="section-security" aria-labelledby="headingSecurity">
+                <h2 class="settings-card-heading" id="headingSecurity">Password and security</h2>
+
+                @if (TempData["PasswordSuccess"] is string pwdOk)
+                {
+                    <div class="alert alert-success py-2 px-3 small mb-3" role="alert">@pwdOk</div>
+                }
+                @if (TempData["PasswordError"] is string pwdErr)
+                {
+                    <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@pwdErr</div>
+                }
+
+                <form asp-controller="Settings" asp-action="UpdatePassword" method="post">
+                    <div class="mb-3">
+                        <label class="settings-label" for="currentPasswordInput">Current password</label>
+                        <input type="password"
+                               id="currentPasswordInput"
+                               name="CurrentPassword"
+                               class="settings-input"
+                               required />
+                    </div>
+
+                    <div class="settings-form-grid">
+                        <div>
+                            <label class="settings-label" for="newPasswordInput">New password</label>
+                            <input type="password"
+                                   id="newPasswordInput"
+                                   name="NewPassword"
+                                   class="settings-input"
+                                   minlength="8"
+                                   required />
+                            <div class="settings-field-hint">At least 8 characters, with a letter and a number.</div>
+                        </div>
+
+                        <div>
+                            <label class="settings-label" for="confirmNewPasswordInput">Confirm new password</label>
+                            <input type="password"
+                                   id="confirmNewPasswordInput"
+                                   name="ConfirmNewPassword"
+                                   class="settings-input"
+                                   minlength="8"
+                                   required />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-settings-primary">Update password</button>
+                </form>
+            </section>
+
+            <section class="settings-card" id="section-notifications" aria-labelledby="headingNotifications">
+                <h2 class="settings-card-heading" id="headingNotifications">Notifications</h2>
+                <p class="notifications-subtitle">We'll send these to @Model.Email.</p>
+
+                <div class="notification-row">
+                    <div>
+                        <div class="notification-title">New messages</div>
+                        <div class="notification-desc">When a landlord or student messages you</div>
+                    </div>
+                    <div class="switch-control-wrap">
+                        <span class="switch-state-text" id="stateNewMessages">@(Model.NotifyNewMessages ? "On" : "Off")</span>
+                        <label class="dormasa-switch" aria-label="Toggle new messages notifications">
+                            <input type="checkbox"
+                                   id="toggleNewMessages"
+                                   data-state-label="stateNewMessages"
+                                   checked="@Model.NotifyNewMessages" />
+                            <span class="dormasa-switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="notification-row">
+                    <div>
+                        <div class="notification-title">Rental request updates</div>
+                        <div class="notification-desc">When your request is approved or declined</div>
+                    </div>
+                    <div class="switch-control-wrap">
+                        <span class="switch-state-text" id="stateRentalUpdates">@(Model.NotifyRentalUpdates ? "On" : "Off")</span>
+                        <label class="dormasa-switch" aria-label="Toggle rental request notifications">
+                            <input type="checkbox"
+                                   id="toggleRentalUpdates"
+                                   data-state-label="stateRentalUpdates"
+                                   checked="@Model.NotifyRentalUpdates" />
+                            <span class="dormasa-switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="notification-row">
+                    <div>
+                        <div class="notification-title">Verification updates</div>
+                        <div class="notification-desc">Approvals and requests to resubmit your ID</div>
+                        <div class="notification-always-on">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Always on</span>
+                        </div>
+                    </div>
+                    <div class="switch-control-wrap">
+                        <span class="switch-state-text">On</span>
+                        <label class="dormasa-switch" aria-label="Verification updates always on">
+                            <input type="checkbox" checked disabled />
+                            <span class="dormasa-switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="notification-row">
+                    <div>
+                        <div class="notification-title">Tips and announcements</div>
+                        <div class="notification-desc">Occasional news about Dormasa</div>
+                    </div>
+                    <div class="switch-control-wrap">
+                        <span class="switch-state-text" id="stateTips">@(Model.NotifyTips ? "On" : "Off")</span>
+                        <label class="dormasa-switch" aria-label="Toggle tips and announcements">
+                            <input type="checkbox"
+                                   id="toggleTips"
+                                   data-state-label="stateTips"
+                                   checked="@Model.NotifyTips" />
+                            <span class="dormasa-switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="settings-card" id="section-privacy" aria-labelledby="headingPrivacy">
+                <h2 class="settings-card-heading" id="headingPrivacy">Privacy and account</h2>
+                <p class="privacy-copy">
+                    Your ID photos are stored securely and are only seen by the Dormasa verification team. Other users only see your first name, last initial and Verified badge.
+                </p>
+
+                <div class="danger-delete-box">
+                    <div class="danger-delete-heading">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <span>Delete account</span>
+                    </div>
+                    <div class="danger-delete-copy">
+                        This permanently removes your profile, saved places and messages. It can't be undone.
+                    </div>
+                    <button type="button"
+                            class="btn-delete-account"
+                            data-bs-toggle="modal"
+                            data-bs-target="#confirmDeleteAccountModal">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                            <path d="M10 11v6"></path>
+                            <path d="M14 11v6"></path>
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                        </svg>
+                        <span>Delete my account</span>
+                    </button>
+                </div>
+
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" class="btn-settings-outline">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Log out</span>
+                    </button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="confirmDeleteAccountModal" tabindex="-1" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="confirmDeleteLabel">Delete your Dormasa account?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body small text-muted">
+                This permanently removes your profile, saved places, rental requests, and messages. This action cannot be undone.
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light btn-sm fw-semibold px-3" data-bs-dismiss="modal">Cancel</button>
+                <form asp-controller="Settings" asp-action="DeleteAccount" method="post" class="m-0">
+                    <button type="submit" class="btn btn-danger btn-sm fw-bold px-3">Yes, delete my account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/settings.js" asp-append-version="true"></script>
+}

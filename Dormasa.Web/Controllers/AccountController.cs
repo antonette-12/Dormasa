@@ -184,7 +184,8 @@ namespace Dormasa.Web.Controllers
                 new Claim(ClaimTypes.Name, user.FullName),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role),
-                new Claim("IsIdVerified", user.IsIdVerified.ToString())
+                new Claim("IsIdVerified", user.IsIdVerified.ToString()),
+                new Claim("ProfilePhotoUrl", user.ProfilePhotoUrl ?? string.Empty)
             };
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

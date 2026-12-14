@@ -15,6 +15,7 @@
 
     string displayName = User.Identity?.Name ?? "Student";
     string initials = MessagingService.ComputeInitials(displayName);
+    string? navPhotoUrl = User.FindFirst("ProfilePhotoUrl")?.Value;
 
     int navUnreadCount = 0;
     int navPendingVerifications = 0;
@@ -158,8 +159,15 @@
                         }
 
                         <div class="dropdown">
-                            <button class="avatar-circle-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@displayName">
-                                @initials
+                            <button class="avatar-circle-btn overflow-hidden p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@displayName">
+                                @if (!string.IsNullOrWhiteSpace(navPhotoUrl))
+                                {
+                                    <img src="@navPhotoUrl" alt="@displayName" style="width: 100%; height: 100%; object-fit: cover;" />
+                                }
+                                else
+                                {
+                                    @initials
+                                }
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
                                 <li class="px-3 py-2 small">
@@ -167,6 +175,11 @@
                                     <div class="text-muted">@User.FindFirst(ClaimTypes.Role)?.Value</div>
                                 </li>
                                 <li><hr class="dropdown-divider my-1" /></li>
+                                <li>
+                                    <a asp-controller="Settings" asp-action="Index" class="dropdown-item small fw-semibold">
+                                        Settings
+                                    </a>
+                                </li>
                                 <li>
                                     <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                                         <button type="submit" class="dropdown-item small text-danger fw-semibold">

@@ -35,7 +35,15 @@ namespace Dormasa.Web.Data
                 entity.HasIndex(u => u.Email).IsUnique();
                 entity.Property(u => u.AccountStatus).HasDefaultValue("Active");
                 entity.Property(u => u.IsIdVerified).HasDefaultValue(false);
+                entity.Property(u => u.NotifyNewMessages).HasDefaultValue(true);
+                entity.Property(u => u.NotifyRentalUpdates).HasDefaultValue(true);
+                entity.Property(u => u.NotifyTips).HasDefaultValue(false);
                 entity.Property(u => u.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(u => u.PreferredUniversity)
+                    .WithMany()
+                    .HasForeignKey(u => u.PreferredUniversityId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<IdVerification>(entity =>
