@@ -91,7 +91,8 @@ namespace Dormasa.Web.Data
                         TotalSlots = 16,
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Study area,CCTV and guard,Individual lockers,Water included,Common lounge",
+                        AdvancePaymentTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Study area,CCTV and guard,Water included",
                         PhotoCount = 5,
                         ListingStatus = "Active",
                         IsActive = true
@@ -115,6 +116,7 @@ namespace Dormasa.Web.Data
                         TotalSlots = 12,
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
+                        AdvancePaymentTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
                         PhotoCount = 6,
                         ListingStatus = "Active",
@@ -138,8 +140,9 @@ namespace Dormasa.Web.Data
                         AvailableSlots = 2,
                         TotalSlots = 8,
                         RoomCapacityLabel = "Private, 1–2 per unit",
-                        DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Aircon ready,No curfew",
+                        DepositTerms = "2 months",
+                        AdvancePaymentTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Air conditioning,Parking",
                         PhotoCount = 6,
                         ListingStatus = "Active",
                         IsActive = true
@@ -163,6 +166,7 @@ namespace Dormasa.Web.Data
                         TotalSlots = 20,
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
+                        AdvancePaymentTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included",
                         PhotoCount = 4,
                         ListingStatus = "Active",
@@ -184,10 +188,11 @@ namespace Dormasa.Web.Data
                         ReviewCount = 24,
                         IsTopRated = false,
                         AvailableSlots = 2,
-                        TotalSlots = 10,
+                        TotalSlots = 6,
                         RoomCapacityLabel = "Private, solo or duo",
-                        DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Air-conditioning,Own bathroom,CCTV and guard,Study desk,Visitor lounge",
+                        DepositTerms = "2 months",
+                        AdvancePaymentTerms = "2 months",
+                        AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Laundry area,Water included,Air conditioning,Parking",
                         PhotoCount = 6,
                         ListingStatus = "Active",
                         IsActive = true
@@ -203,15 +208,16 @@ namespace Dormasa.Web.Data
                         MonthlyRent = 3200m,
                         DistanceMeters = 1100,
                         Address = "Old Sta. Mesa, Manila",
-                        Description = "Affordable female bedspace with individual lockers, purified drinking water included, and evening guard duty.",
+                        Description = "Affordable female bedspace with individual lockers, shared kitchen access, and evening guard duty.",
                         AverageRating = 3.9m,
                         ReviewCount = 11,
                         IsTopRated = false,
-                        AvailableSlots = 6,
-                        TotalSlots = 18,
+                        AvailableSlots = 5,
+                        TotalSlots = 10,
                         RoomCapacityLabel = "Shared, 6 per room",
-                        DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Water included,Shared kitchen,CCTV and guard,Individual lockers,Laundry area",
+                        DepositTerms = "2 months",
+                        AdvancePaymentTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Shared kitchen",
                         PhotoCount = 4,
                         ListingStatus = "Active",
                         IsActive = true
@@ -235,7 +241,8 @@ namespace Dormasa.Web.Data
                         TotalSlots = 16,
                         RoomCapacityLabel = "Shared, 4 per room",
                         DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Study area,Air-conditioning,CCTV and guard,Elevator,Laundry area",
+                        AdvancePaymentTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,Study area,Air conditioning,CCTV and guard,Laundry area",
                         PhotoCount = 6,
                         ListingStatus = "Active",
                         IsActive = true
@@ -258,8 +265,9 @@ namespace Dormasa.Web.Data
                         AvailableSlots = 2,
                         TotalSlots = 12,
                         RoomCapacityLabel = "Private, solo studio",
-                        DepositTerms = "1 month",
-                        AmenitiesCsv = "Free Wi-Fi,Own bathroom,Kitchenette,CCTV and guard,Study desk,No curfew",
+                        DepositTerms = "2 months",
+                        AdvancePaymentTerms = "1 month",
+                        AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Study area,Air conditioning,Parking",
                         PhotoCount = 6,
                         ListingStatus = "Active",
                         IsActive = true
@@ -493,7 +501,7 @@ namespace Dormasa.Web.Data
                 if (luna != null)
                 {
                     luna.RoomCapacityLabel = "Private, solo or duo";
-                    luna.TotalSlots = 10;
+                    luna.TotalSlots = 6;
                     db.TenantReviews.Add(new TenantReview
                     {
                         AccommodationId = luna.Id,
@@ -828,7 +836,6 @@ namespace Dormasa.Web.Data
                 }
             }
 
-            // Ensure Carlo Mendoza and all seeded applicants have mobile numbers populated
             AppUser? carloExisting = await db.Users.FirstOrDefaultAsync(u => u.FullName == "Carlo Mendoza");
             if (carloExisting != null && (carloExisting.MobileNumber != "0917 123 4567" || carloExisting.Email == "carlo.m@dormasa.ph"))
             {
@@ -858,6 +865,34 @@ namespace Dormasa.Web.Data
                 for (int i = 0; i < usersMissingMobile.Count; i++)
                 {
                     usersMissingMobile[i].MobileNumber = sampleMobiles[i % sampleMobiles.Length];
+                }
+
+                await db.SaveChangesAsync();
+            }
+
+            // Ensure Rizal Bedspace and Luna Residences have distinct comparison terms & amenities
+            Accommodation? rizalExisting = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Rizal Bedspace");
+            Accommodation? lunaExisting = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
+
+            if (rizalExisting != null && rizalExisting.DepositTerms != "2 months")
+            {
+                string hash = authService.HashPassword("Dormasa@123");
+                AppUser pia = await EnsureUserAsync(db, "Pia G.", "pia.g@dormasa.ph", hash, "Landlord", isVerified: true, mobileNumber: "0917 610 2233");
+
+                rizalExisting.LandlordId = pia.Id;
+                rizalExisting.AvailableSlots = 5;
+                rizalExisting.TotalSlots = 10;
+                rizalExisting.DepositTerms = "2 months";
+                rizalExisting.AdvancePaymentTerms = "1 month";
+                rizalExisting.AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Shared kitchen";
+
+                if (lunaExisting != null)
+                {
+                    lunaExisting.AvailableSlots = 2;
+                    lunaExisting.TotalSlots = 6;
+                    lunaExisting.DepositTerms = "2 months";
+                    lunaExisting.AdvancePaymentTerms = "2 months";
+                    lunaExisting.AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Laundry area,Water included,Air conditioning,Parking";
                 }
 
                 await db.SaveChangesAsync();

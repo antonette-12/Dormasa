@@ -18,6 +18,18 @@ namespace Dormasa.Web.Services
             "Noise level"
         };
 
+        private static readonly string[] StandardComparisonAmenities =
+        {
+            "Free Wi-Fi",
+            "CCTV and guard",
+            "Laundry area",
+            "Study area",
+            "Shared kitchen",
+            "Water included",
+            "Air conditioning",
+            "Parking"
+        };
+
         private readonly ApplicationDbContext _db;
 
         public AccommodationService(ApplicationDbContext db)
@@ -418,6 +430,175 @@ namespace Dormasa.Web.Services
                     await tx.DisposeAsync();
                 }
             }
+        }
+
+        public async Task<CompareViewModel> GetCompareDataAsync(
+            IReadOnlyList<int>? requestedIds = null,
+            bool showOnlyDifferences = true,
+            bool useDefaultWhenNull = true)
+        {
+            List<Accommodation> orderedListings = new();
+            bool usedDefaults = false;
+
+            if (requestedIds != null && requestedIds.Count > 0)
+            {
+                List<int> distinctIds = requestedIds
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .Take(CompareViewModel.MaxCompareItems)
+                    .ToList();
+
+                List<Accommodation> fetched = await _db.Accommodations
+                    .Include(a => a.University)
+                    .Include(a => a.Landlord)
+                    .Where(a => a.IsActive && distinctIds.Contains(a.Id))
+                    .ToListAsync();
+
+                foreach (int id in distinctIds)
+                {
+                    Accommodation? match = fetched.FirstOrDefault(a => a.Id == id);
+                    if (match != null)
+                    {
+                        orderedListings.Add(match);
+                    }
+                }
+            }
+            else if (useDefaultWhenNull)
+            {
+                usedDefaults = true;
+                string[] defaultTitles = { "Sampaguita Dorm", "Rizal Bedspace", "Luna Residences" };
+                List<Accommodation> fetchedDefaults = await _db.Accommodations
+                    .Include(a => a.University)
+                    .Include(a => a.Landlord)
+                    .Where(a => a.IsActive && defaultTitles.Contains(a.Title))
+                    .ToListAsync();
+
+                foreach (string title in defaultTitles)
+                {
+                    Accommodation? match = fetchedDefaults.FirstOrDefault(a => a.Title == title);
+                    if (match != null)
+                    {
+                        orderedListings.Add(match);
+                    }
+                }
+
+                if (orderedListings.Count < CompareViewModel.MaxCompareItems)
+                {
+                    List<int> existingIds = orderedListings.Select(a => a.Id).ToList();
+                    List<Accommodation> fallback = await _db.Accommodations
+                        .Include(a => a.University)
+                        .Include(a => a.Landlord)
+                        .Where(a => a.IsActive && !existingIds.Contains(a.Id))
+                        .OrderBy(a => a.Id)
+                        .Take(CompareViewModel.MaxCompareItems - orderedListings.Count)
+                        .ToListAsync();
+                    orderedListings.AddRange(fallback);
+                }
+            }
+
+            var vm = new CompareViewModel
+            {
+                ShowOnlyDifferences = showOnlyDifferences,
+                UsedDefaultSelection = usedDefaults
+            };
+
+            if (orderedListings.Count == 0)
+            {
+                return vm;
+            }
+
+            bool canHighlightWinners = orderedListings.Count >= 2;
+            decimal minRent = orderedListings.Min(a => a.MonthlyRent);
+            decimal maxRent = orderedListings.Max(a => a.MonthlyRent);
+            decimal maxRating = orderedListings.Max(a => a.AverageRating);
+            decimal minRating = orderedListings.Min(a => a.AverageRating);
+            int minDist = orderedListings.Min(a => a.DistanceMeters);
+            int maxDist = orderedListings.Max(a => a.DistanceMeters);
+
+            vm.HasPriceDifference = orderedListings.Select(a => a.MonthlyRent).Distinct().Count() > 1;
+            vm.HasRatingDifference = orderedListings.Select(a => (a.AverageRating, a.ReviewCount)).Distinct().Count() > 1;
+            vm.HasDistanceDifference = orderedListings.Select(a => a.DistanceMeters).Distinct().Count() > 1;
+            vm.HasTypeDifference = orderedListings.Select(a => a.AccommodationType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+            vm.HasDormTypeDifference = orderedListings.Select(a => a.DormType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+            vm.HasRoomDifference = orderedListings.Select(a => a.RoomType).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+            vm.HasSlotsDifference = orderedListings.Select(a => $"{a.AvailableSlots}/{a.TotalSlots}").Distinct().Count() > 1;
+            vm.HasDepositDifference = orderedListings.Select(a => a.DepositTerms).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+            vm.HasAdvanceDifference = orderedListings.Select(a => a.AdvancePaymentTerms).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
+
+            var parsedAmenitySets = new List<HashSet<string>>();
+
+            foreach (Accommodation acc in orderedListings)
+            {
+                string landlordFull = acc.Landlord?.FullName ?? "Landlord";
+                string landlordDisplay = landlordFull.EndsWith('.')
+                    ? landlordFull
+                    : FormatPublicReviewerName(landlordFull);
+
+                vm.Items.Add(new CompareItemViewModel
+                {
+                    Listing = acc,
+                    LandlordShortName = landlordDisplay,
+                    IsVerifiedLandlord = acc.Landlord?.IsIdVerified ?? true,
+                    IsLowestPrice = canHighlightWinners && minRent < maxRent && acc.MonthlyRent == minRent,
+                    IsHighestRated = canHighlightWinners && maxRating > 0 && maxRating > minRating && acc.AverageRating == maxRating,
+                    IsClosest = canHighlightWinners && minDist < maxDist && acc.DistanceMeters == minDist
+                });
+
+                var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string raw in (acc.AmenitiesCsv ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    string normalized = raw.Equals("Air-conditioning", StringComparison.OrdinalIgnoreCase)
+                        ? "Air conditioning"
+                        : raw;
+                    set.Add(normalized);
+                }
+
+                parsedAmenitySets.Add(set);
+            }
+
+            foreach (string amenity in StandardComparisonAmenities)
+            {
+                List<bool> flags = parsedAmenitySets.Select(s => s.Contains(amenity)).ToList();
+                bool allHave = flags.Count >= 2 && flags.All(x => x);
+                bool anyDiff = flags.Distinct().Count() > 1;
+
+                if (allHave)
+                {
+                    vm.CommonAmenities.Add(amenity);
+                }
+
+                vm.AmenityRows.Add(new CompareAmenityRowViewModel
+                {
+                    Name = amenity,
+                    IncludedPerItem = flags,
+                    IsIncludedInAll = allHave,
+                    HasDifference = anyDiff
+                });
+            }
+
+            vm.HiddenAmenitiesSummary = BuildCommonAmenitiesSentence(vm.CommonAmenities, orderedListings.Count);
+            return vm;
+        }
+
+        private static string BuildCommonAmenitiesSentence(List<string> common, int itemCount)
+        {
+            if (common.Count == 0 || itemCount < 2)
+            {
+                return string.Empty;
+            }
+
+            string names = common.Count switch
+            {
+                1 => common[0],
+                2 => $"{common[0]} and {common[1]}",
+                _ => $"{string.Join(", ", common.Take(common.Count - 1))}, and {common[^1]}"
+            };
+
+            string groupWord = itemCount == 2 ? "both" : (itemCount == 3 ? "all three" : "all selected places");
+            string verb = common.Count == 1 ? "is" : "are";
+            string pronoun = common.Count == 1 ? "it is" : "they are";
+
+            return $"{names} {verb} included in {groupWord}, so {pronoun} hidden.";
         }
 
         public static Dictionary<int, int> ComputeStarBreakdown(

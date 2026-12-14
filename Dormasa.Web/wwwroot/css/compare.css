@@ -1,0 +1,297 @@
+.compare-page-wrap {
+    padding: 22px 0 64px;
+}
+
+.compare-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: #64748B;
+    margin-bottom: 14px;
+}
+
+.compare-breadcrumb a {
+    color: #121D33;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.compare-header-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.compare-page-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #121D33;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+}
+
+.compare-page-subtitle {
+    font-size: 0.9rem;
+    color: #525B6C;
+    margin: 0;
+}
+
+.compare-diff-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #121D33;
+    cursor: pointer;
+    user-select: none;
+}
+
+.compare-diff-checkbox {
+    width: 18px;
+    height: 18px;
+    accent-color: #121D33;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.compare-scroll-outer {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.compare-layout-minwidth {
+    min-width: 780px;
+}
+
+.compare-cards-row {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.compare-top-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(18, 29, 51, 0.04);
+}
+
+.compare-card-media {
+    height: 124px;
+    background: #CECFD0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B7280;
+    overflow: hidden;
+}
+
+.compare-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.btn-remove-compare {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: none;
+    color: #121D33;
+    font-size: 1.05rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    transition: background 0.15s ease;
+}
+
+.btn-remove-compare:hover {
+    background: #F1F5F9;
+}
+
+.compare-card-body {
+    padding: 13px 16px 14px;
+}
+
+.compare-card-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0 0 2px;
+}
+
+.compare-card-meta {
+    font-size: 0.78rem;
+    color: #5A6270;
+    margin-bottom: 4px;
+}
+
+.compare-card-landlord {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #121D33;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.compare-table-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(18, 29, 51, 0.04);
+}
+
+.compare-matrix-row {
+    display: grid;
+    gap: 16px;
+    padding: 15px 22px;
+    border-bottom: 1px solid #EEF2F6;
+    align-items: center;
+    font-size: 0.88rem;
+    color: #1E293B;
+}
+
+.compare-matrix-row:last-child {
+    border-bottom: none;
+}
+
+.compare-matrix-row.is-diff-highlight {
+    background-color: #FDF7E7;
+    border-bottom-color: #F2E8CF;
+}
+
+.compare-row-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #121D33;
+}
+
+.compare-price-val {
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #121D33;
+}
+
+.compare-winner-pill {
+    display: inline-flex;
+    align-items: center;
+    background: #F3A21E;
+    color: #121D33;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.compare-rating-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.86rem;
+}
+
+.compare-amenities-note {
+    grid-column: 2 / -1;
+    font-size: 0.81rem;
+    color: #525B6C;
+}
+
+.amenity-included {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+    color: #121D33;
+    font-size: 0.86rem;
+}
+
+.amenity-included svg {
+    color: #1F7A4C;
+    flex-shrink: 0;
+}
+
+.amenity-missing {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #64748B;
+    font-size: 0.85rem;
+}
+
+.compare-actions-row {
+    display: grid;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.compare-action-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.btn-compare-msg {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    background: #121D33;
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-compare-msg:hover {
+    background: #1D2E4E;
+}
+
+.btn-compare-view {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #121D33;
+    border: 1.5px solid #9AA2B1;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-compare-view:hover {
+    background: #F8FAFC;
+    border-color: #121D33;
+    color: #121D33;
+}
+
+.compare-empty-card {
+    background: #FFFFFF;
+    border-radius: 18px;
+    padding: 52px 24px;
+    text-align: center;
+}

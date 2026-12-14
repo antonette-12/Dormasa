@@ -73,24 +73,36 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const storageKey = "dormasa_compare_ids";
+    const maxCompareItems = 3;
     const compareBoxes = document.querySelectorAll(".compare-card-checkbox");
     const compareCountEl = document.getElementById("compareCountText");
+    const compareBtnTop = document.getElementById("compareCountBtn");
+    const navCompareLink = document.getElementById("navCompareLink");
 
     function getCompareIds() {
         try {
             const raw = localStorage.getItem(storageKey);
             const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
+            return Array.isArray(parsed) ? parsed.slice(0, maxCompareItems) : [];
         } catch {
             return [];
         }
     }
 
+    function syncNavCompareHref(ids) {
+        if (!navCompareLink) return;
+        navCompareLink.href = ids.length > 0
+            ? "/Compare?ids=" + ids.join(",")
+            : "/Compare";
+    }
+
     function saveCompareIds(ids) {
-        localStorage.setItem(storageKey, JSON.stringify(ids));
+        const capped = ids.slice(0, maxCompareItems);
+        localStorage.setItem(storageKey, JSON.stringify(capped));
         if (compareCountEl) {
-            compareCountEl.textContent = String(ids.length);
+            compareCountEl.textContent = String(capped.length);
         }
+        syncNavCompareHref(capped);
     }
 
     let selectedIds = getCompareIds();
@@ -102,6 +114,11 @@ document.addEventListener("DOMContentLoaded", function () {
             selectedIds = getCompareIds();
             if (box.checked) {
                 if (!selectedIds.includes(id)) {
+                    if (selectedIds.length >= maxCompareItems) {
+                        box.checked = false;
+                        alert("You can compare up to 3 places at a time.");
+                        return;
+                    }
                     selectedIds.push(id);
                 }
             } else {
@@ -110,7 +127,17 @@ document.addEventListener("DOMContentLoaded", function () {
             saveCompareIds(selectedIds);
         });
     });
+
     saveCompareIds(selectedIds);
+
+    if (compareBtnTop) {
+        compareBtnTop.addEventListener("click", function () {
+            const ids = getCompareIds();
+            window.location.href = ids.length > 0
+                ? "/Compare?ids=" + ids.join(",")
+                : "/Compare";
+        });
+    }
 
     const heartButtons = document.querySelectorAll(".btn-save-heart");
     const antiForgeryInput = document.querySelector("#antiForgeryHolder input[name='__RequestVerificationToken']");

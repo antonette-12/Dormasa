@@ -1,0 +1,301 @@
+@model Dormasa.Web.ViewModels.CompareViewModel
+@{
+    ViewData["Title"] = "Compare places";
+    int count = Model.Items.Count;
+    string currentIdsCsv = string.Join(",", Model.Items.Select(i => i.Listing.Id));
+    string gridColsStyle = $"grid-template-columns: 195px repeat({Math.Max(1, count)}, minmax(0, 1fr));";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/compare.css" asp-append-version="true" />
+}
+
+<div class="compare-page-wrap"
+     id="compareWorkspace"
+     data-current-ids="@currentIdsCsv"
+     data-used-defaults="@(Model.UsedDefaultSelection ? "true" : "false")">
+
+    <nav class="compare-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Browse</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>Compare places</span>
+    </nav>
+
+    <header class="compare-header-bar">
+        <div>
+            <h1 class="compare-page-title">Compare places</h1>
+            <p class="compare-page-subtitle">
+                @count of 3 selected. You can compare up to 3 places at a time.
+            </p>
+        </div>
+
+        @if (count >= 2)
+        {
+            <label class="compare-diff-toggle">
+                <input type="checkbox"
+                       id="showOnlyDiffToggle"
+                       class="compare-diff-checkbox"
+                       checked="@Model.ShowOnlyDifferences" />
+                <span>Show only differences</span>
+            </label>
+        }
+    </header>
+
+    @if (count == 0)
+    {
+        <section class="compare-empty-card">
+            <h2 class="h5 fw-bold mb-2">No places selected to compare</h2>
+            <p class="text-muted small mb-3">
+                Tick the <strong>Compare</strong> box on up to 3 listings on the Browse page to compare prices, distances, and amenities side by side.
+            </p>
+            <a asp-controller="Home" asp-action="Index" class="btn-compare-msg text-decoration-none d-inline-flex px-4" style="width: auto;">
+                Browse places
+            </a>
+        </section>
+    }
+    else
+    {
+        <div class="compare-scroll-outer">
+            <div class="compare-layout-minwidth">
+                <div class="compare-cards-row" style="@gridColsStyle">
+                    <div></div>
+
+                    @foreach (var item in Model.Items)
+                    {
+                        var acc = item.Listing;
+                        <article class="compare-top-card">
+                            <div class="compare-card-media">
+                                @if (!string.IsNullOrWhiteSpace(acc.ImageUrl))
+                                {
+                                    <img src="@acc.ImageUrl" alt="@acc.Title" />
+                                }
+                                else
+                                {
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                }
+
+                                <button type="button"
+                                        class="btn-remove-compare"
+                                        data-remove-id="@acc.Id"
+                                        aria-label="Remove @acc.Title from comparison"
+                                        title="Remove">
+                                    &times;
+                                </button>
+                            </div>
+
+                            <div class="compare-card-body">
+                                <h2 class="compare-card-title">@acc.Title</h2>
+                                <div class="compare-card-meta">
+                                    @acc.AccommodationType &middot; @acc.DormType
+                                </div>
+                                <div class="compare-card-landlord">
+                                    <span>&#10003; Verified landlord &middot; @item.LandlordShortName</span>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <section class="compare-table-card" aria-label="Side-by-side comparison specifications">
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasPriceDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasPriceDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Price per month</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="compare-price-val">&#8369;@item.Listing.MonthlyRent.ToString("N0")</span>
+                                @if (item.IsLowestPrice)
+                                {
+                                    <span class="compare-winner-pill">Lowest price</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasRatingDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasRatingDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Rating</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>
+                                <div class="compare-rating-inline">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#F3A21E" aria-hidden="true">
+                                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                    </svg>
+                                    <strong>@item.Listing.AverageRating.ToString("0.0")</strong>
+                                    <span class="text-muted">(@item.Listing.ReviewCount reviews)</span>
+                                </div>
+                                @if (item.IsHighestRated)
+                                {
+                                    <div class="mt-1">
+                                        <span class="compare-winner-pill">Highest rated</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasDistanceDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasDistanceDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Distance from campus</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span>@item.Listing.FormattedDistance</span>
+                                @if (item.IsClosest)
+                                {
+                                    <span class="compare-winner-pill">Closest</span>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasTypeDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasTypeDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Accommodation type</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.AccommodationType</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasDormTypeDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasDormTypeDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Dorm type</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.DormType</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasRoomDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasRoomDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Room</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.RoomType</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasSlotsDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasSlotsDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Slots available</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.AvailableSlots of @item.Listing.TotalSlots</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasDepositDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasDepositDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Deposit</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.DepositTerms</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row compare-filterable-row @(Model.HasAdvanceDifference ? "is-diff-highlight" : "")"
+                         data-has-diff="@(Model.HasAdvanceDifference ? "true" : "false")"
+                         style="@gridColsStyle">
+                        <div class="compare-row-label">Advance payment</div>
+                        @foreach (var item in Model.Items)
+                        {
+                            <div>@item.Listing.AdvancePaymentTerms</div>
+                        }
+                    </div>
+
+                    <div class="compare-matrix-row" style="@gridColsStyle">
+                        <div class="compare-row-label">Amenities</div>
+                        <div class="compare-amenities-note"
+                             id="amenitiesSummaryNote"
+                             data-hidden-text="@Model.HiddenAmenitiesSummary">
+                            @(string.IsNullOrEmpty(Model.HiddenAmenitiesSummary)
+                                ? "Comparing amenities across selected places."
+                                : Model.HiddenAmenitiesSummary)
+                        </div>
+                    </div>
+
+                    @foreach (var amenityRow in Model.AmenityRows)
+                    {
+                        <div class="compare-matrix-row compare-filterable-row"
+                             data-has-diff="@(amenityRow.HasDifference ? "true" : "false")"
+                             style="@gridColsStyle">
+                            <div class="compare-row-label">@amenityRow.Name</div>
+
+                            @for (int idx = 0; idx < amenityRow.IncludedPerItem.Count; idx++)
+                            {
+                                if (amenityRow.IncludedPerItem[idx])
+                                {
+                                    <div>
+                                        <span class="amenity-included">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                            </svg>
+                                            <span>Included</span>
+                                        </span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div>
+                                        <span class="amenity-missing">
+                                            <span aria-hidden="true">&mdash;</span>
+                                            <span>Not included</span>
+                                        </span>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                </section>
+
+                <div class="compare-actions-row" style="@gridColsStyle">
+                    <div></div>
+
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="compare-action-stack">
+                            <form asp-controller="Listings"
+                                  asp-action="MessageLandlord"
+                                  asp-route-id="@item.Listing.Id"
+                                  method="post"
+                                  class="m-0">
+                                <button type="submit" class="btn-compare-msg">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                    </svg>
+                                    <span>Message landlord</span>
+                                </button>
+                            </form>
+
+                            <a asp-controller="Listings"
+                               asp-action="Details"
+                               asp-route-id="@item.Listing.Id"
+                               class="btn-compare-view">
+                                View listing
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/compare.js" asp-append-version="true"></script>
+}

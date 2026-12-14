@@ -49,14 +49,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const storageKey = "dormasa_compare_ids";
+    const maxCompareItems = 3;
     const compareBtn = document.getElementById("detailCompareBtn");
     const compareLabel = document.getElementById("detailCompareLabel");
+    const navCompareLink = document.getElementById("navCompareLink");
 
     function readCompareIds() {
         try {
             const raw = localStorage.getItem(storageKey);
             const parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
+            return Array.isArray(parsed) ? parsed.slice(0, maxCompareItems) : [];
         } catch {
             return [];
         }
@@ -72,6 +74,11 @@ document.addEventListener("DOMContentLoaded", function () {
             if (compareLabel) {
                 compareLabel.textContent = added ? "Added" : "Compare";
             }
+            if (navCompareLink) {
+                navCompareLink.href = ids.length > 0
+                    ? "/Compare?ids=" + ids.join(",")
+                    : "/Compare";
+            }
         }
 
         compareBtn.addEventListener("click", function () {
@@ -79,6 +86,10 @@ document.addEventListener("DOMContentLoaded", function () {
             if (ids.includes(listingId)) {
                 ids = ids.filter(function (x) { return x !== listingId; });
             } else {
+                if (ids.length >= maxCompareItems) {
+                    alert("You can compare up to 3 places at a time.");
+                    return;
+                }
                 ids.push(listingId);
             }
             localStorage.setItem(storageKey, JSON.stringify(ids));
