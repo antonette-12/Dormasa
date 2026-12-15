@@ -127,7 +127,11 @@
                                class="dormasa-nav-link @(isBrowseActive ? "is-active" : "")">
                                 Browse
                             </a>
-                            <a href="#" class="dormasa-nav-link">Saved</a>
+                            <a asp-controller="Saved"
+                               asp-action="Index"
+                               class="dormasa-nav-link @(currentController == "Saved" ? "is-active" : "")">
+                                Saved
+                            </a>
                             <a asp-controller="Compare"
                                asp-action="Index"
                                id="navCompareLink"

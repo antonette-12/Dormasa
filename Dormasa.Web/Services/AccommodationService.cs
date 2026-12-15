@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dormasa.Web.Data;
 using Dormasa.Web.Models;
 using Dormasa.Web.ViewModels;
@@ -195,6 +196,72 @@ namespace Dormasa.Web.Services
             return true;
         }
 
+        public async Task<SavedPlacesViewModel> GetSavedPlacesAsync(
+            int userId,
+            string? statusFilter = "All",
+            string? sortBy = "Recent")
+        {
+            string normalizedStatus = statusFilter?.Trim() switch
+            {
+                string s when s.Equals("Available", StringComparison.OrdinalIgnoreCase) => "Available",
+                string s when s.Equals("Full", StringComparison.OrdinalIgnoreCase) => "Full",
+                _ => "All"
+            };
+
+            string normalizedSort = string.IsNullOrWhiteSpace(sortBy) ? "Recent" : sortBy.Trim();
+
+            List<SavedListing> savedRecords = await _db.SavedListings
+                .Include(s => s.Accommodation)
+                    .ThenInclude(a => a!.University)
+                .Include(s => s.Accommodation)
+                    .ThenInclude(a => a!.Landlord)
+                .Where(s => s.UserId == userId && s.Accommodation != null && s.Accommodation.ListingStatus != "Draft")
+                .ToListAsync();
+
+            List<SavedPlaceCardViewModel> allCards = savedRecords.Select(s =>
+            {
+                Accommodation acc = s.Accommodation!;
+                bool isAvail = acc.AvailableSlots > 0 && acc.ListingStatus != "Full";
+                return new SavedPlaceCardViewModel
+                {
+                    Listing = acc,
+                    SavedAt = s.SavedAt,
+                    SavedDateLabel = s.SavedAt.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture),
+                    IsAvailable = isAvail
+                };
+            }).ToList();
+
+            int totalCount = allCards.Count;
+            int availableCount = allCards.Count(c => c.IsAvailable);
+            int fullCount = totalCount - availableCount;
+
+            IEnumerable<SavedPlaceCardViewModel> filtered = normalizedStatus switch
+            {
+                "Available" => allCards.Where(c => c.IsAvailable),
+                "Full" => allCards.Where(c => !c.IsAvailable),
+                _ => allCards
+            };
+
+            filtered = normalizedSort switch
+            {
+                "PriceAsc" => filtered.OrderBy(c => c.Listing.MonthlyRent).ThenByDescending(c => c.SavedAt),
+                "PriceDesc" => filtered.OrderByDescending(c => c.Listing.MonthlyRent).ThenByDescending(c => c.SavedAt),
+                "RatingDesc" => filtered.OrderByDescending(c => c.Listing.AverageRating).ThenByDescending(c => c.Listing.ReviewCount),
+                "Nearest" => filtered.OrderBy(c => c.Listing.DistanceMeters).ThenByDescending(c => c.SavedAt),
+                _ => filtered.OrderByDescending(c => c.SavedAt).ThenBy(c => c.Listing.Id)
+            };
+
+            return new SavedPlacesViewModel
+            {
+                TotalSavedCount = totalCount,
+                AvailableCount = availableCount,
+                FullCount = fullCount,
+                SelectedStatus = normalizedStatus,
+                SortBy = normalizedSort,
+                Items = filtered.ToList()
+            };
+        }
+
         public async Task<ListingDetailsViewModel?> GetListingDetailsAsync(
             int accommodationId,
             int? currentUserId = null,
@@ -204,7 +271,7 @@ namespace Dormasa.Web.Services
                 .Include(a => a.University)
                 .Include(a => a.Landlord)
                 .Include(a => a.Reviews)
-                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.ListingStatus != "Draft" && (a.IsActive || a.ListingStatus == "Full"));
 
             if (listing == null)
             {

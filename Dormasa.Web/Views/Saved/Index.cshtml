@@ -1,0 +1,218 @@
+@model Dormasa.Web.ViewModels.SavedPlacesViewModel
+@{
+    ViewData["Title"] = "Saved places";
+    string placeNoun = Model.TotalSavedCount == 1 ? "place" : "places";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/saved.css" asp-append-version="true" />
+}
+
+<div id="savedAntiForgery" class="d-none">
+    @Html.AntiForgeryToken()
+</div>
+
+<section class="saved-page-wrap">
+    <div class="saved-header-row">
+        <div>
+            <h1 class="saved-page-title">Saved places</h1>
+            <p class="saved-page-subtitle">
+                @Model.TotalSavedCount @placeNoun saved. Compare up to 3 at a time.
+            </p>
+        </div>
+
+        <div class="saved-controls-right">
+            <form id="savedSortForm" method="get" asp-controller="Saved" asp-action="Index" class="d-inline-flex align-items-center gap-2 m-0">
+                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                <label for="savedSortSelect" class="saved-sort-label">Sort by</label>
+                <select id="savedSortSelect" name="sort" class="form-select saved-sort-select">
+                    <option value="Recent" selected="@(Model.SortBy == "Recent" ? "selected" : null)">Recently saved</option>
+                    <option value="PriceAsc" selected="@(Model.SortBy == "PriceAsc" ? "selected" : null)">Price: Low to High</option>
+                    <option value="PriceDesc" selected="@(Model.SortBy == "PriceDesc" ? "selected" : null)">Price: High to Low</option>
+                    <option value="RatingDesc" selected="@(Model.SortBy == "RatingDesc" ? "selected" : null)">Highest Rated</option>
+                    <option value="Nearest" selected="@(Model.SortBy == "Nearest" ? "selected" : null)">Nearest to Campus</option>
+                </select>
+            </form>
+
+            <button type="button" id="compareCountBtn" class="btn-compare-top">
+                Compare (<span id="compareCountText">0</span>)
+            </button>
+        </div>
+    </div>
+
+    <div class="saved-filter-pills" role="tablist" aria-label="Saved places availability filter">
+        <a asp-controller="Saved"
+           asp-action="Index"
+           asp-route-status="All"
+           asp-route-sort="@Model.SortBy"
+           class="saved-filter-pill @(Model.SelectedStatus == "All" ? "is-active" : "")">
+            @if (Model.SelectedStatus == "All")
+            {
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            }
+            <span>All (@Model.TotalSavedCount)</span>
+        </a>
+
+        <a asp-controller="Saved"
+           asp-action="Index"
+           asp-route-status="Available"
+           asp-route-sort="@Model.SortBy"
+           class="saved-filter-pill @(Model.SelectedStatus == "Available" ? "is-active" : "")">
+            @if (Model.SelectedStatus == "Available")
+            {
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            }
+            <span>Available (@Model.AvailableCount)</span>
+        </a>
+
+        <a asp-controller="Saved"
+           asp-action="Index"
+           asp-route-status="Full"
+           asp-route-sort="@Model.SortBy"
+           class="saved-filter-pill @(Model.SelectedStatus == "Full" ? "is-active" : "")">
+            @if (Model.SelectedStatus == "Full")
+            {
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            }
+            <span>Full (@Model.FullCount)</span>
+        </a>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="saved-empty-card">
+            <h2 class="h5 fw-bold text-dark mb-2">No saved places in this tab</h2>
+            <p class="text-muted small mb-3">
+                Click the heart icon on any listing while browsing to save it here for quick comparison.
+            </p>
+            <a asp-controller="Home" asp-action="Index" class="btn-saved-view-details">
+                Browse places
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="saved-cards-grid">
+            @foreach (var item in Model.Items)
+            {
+                var acc = item.Listing;
+                string? coverUrl = (acc.PhotoUrlsCsv ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault(u => u.StartsWith('/') || u.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+
+                string slotWord = acc.AvailableSlots == 1 ? "slot" : "slots";
+
+                <article class="saved-place-card">
+                    <div class="saved-card-media">
+                        @if (!string.IsNullOrWhiteSpace(coverUrl))
+                        {
+                            <img src="@coverUrl" alt="@acc.Title" class="saved-card-cover-img" />
+                        }
+                        else
+                        {
+                            <svg class="saved-card-placeholder-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <path d="M21 15l-5-5L5 21"></path>
+                            </svg>
+                        }
+
+                        <button type="button"
+                                class="btn-saved-remove"
+                                data-id="@acc.Id"
+                                title="Remove from saved places"
+                                aria-label="Remove @acc.Title from saved places">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#F3A21E" stroke="#121D33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="saved-card-body">
+                        <div class="saved-card-title-row">
+                            <h2 class="saved-card-title">
+                                <a asp-controller="Listings" asp-action="Details" asp-route-id="@acc.Id">
+                                    @acc.Title
+                                </a>
+                            </h2>
+                            <div class="saved-card-price">
+                                &#8369;@acc.MonthlyRent.ToString("N0")<span class="saved-card-price-unit">/mo</span>
+                            </div>
+                        </div>
+
+                        <div class="saved-card-type-line">
+                            @acc.AccommodationType &middot; @acc.DormType &middot; @acc.RoomType
+                        </div>
+
+                        <div class="saved-card-distance-line">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <span>@acc.FormattedDistance from @(acc.University?.ShortName ?? "Campus")</span>
+                        </div>
+
+                        <div class="saved-card-rating-line">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="#F3A21E" stroke="#F3A21E" stroke-width="1.5" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <strong>@acc.AverageRating.ToString("0.0")</strong>
+                            <span class="saved-card-review-count">(@acc.ReviewCount reviews)</span>
+                        </div>
+
+                        <div class="saved-card-status-row">
+                            @if (item.IsAvailable)
+                            {
+                                <span class="saved-slots-pill is-available">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                    </svg>
+                                    <span>@acc.AvailableSlots @slotWord left</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="saved-slots-pill is-full">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                    <span>No slots left</span>
+                                </span>
+                            }
+
+                            <span class="saved-date-text">Saved @item.SavedDateLabel</span>
+                        </div>
+
+                        <div class="saved-card-actions">
+                            <a asp-controller="Listings"
+                               asp-action="Details"
+                               asp-route-id="@acc.Id"
+                               class="btn-saved-view-details">
+                                View details
+                            </a>
+
+                            <label class="compare-check-label m-0">
+                                <input type="checkbox"
+                                       class="form-check-input dormasa-check compare-card-checkbox"
+                                       data-id="@acc.Id" />
+                                <span>Compare</span>
+                            </label>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/saved.js" asp-append-version="true"></script>
+}

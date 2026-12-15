@@ -7,6 +7,7 @@ namespace Dormasa.Web.Services
     {
         Task<BrowseViewModel> GetBrowseDataAsync(BrowseViewModel filter, int? currentUserId = null);
         Task<bool> ToggleSaveAsync(int userId, int accommodationId);
+        Task<SavedPlacesViewModel> GetSavedPlacesAsync(int userId, string? statusFilter = "All", string? sortBy = "Recent");
         Task<ListingDetailsViewModel?> GetListingDetailsAsync(int accommodationId, int? currentUserId = null, string reviewSort = "Newest");
         Task<int?> MarkReviewHelpfulAsync(int reviewId);
         Task<(bool Success, string Message)> SubmitRentalRequestAsync(int studentId, int accommodationId);

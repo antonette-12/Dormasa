@@ -932,7 +932,6 @@ namespace Dormasa.Web.Data
                 await db.SaveChangesAsync();
             }
 
-            // Ensure every user account (Student, Landlord, and Admin) has notifications seeded
             List<int> userIdsWithNotifs = await db.Notifications
                 .Select(n => n.UserId)
                 .Distinct()
@@ -1146,6 +1145,59 @@ namespace Dormasa.Web.Data
                 }
 
                 await db.SaveChangesAsync();
+            }
+
+            // Seed 4 saved places (3 Available + 1 Full) for Student accounts that have 0 saved listings
+            Accommodation? savedSampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
+            Accommodation? savedLuna = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
+            Accommodation? savedKalayaan = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Kalayaan Dorm");
+            Accommodation? savedAnnexFull = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Annex");
+
+            if (savedSampaguita != null && savedLuna != null && savedKalayaan != null && savedAnnexFull != null)
+            {
+                List<int> usersWithSaved = await db.SavedListings
+                    .Select(s => s.UserId)
+                    .Distinct()
+                    .ToListAsync();
+
+                var savedSet = usersWithSaved.ToHashSet();
+                List<AppUser> studentsWithoutSaved = await db.Users
+                    .Where(u => u.Role == "Student" && !savedSet.Contains(u.Id))
+                    .ToListAsync();
+
+                if (studentsWithoutSaved.Count > 0)
+                {
+                    foreach (AppUser stu in studentsWithoutSaved)
+                    {
+                        db.SavedListings.AddRange(
+                            new SavedListing
+                            {
+                                UserId = stu.Id,
+                                AccommodationId = savedSampaguita.Id,
+                                SavedAt = new DateTime(2026, 12, 6, 4, 0, 0, DateTimeKind.Utc)
+                            },
+                            new SavedListing
+                            {
+                                UserId = stu.Id,
+                                AccommodationId = savedLuna.Id,
+                                SavedAt = new DateTime(2026, 12, 6, 3, 0, 0, DateTimeKind.Utc)
+                            },
+                            new SavedListing
+                            {
+                                UserId = stu.Id,
+                                AccommodationId = savedKalayaan.Id,
+                                SavedAt = new DateTime(2026, 11, 28, 4, 0, 0, DateTimeKind.Utc)
+                            },
+                            new SavedListing
+                            {
+                                UserId = stu.Id,
+                                AccommodationId = savedAnnexFull.Id,
+                                SavedAt = new DateTime(2026, 11, 20, 4, 0, 0, DateTimeKind.Utc)
+                            });
+                    }
+
+                    await db.SaveChangesAsync();
+                }
             }
         }
 
