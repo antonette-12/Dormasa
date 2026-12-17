@@ -541,8 +541,30 @@ namespace Dormasa.Web.Migrations
                         .HasMaxLength(600)
                         .HasColumnType("nvarchar(600)");
 
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Published");
+
                     b.Property<int>("Rating")
                         .HasColumnType("int");
+
+                    b.Property<string>("RemovalNote")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("RemovalReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportSummary")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("ReviewMonthLabel")
                         .IsRequired()
@@ -566,6 +588,8 @@ namespace Dormasa.Web.Migrations
                     b.ToTable("TenantReviews", null, t =>
                         {
                             t.HasCheckConstraint("CK_TenantReviews_HelpfulCount", "[HelpfulCount] >= 0");
+
+                            t.HasCheckConstraint("CK_TenantReviews_ModerationStatus", "[ModerationStatus] IN ('Published', 'Reported', 'Removed')");
 
                             t.HasCheckConstraint("CK_TenantReviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
                         });

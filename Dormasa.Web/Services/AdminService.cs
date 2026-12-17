@@ -598,6 +598,339 @@ namespace Dormasa.Web.Services
             }
         }
 
+        public async Task<AdminReviewsViewModel> GetAdminReviewsAsync(
+            string? status = "All",
+            int? rating = null,
+            string? searchQuery = null,
+            int page = 1,
+            int pageSize = 6)
+        {
+            string normalizedStatus = NormalizeReviewStatusFilter(status);
+            int? validRating = rating.HasValue && rating.Value >= 1 && rating.Value <= 5 ? rating.Value : null;
+            string trimmedSearch = searchQuery?.Trim() ?? string.Empty;
+            int safePageSize = pageSize <= 0 ? 6 : pageSize;
+
+            List<TenantReview> allReviews = await _db.TenantReviews
+                .Include(r => r.Accommodation)
+                .ToListAsync();
+
+            DateTime nowUtc = DateTime.UtcNow;
+            DateTime monthStartUtc = new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            int totalReviewsCount = allReviews.Count;
+            int reportedCount = allReviews.Count(r => r.ModerationStatus == "Reported");
+            int totalRemovedCount = allReviews.Count(r => r.ModerationStatus == "Removed");
+            int removedThisMonthCount = allReviews.Count(r =>
+                r.ModerationStatus == "Removed" &&
+                r.RemovedAt.HasValue &&
+                r.RemovedAt.Value >= monthStartUtc);
+
+            List<TenantReview> nonRemoved = allReviews
+                .Where(r => r.ModerationStatus != "Removed")
+                .ToList();
+
+            decimal averageRating = nonRemoved.Count == 0
+                ? 0m
+                : Math.Round((decimal)nonRemoved.Average(r => r.Rating), 1, MidpointRounding.AwayFromZero);
+
+            IEnumerable<TenantReview> filtered = normalizedStatus switch
+            {
+                "Reported" => allReviews.Where(r => r.ModerationStatus == "Reported"),
+                "Removed" => allReviews.Where(r => r.ModerationStatus == "Removed"),
+                _ => allReviews
+            };
+
+            if (validRating.HasValue)
+            {
+                filtered = filtered.Where(r => r.Rating == validRating.Value);
+            }
+
+            if (!string.IsNullOrEmpty(trimmedSearch))
+            {
+                filtered = filtered.Where(r =>
+                    r.ReviewerName.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    r.Comment.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Accommodation != null && r.Accommodation.Title.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrEmpty(r.ReportSummary) && r.ReportSummary.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            List<TenantReview> ordered = filtered
+                .OrderBy(r => GetFeaturedReviewOrder(r))
+                .ThenBy(r => r.ModerationStatus == "Reported" ? 0 : (r.ModerationStatus == "Published" ? 1 : 2))
+                .ThenByDescending(r => r.CreatedAt)
+                .ToList();
+
+            int totalFiltered = ordered.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalFiltered / (double)safePageSize));
+            int safePage = Math.Clamp(page, 1, totalPages);
+
+            List<TenantReview> pagedSlice = ordered
+                .Skip((safePage - 1) * safePageSize)
+                .Take(safePageSize)
+                .ToList();
+
+            List<AdminReviewItemViewModel> mappedItems = pagedSlice.Select(r => new AdminReviewItemViewModel
+            {
+                Id = r.Id,
+                AccommodationId = r.AccommodationId,
+                ListingTitle = r.Accommodation?.Title ?? "Listing",
+                ReviewerName = r.ReviewerName,
+                Initials = MessagingService.ComputeInitials(r.ReviewerName),
+                StayPeriodLabel = r.StayPeriod,
+                DateLabel = r.ReviewMonthLabel,
+                Rating = r.Rating,
+                Comment = r.Comment,
+                ModerationStatus = r.ModerationStatus,
+                ReportSummary = r.ReportSummary,
+                RemovalReason = r.RemovalReason,
+                RemovalNote = r.RemovalNote
+            }).ToList();
+
+            int showingFrom = totalFiltered == 0 ? 0 : ((safePage - 1) * safePageSize) + 1;
+            int showingTo = totalFiltered == 0 ? 0 : showingFrom + mappedItems.Count - 1;
+
+            return new AdminReviewsViewModel
+            {
+                TotalReviewsCount = totalReviewsCount,
+                AverageRating = averageRating,
+                ReportedCount = reportedCount,
+                RemovedThisMonthCount = removedThisMonthCount,
+                TotalRemovedCount = totalRemovedCount,
+                SelectedStatus = normalizedStatus,
+                SelectedRating = validRating,
+                SearchQuery = trimmedSearch,
+                CurrentPage = safePage,
+                PageSize = safePageSize,
+                TotalFilteredCount = totalFiltered,
+                TotalPages = totalPages,
+                ShowingFrom = showingFrom,
+                ShowingTo = showingTo,
+                Items = mappedItems
+            };
+        }
+
+        public async Task<(bool Success, string Message)> KeepReviewAsync(int reviewId)
+        {
+            TenantReview? review = await _db.TenantReviews
+                .Include(r => r.Accommodation)
+                .FirstOrDefaultAsync(r => r.Id == reviewId);
+
+            if (review == null)
+            {
+                return (false, "Review not found.");
+            }
+
+            review.ModerationStatus = "Published";
+            review.ReportSummary = null;
+            await _db.SaveChangesAsync();
+
+            return (true, $"Kept {review.ReviewerName}'s review published on {review.Accommodation?.Title ?? "listing"}.");
+        }
+
+        public async Task<(bool Success, string Message)> RemoveReviewAsync(
+            int reviewId,
+            string? reason,
+            string? note = null)
+        {
+            string cleanReason = reason?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(cleanReason))
+            {
+                return (false, "Please choose a reason for removing this review.");
+            }
+
+            TenantReview? review = await _db.TenantReviews
+                .Include(r => r.Accommodation)
+                .FirstOrDefaultAsync(r => r.Id == reviewId);
+
+            if (review == null)
+            {
+                return (false, "Review not found.");
+            }
+
+            if (review.ModerationStatus == "Removed")
+            {
+                return (false, "This review has already been removed.");
+            }
+
+            IDbContextTransaction? tx = null;
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                review.ModerationStatus = "Removed";
+                review.ReportSummary = null;
+                review.RemovalReason = cleanReason.Length > 200 ? cleanReason[..200] : cleanReason;
+                string cleanNote = note?.Trim() ?? string.Empty;
+                review.RemovalNote = string.IsNullOrEmpty(cleanNote)
+                    ? null
+                    : (cleanNote.Length > 400 ? cleanNote[..400] : cleanNote);
+                review.RemovedAt = DateTime.UtcNow;
+
+                if (review.Accommodation != null)
+                {
+                    Accommodation listing = review.Accommodation;
+                    List<TenantReview> remainingDbReviews = await _db.TenantReviews
+                        .Where(r => r.AccommodationId == listing.Id && r.Id != review.Id && r.ModerationStatus != "Removed")
+                        .ToListAsync();
+
+                    int updatedCount = Math.Max(0, listing.ReviewCount - 1);
+                    listing.ReviewCount = updatedCount;
+
+                    if (updatedCount == 0)
+                    {
+                        listing.AverageRating = 0m;
+                    }
+                    else if (remainingDbReviews.Count == updatedCount && remainingDbReviews.Count > 0)
+                    {
+                        listing.AverageRating = Math.Round(
+                            (decimal)remainingDbReviews.Average(r => r.Rating),
+                            1,
+                            MidpointRounding.AwayFromZero);
+                    }
+                    else
+                    {
+                        decimal prevTotal = listing.AverageRating * (updatedCount + 1);
+                        decimal newTotal = Math.Max(updatedCount, prevTotal - review.Rating);
+                        listing.AverageRating = Math.Clamp(
+                            Math.Round(newTotal / updatedCount, 1, MidpointRounding.AwayFromZero),
+                            1.0m,
+                            5.0m);
+                    }
+                }
+
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                string listingTitle = review.Accommodation?.Title ?? "the listing";
+                return (true, $"Removed {review.ReviewerName}'s review from {listingTitle} and updated the average rating.");
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+
+        public async Task<(bool Success, string Message)> RestoreReviewAsync(int reviewId)
+        {
+            TenantReview? review = await _db.TenantReviews
+                .Include(r => r.Accommodation)
+                .FirstOrDefaultAsync(r => r.Id == reviewId);
+
+            if (review == null)
+            {
+                return (false, "Review not found.");
+            }
+
+            if (review.ModerationStatus != "Removed")
+            {
+                return (false, "Only removed reviews can be restored.");
+            }
+
+            IDbContextTransaction? tx = null;
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                review.ModerationStatus = "Published";
+                review.RemovalReason = null;
+                review.RemovalNote = null;
+                review.RemovedAt = null;
+
+                if (review.Accommodation != null)
+                {
+                    Accommodation listing = review.Accommodation;
+                    List<TenantReview> activeDbReviews = await _db.TenantReviews
+                        .Where(r => r.AccommodationId == listing.Id && (r.Id == review.Id || r.ModerationStatus != "Removed"))
+                        .ToListAsync();
+
+                    int updatedCount = listing.ReviewCount + 1;
+                    listing.ReviewCount = updatedCount;
+
+                    if (activeDbReviews.Count == updatedCount && activeDbReviews.Count > 0)
+                    {
+                        listing.AverageRating = Math.Round(
+                            (decimal)activeDbReviews.Average(r => r.Rating),
+                            1,
+                            MidpointRounding.AwayFromZero);
+                    }
+                    else
+                    {
+                        decimal newTotal = (listing.AverageRating * (updatedCount - 1)) + review.Rating;
+                        listing.AverageRating = Math.Clamp(
+                            Math.Round(newTotal / updatedCount, 1, MidpointRounding.AwayFromZero),
+                            1.0m,
+                            5.0m);
+                    }
+                }
+
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                string listingTitle = review.Accommodation?.Title ?? "the listing";
+                return (true, $"Restored {review.ReviewerName}'s review on {listingTitle} and updated the average rating.");
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+
+        public async Task<(bool Success, string Message)> FlagReviewReportedAsync(int reviewId, string? summary = null)
+        {
+            TenantReview? review = await _db.TenantReviews
+                .Include(r => r.Accommodation)
+                .FirstOrDefaultAsync(r => r.Id == reviewId);
+
+            if (review == null)
+            {
+                return (false, "Review not found.");
+            }
+
+            review.ModerationStatus = "Reported";
+            review.ReportSummary = string.IsNullOrWhiteSpace(summary)
+                ? "Reported for admin review: check compliance with Dormasa review rules."
+                : summary.Trim();
+
+            await _db.SaveChangesAsync();
+            return (true, $"Flagged {review.ReviewerName}'s review under Reported.");
+        }
+
         public static string FormatRelativeTime(DateTime timestampUtc, DateTime nowUtc)
         {
             TimeSpan diff = nowUtc - timestampUtc;
@@ -625,6 +958,46 @@ namespace Dormasa.Web.Services
 
             int days = Math.Max(2, (int)Math.Floor(diff.TotalDays));
             return $"{days} days ago";
+        }
+
+        private static int GetFeaturedReviewOrder(TenantReview r)
+        {
+            string title = r.Accommodation?.Title ?? string.Empty;
+
+            if (r.ReviewerName == "Carla D." && title == "Rizal Bedspace")
+            {
+                return 1;
+            }
+
+            if (r.ReviewerName == "Bea S." && title == "Luna Residences")
+            {
+                return 2;
+            }
+
+            if (r.ReviewerName == "Maria S." && title == "Sampaguita Dorm")
+            {
+                return 3;
+            }
+
+            if (r.ReviewerName == "Ken A." && title == "Mabini Bedspaces")
+            {
+                return 4;
+            }
+
+            return 100;
+        }
+
+        private static string NormalizeReviewStatusFilter(string? status)
+        {
+            if (string.IsNullOrWhiteSpace(status))
+            {
+                return "All";
+            }
+
+            string trimmed = status.Trim();
+            if (trimmed.Equals("Reported", StringComparison.OrdinalIgnoreCase)) return "Reported";
+            if (trimmed.Equals("Removed", StringComparison.OrdinalIgnoreCase)) return "Removed";
+            return "All";
         }
 
         private static int GetFeaturedListingOrder(string title)

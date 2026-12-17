@@ -507,6 +507,225 @@
     border-color: #CBD5E1;
 }
 
+/* Admin Reviews Moderation Feed */
+.admin-reviews-feed {
+    border-top: 1px solid #EEF2F6;
+}
+
+.admin-review-feed-item {
+    padding: 20px 0;
+    border-bottom: 1px solid #EEF2F6;
+}
+
+.admin-review-feed-item:last-child {
+    border-bottom: none;
+    padding-bottom: 4px;
+}
+
+.admin-review-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.admin-review-author-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-review-author-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.admin-review-author-name {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #121D33;
+}
+
+.admin-review-verified-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #121D33;
+}
+
+.admin-review-stay-line {
+    font-size: 0.8rem;
+    color: #525B6C;
+    margin-top: 2px;
+}
+
+.admin-review-stay-line strong {
+    color: #121D33;
+    font-weight: 700;
+}
+
+.admin-review-status-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-review-date {
+    font-size: 0.8rem;
+    color: #525B6C;
+    white-space: nowrap;
+}
+
+.admin-review-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 10px;
+}
+
+.admin-review-comment {
+    font-size: 0.89rem;
+    color: #121D33;
+    line-height: 1.5;
+    margin: 8px 0 0;
+}
+
+.admin-review-report-alert {
+    margin-top: 12px;
+    background: #FAE6E4;
+    color: #991B1B;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.admin-review-actions {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-admin-remove-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: none;
+    background: #B43B2F;
+    color: #FFFFFF;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-admin-remove-danger:hover {
+    background: #9B3025;
+    color: #FFFFFF;
+}
+
+/* Remove This Review Modal */
+.remove-review-modal-content {
+    border: none;
+    border-radius: 20px;
+    padding: 24px 26px;
+    box-shadow: 0 20px 45px rgba(18, 29, 51, 0.22);
+}
+
+.remove-review-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.remove-review-modal-title {
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0;
+}
+
+.btn-modal-close-plain {
+    background: transparent;
+    border: none;
+    color: #121D33;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.btn-modal-close-plain:hover {
+    background: #F1F5F9;
+}
+
+.remove-review-modal-desc {
+    font-size: 0.87rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0 0 18px;
+}
+
+.remove-review-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.btn-modal-cancel {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1.5px solid #64748B;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-modal-cancel:hover {
+    background: #F8FAFC;
+    border-color: #121D33;
+}
+
+.btn-modal-confirm-remove {
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 10px;
+    border: none;
+    background: #B43B2F;
+    color: #FFFFFF;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-modal-confirm-remove:hover {
+    background: #9B3025;
+}
+
 /* Admin Review Verification Detail Page */
 .admin-review-wrap {
     padding: 24px 0 64px;

@@ -278,12 +278,16 @@ namespace Dormasa.Web.Services
                 return null;
             }
 
+            List<TenantReview> visibleReviews = listing.Reviews
+                .Where(r => r.ModerationStatus != "Removed")
+                .ToList();
+
             IEnumerable<TenantReview> sortedReviews = reviewSort switch
             {
-                "HighestRated" => listing.Reviews.OrderByDescending(r => r.Rating).ThenByDescending(r => r.CreatedAt),
-                "LowestRated" => listing.Reviews.OrderBy(r => r.Rating).ThenByDescending(r => r.CreatedAt),
-                "MostHelpful" => listing.Reviews.OrderByDescending(r => r.HelpfulCount).ThenByDescending(r => r.CreatedAt),
-                _ => listing.Reviews.OrderByDescending(r => r.CreatedAt)
+                "HighestRated" => visibleReviews.OrderByDescending(r => r.Rating).ThenByDescending(r => r.CreatedAt),
+                "LowestRated" => visibleReviews.OrderBy(r => r.Rating).ThenByDescending(r => r.CreatedAt),
+                "MostHelpful" => visibleReviews.OrderByDescending(r => r.HelpfulCount).ThenByDescending(r => r.CreatedAt),
+                _ => visibleReviews.OrderByDescending(r => r.CreatedAt)
             };
 
             List<string> amenities = (listing.AmenitiesCsv ?? string.Empty)
@@ -307,7 +311,7 @@ namespace Dormasa.Web.Services
                 Amenities = amenities,
                 Reviews = sortedReviews.ToList(),
                 ReviewSort = reviewSort,
-                StarCounts = ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, listing.Reviews.ToList()),
+                StarCounts = ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, visibleReviews),
                 IsSaved = isSaved,
                 HasPendingRentRequest = hasPendingRequest,
                 LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "AR")
@@ -316,7 +320,9 @@ namespace Dormasa.Web.Services
 
         public async Task<int?> MarkReviewHelpfulAsync(int reviewId)
         {
-            TenantReview? review = await _db.TenantReviews.FirstOrDefaultAsync(r => r.Id == reviewId);
+            TenantReview? review = await _db.TenantReviews
+                .FirstOrDefaultAsync(r => r.Id == reviewId && r.ModerationStatus != "Removed");
+
             if (review == null)
             {
                 return null;
@@ -464,6 +470,7 @@ namespace Dormasa.Web.Services
                     HighlightsCsv = highlightsCsv,
                     Comment = trimmedComment,
                     HelpfulCount = 0,
+                    ModerationStatus = "Published",
                     CreatedAt = DateTime.UtcNow
                 };
 

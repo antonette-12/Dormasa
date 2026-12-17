@@ -173,9 +173,11 @@ namespace Dormasa.Web.Data
                 {
                     t.HasCheckConstraint("CK_TenantReviews_Rating", "[Rating] >= 1 AND [Rating] <= 5");
                     t.HasCheckConstraint("CK_TenantReviews_HelpfulCount", "[HelpfulCount] >= 0");
+                    t.HasCheckConstraint("CK_TenantReviews_ModerationStatus", "[ModerationStatus] IN ('Published', 'Reported', 'Removed')");
                 });
 
                 entity.Property(r => r.HelpfulCount).HasDefaultValue(0);
+                entity.Property(r => r.ModerationStatus).HasDefaultValue("Published");
                 entity.Property(r => r.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
 
                 entity.HasOne(r => r.Accommodation)

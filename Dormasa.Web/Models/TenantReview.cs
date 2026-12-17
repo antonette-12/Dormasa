@@ -42,6 +42,21 @@ namespace Dormasa.Web.Models
         [Range(0, 10000)]
         public int HelpfulCount { get; set; }
 
+        [Required]
+        [StringLength(20)]
+        public string ModerationStatus { get; set; } = "Published";
+
+        [StringLength(300)]
+        public string? ReportSummary { get; set; }
+
+        [StringLength(200)]
+        public string? RemovalReason { get; set; }
+
+        [StringLength(400)]
+        public string? RemovalNote { get; set; }
+
+        public DateTime? RemovedAt { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -93,9 +93,9 @@ namespace Dormasa.Web.Data
                         AverageRating = 4.6m,
                         ReviewCount = 38,
                         IsTopRated = true,
-                        AvailableSlots = 4,
-                        TotalSlots = 16,
-                        RoomCapacityLabel = "Shared, 4 per room",
+                        AvailableSlots = 1,
+                        TotalSlots = 6,
+                        RoomCapacityLabel = "Shared, 6 per room",
                         DepositTerms = "1 month",
                         AdvancePaymentTerms = "1 month",
                         AmenitiesCsv = "Free Wi-Fi,Study area,CCTV and guard,Water included",
@@ -483,8 +483,9 @@ namespace Dormasa.Web.Data
 
                 if (mabini != null)
                 {
-                    mabini.RoomCapacityLabel = "Shared, 4 per room";
-                    mabini.TotalSlots = 16;
+                    mabini.RoomCapacityLabel = "Shared, 6 per room";
+                    mabini.AvailableSlots = 1;
+                    mabini.TotalSlots = 6;
                     db.TenantReviews.Add(new TenantReview
                     {
                         AccommodationId = mabini.Id,
@@ -1147,7 +1148,6 @@ namespace Dormasa.Web.Data
                 await db.SaveChangesAsync();
             }
 
-            // Seed 4 saved places (3 Available + 1 Full) for Student accounts that have 0 saved listings
             Accommodation? savedSampaguita = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Sampaguita Dorm");
             Accommodation? savedLuna = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
             Accommodation? savedKalayaan = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Kalayaan Dorm");
@@ -1194,6 +1194,414 @@ namespace Dormasa.Web.Data
                                 AccommodationId = savedAnnexFull.Id,
                                 SavedAt = new DateTime(2026, 11, 20, 4, 0, 0, DateTimeKind.Utc)
                             });
+                    }
+
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            if (!await db.Accommodations.AnyAsync(a => a.IsReported) &&
+                !await db.Accommodations.AnyAsync(a => a.Title == "España Budget Rooms"))
+            {
+                string defaultHash = authService.HashPassword("Dormasa@123");
+
+                AppUser marco = await EnsureUserAsync(db, "Marco Lim", "marco.l@dormasa.ph", defaultHash, "Landlord", isVerified: true, mobileNumber: "0917 620 3344");
+                AppUser pia = await EnsureUserAsync(db, "Pia Gomez", "pia.g@dormasa.ph", defaultHash, "Landlord", isVerified: true, mobileNumber: "0917 610 2233");
+                AppUser rey = await EnsureUserAsync(db, "Rey Torres", "rey.t@dormasa.ph", defaultHash, "Landlord", isVerified: true, mobileNumber: "0917 630 4455");
+                AppUser hannah = await EnsureUserAsync(db, "Hannah Lim", "hannah.l@dormasa.ph", defaultHash, "Landlord", isVerified: true, mobileNumber: "0917 640 5566");
+
+                Accommodation? lunaCard = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
+                if (lunaCard != null)
+                {
+                    lunaCard.LandlordId = marco.Id;
+                    lunaCard.AvailableSlots = 2;
+                    lunaCard.TotalSlots = 6;
+                }
+
+                Accommodation? mabiniCard = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Mabini Bedspaces");
+                if (mabiniCard != null)
+                {
+                    mabiniCard.LandlordId = rey.Id;
+                    mabiniCard.AvailableSlots = 1;
+                    mabiniCard.TotalSlots = 6;
+                }
+
+                Accommodation? rizalCard = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Rizal Bedspace");
+                if (rizalCard != null)
+                {
+                    rizalCard.LandlordId = pia.Id;
+                    rizalCard.AvailableSlots = 5;
+                    rizalCard.TotalSlots = 10;
+                    rizalCard.IsReported = true;
+                    rizalCard.ReportReason = "Room photos do not match the current 6-bed shared layout reported by student visitors.";
+                    rizalCard.ReportedByName = "Carla D.";
+                    rizalCard.ReportedAt = DateTime.UtcNow.AddHours(-3);
+                }
+
+                University? ustCampus = await db.Universities.FirstOrDefaultAsync(u => u.ShortName == "UST España")
+                    ?? await db.Universities.FirstOrDefaultAsync();
+                University? updCampus = await db.Universities.FirstOrDefaultAsync(u => u.ShortName == "UP Diliman")
+                    ?? ustCampus;
+
+                if (ustCampus != null && updCampus != null)
+                {
+                    db.Accommodations.Add(new Accommodation
+                    {
+                        UniversityId = ustCampus.Id,
+                        LandlordId = pia.Id,
+                        Title = "España Budget Rooms",
+                        AccommodationType = "Bedspace",
+                        DormType = "Male-only",
+                        RoomType = "Shared",
+                        MonthlyRent = 3100m,
+                        DistanceMeters = 320,
+                        Address = "P. Noval St., Sampaloc, Manila",
+                        Description = "Shared male student bedspace near UST P. Noval Gate with Wi-Fi and study tables.",
+                        AverageRating = 3.7m,
+                        ReviewCount = 9,
+                        AvailableSlots = 4,
+                        TotalSlots = 8,
+                        RoomCapacityLabel = "Shared, 4 per room",
+                        DepositTerms = "1 month",
+                        AdvancePaymentTerms = "1 month",
+                        ListingStatus = "Active",
+                        IsActive = true,
+                        IsReported = true,
+                        ReportReason = "Listing states utilities are included, but tenants reported separate monthly water and Wi-Fi surcharges.",
+                        ReportedByName = "Miguel C.",
+                        ReportedAt = DateTime.UtcNow.AddHours(-9)
+                    });
+
+                    await db.SaveChangesAsync();
+
+                    int currentDrafts = await db.Accommodations.CountAsync(a => !a.IsReported && a.ListingStatus == "Draft");
+                    int draftsNeeded = Math.Max(0, 3 - currentDrafts);
+                    string[] draftNames = { "Noval Loft Studio", "Maginhawa Annex Unit", "Lacson Corner Flat" };
+
+                    for (int i = 0; i < draftsNeeded; i++)
+                    {
+                        University targetUni = i % 2 == 0 ? ustCampus : updCampus;
+                        db.Accommodations.Add(new Accommodation
+                        {
+                            UniversityId = targetUni.Id,
+                            LandlordId = i % 2 == 0 ? marco.Id : hannah.Id,
+                            Title = draftNames[i % draftNames.Length],
+                            AccommodationType = "Apartment",
+                            DormType = "Co-ed",
+                            RoomType = "Private",
+                            MonthlyRent = 7200m + (i * 500m),
+                            DistanceMeters = 420 + (i * 90),
+                            Address = targetUni.Area,
+                            Description = "Draft student apartment listing awaiting final room photos.",
+                            AverageRating = 0m,
+                            ReviewCount = 0,
+                            AvailableSlots = 0,
+                            TotalSlots = 1,
+                            RoomCapacityLabel = "Private studio",
+                            DepositTerms = "1 month",
+                            AdvancePaymentTerms = "1 month",
+                            ListingStatus = "Draft",
+                            IsActive = false
+                        });
+                    }
+
+                    int currentFull = await db.Accommodations.CountAsync(a => !a.IsReported && a.ListingStatus == "Full");
+                    int fullNeeded = Math.Max(0, 7 - currentFull);
+                    var fullTemplates = new (string Title, string Type, string Dorm, decimal Rent, decimal Rating, int Reviews, int Total)[]
+                    {
+                        ("P. Noval Courtyard Dorm", "Dorm", "Female-only", 4800m, 4.6m, 21, 10),
+                        ("Krus na Ligas Student House", "Dorm", "Co-ed", 4100m, 4.4m, 16, 12),
+                        ("Lacson Study Residences", "Apartment", "Co-ed", 6800m, 4.7m, 18, 6),
+                        ("Sikatuna Shared Suites", "Bedspace", "Male-only", 3300m, 4.3m, 12, 8),
+                        ("Torre España Condo", "Condo unit", "Co-ed", 8500m, 4.8m, 27, 4),
+                        ("Teachers Village Annex", "Apartment", "Female-only", 6200m, 4.5m, 15, 6),
+                        ("Dimasalang Student Quarters", "Bedspace", "Male-only", 2950m, 4.2m, 10, 8)
+                    };
+
+                    for (int i = 0; i < fullNeeded; i++)
+                    {
+                        var tpl = fullTemplates[i % fullTemplates.Length];
+                        University targetUni = i % 2 == 0 ? ustCampus : updCampus;
+                        AppUser owner = (i % 3) switch { 0 => marco, 1 => hannah, _ => rey };
+
+                        db.Accommodations.Add(new Accommodation
+                        {
+                            UniversityId = targetUni.Id,
+                            LandlordId = owner.Id,
+                            Title = tpl.Title,
+                            AccommodationType = tpl.Type,
+                            DormType = tpl.Dorm,
+                            RoomType = tpl.Type == "Apartment" || tpl.Type == "Condo unit" ? "Private" : "Shared",
+                            MonthlyRent = tpl.Rent,
+                            DistanceMeters = 260 + (i * 85),
+                            Address = targetUni.Area,
+                            Description = "Fully occupied verified student residence near campus gates.",
+                            AverageRating = tpl.Rating,
+                            ReviewCount = tpl.Reviews,
+                            AvailableSlots = 0,
+                            TotalSlots = tpl.Total,
+                            RoomCapacityLabel = "Shared, 4 per room",
+                            DepositTerms = "1 month",
+                            AdvancePaymentTerms = "1 month",
+                            ListingStatus = "Full",
+                            IsActive = false
+                        });
+                    }
+
+                    await db.SaveChangesAsync();
+
+                    int currentActive = await db.Accommodations.CountAsync(a => !a.IsReported && a.ListingStatus == "Active");
+                    int activeNeeded = Math.Max(0, 36 - currentActive);
+
+                    string[] campusPrefixes =
+                    {
+                        "Forbes Hall", "Santander", "Florentino", "Moret", "Galicia",
+                        "Miguelin", "Dos Castillas", "Carola", "Craig", "Kundiman",
+                        "Malingap", "Maginhawa", "Matimtiman", "Mapagkawanggawa", "Mahiyain",
+                        "Masinsinan", "Mayaman", "Esteban Abada", "Xavierville", "Rosa Alvero",
+                        "Loyola Heights", "Varsity Hills", "Pansol", "Anonas", "Project 4",
+                        "Banawe", "Retiro", "Maria Clara", "Simoun", "Barra"
+                    };
+
+                    string[] typeCycle = { "Dorm", "Apartment", "Bedspace", "Condo unit" };
+                    string[] dormCycle = { "Female-only", "Co-ed", "Male-only" };
+                    AppUser[] landlordCycle = { marco, hannah, rey, pia };
+
+                    for (int i = 0; i < activeNeeded; i++)
+                    {
+                        University targetUni = i % 2 == 0 ? ustCampus : updCampus;
+                        string accType = typeCycle[i % typeCycle.Length];
+                        string dormType = dormCycle[i % dormCycle.Length];
+                        string roomType = accType == "Apartment" || accType == "Condo unit" ? "Private" : "Shared";
+                        AppUser owner = landlordCycle[i % landlordCycle.Length];
+
+                        string cleanPrefix = campusPrefixes[i % campusPrefixes.Length];
+                        string suffix = accType switch
+                        {
+                            "Dorm" => "Dormitory",
+                            "Apartment" => "Residences",
+                            "Condo unit" => "Student Condo",
+                            _ => "Bedspaces"
+                        };
+
+                        int totalSlots = roomType == "Private" ? 6 : 12;
+                        int availSlots = (i % 4) + 1;
+                        decimal rent = accType switch
+                        {
+                            "Bedspace" => 2900m + ((i % 5) * 250m),
+                            "Dorm" => 4300m + ((i % 5) * 300m),
+                            "Apartment" => 6500m + ((i % 5) * 400m),
+                            _ => 8200m + ((i % 4) * 500m)
+                        };
+
+                        decimal rating = Math.Round(4.1m + ((i % 8) * 0.1m), 1);
+                        int reviews = 6 + ((i * 3) % 28);
+
+                        db.Accommodations.Add(new Accommodation
+                        {
+                            UniversityId = targetUni.Id,
+                            LandlordId = owner.Id,
+                            Title = $"{cleanPrefix} {suffix}",
+                            AccommodationType = accType,
+                            DormType = dormType,
+                            RoomType = roomType,
+                            MonthlyRent = rent,
+                            DistanceMeters = 220 + ((i * 65) % 950),
+                            Address = $"{cleanPrefix} St., {targetUni.Area}",
+                            Description = $"Verified student {accType.ToLowerInvariant()} within walking distance of {targetUni.ShortName}.",
+                            AverageRating = rating,
+                            ReviewCount = reviews,
+                            IsTopRated = rating >= 4.7m,
+                            AvailableSlots = availSlots,
+                            TotalSlots = totalSlots,
+                            RoomCapacityLabel = roomType == "Private" ? "Private, 1–2 per unit" : "Shared, 4 per room",
+                            DepositTerms = "1 month",
+                            AdvancePaymentTerms = "1 month",
+                            ListingStatus = "Active",
+                            IsActive = true
+                        });
+                    }
+
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            // Seed Admin Reviews moderation dataset (214 total: 3 Reported, 5 Removed with 2 this month, 4.5 avg)
+            if (!await db.TenantReviews.AnyAsync(r => r.ModerationStatus == "Reported") &&
+                !await db.TenantReviews.AnyAsync(r => r.ModerationStatus == "Removed"))
+            {
+                DateTime nowUtc = DateTime.UtcNow;
+                DateTime currentMonthDay1 = new DateTime(nowUtc.Year, nowUtc.Month, 1, 9, 0, 0, DateTimeKind.Utc);
+                DateTime prevMonthDate = currentMonthDay1.AddDays(-13);
+
+                Accommodation? rizal = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Rizal Bedspace");
+                Accommodation? luna = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences");
+                Accommodation? kalayaan = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Kalayaan Dorm");
+                Accommodation? mabini = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Mabini Bedspaces");
+                Accommodation? narra = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Narra Apartments");
+                Accommodation? dapitan = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Dapitan Student Suites")
+                    ?? rizal;
+
+                if (rizal != null && luna != null && mabini != null && kalayaan != null && narra != null && dapitan != null)
+                {
+                    db.TenantReviews.AddRange(
+                        new TenantReview
+                        {
+                            AccommodationId = rizal.Id,
+                            ReviewerName = "Carla D.",
+                            StayPeriod = "Stayed Aug 2024 – Jun 2025",
+                            ReviewMonthLabel = "Dec 12",
+                            Rating = 1,
+                            Comment = "Avoid this place. The landlord Pia G. is a scammer and her number is 0917 000 0000.",
+                            ModerationStatus = "Reported",
+                            ReportSummary = "Reported by the landlord: contains personal information and a serious accusation.",
+                            CreatedAt = nowUtc.AddDays(-2)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = luna.Id,
+                            ReviewerName = "Bea S.",
+                            StayPeriod = "Stayed Jun 2025 – May 2026",
+                            ReviewMonthLabel = "Dec 10",
+                            Rating = 2,
+                            Comment = "The room was fine but honestly the whole city is dirty and its people are rude.",
+                            ModerationStatus = "Reported",
+                            ReportSummary = "Reported by a student: offensive language about people, not about the stay.",
+                            CreatedAt = nowUtc.AddDays(-4)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = kalayaan.Id,
+                            ReviewerName = "Paolo G.",
+                            StayPeriod = "Stayed Aug 2025 – May 2026",
+                            ReviewMonthLabel = "Dec 8",
+                            Rating = 2,
+                            Comment = "Skip this dorm and message my cousin at 0918 222 3333 for a cheaper room nearby.",
+                            ModerationStatus = "Reported",
+                            ReportSummary = "Reported by the landlord: contains promotional spam and a personal phone number.",
+                            CreatedAt = nowUtc.AddDays(-6)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = mabini.Id,
+                            ReviewerName = "Ken A.",
+                            StayPeriod = "Stayed Jan 2025 – Jun 2025",
+                            ReviewMonthLabel = "Nov 18",
+                            Rating = 1,
+                            Comment = "Terrible. Text me to get a better deal.",
+                            ModerationStatus = "Removed",
+                            RemovalReason = "Spam, promotion, or solicitation",
+                            RemovedAt = prevMonthDate,
+                            CreatedAt = prevMonthDate.AddDays(-2)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = narra.Id,
+                            ReviewerName = "Dino R.",
+                            StayPeriod = "Stayed Aug 2025 – Dec 2025",
+                            ReviewMonthLabel = "Dec 4",
+                            Rating = 1,
+                            Comment = "Call the caretaker directly on his personal mobile instead of booking here.",
+                            ModerationStatus = "Removed",
+                            RemovalReason = "Personal information or phone numbers",
+                            RemovedAt = currentMonthDay1.AddHours(4),
+                            CreatedAt = currentMonthDay1
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = dapitan.Id,
+                            ReviewerName = "Mark T.",
+                            StayPeriod = "Stayed Jul 2025 – Nov 2025",
+                            ReviewMonthLabel = "Dec 2",
+                            Rating = 2,
+                            Comment = "Selling review notes and dorm appliances, DM me for discounts!",
+                            ModerationStatus = "Removed",
+                            RemovalReason = "Spam, promotion, or solicitation",
+                            RemovedAt = currentMonthDay1.AddHours(2),
+                            CreatedAt = currentMonthDay1.AddHours(-3)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = luna.Id,
+                            ReviewerName = "Rica V.",
+                            StayPeriod = "Stayed Jan 2025 – May 2025",
+                            ReviewMonthLabel = "Nov 11",
+                            Rating = 1,
+                            Comment = "Never stayed here, just testing the form.",
+                            ModerationStatus = "Removed",
+                            RemovalReason = "Off-topic (not about the accommodation stay)",
+                            RemovedAt = prevMonthDate.AddDays(-7),
+                            CreatedAt = prevMonthDate.AddDays(-8)
+                        },
+                        new TenantReview
+                        {
+                            AccommodationId = kalayaan.Id,
+                            ReviewerName = "Lorna P.",
+                            StayPeriod = "Stayed Aug 2024 – May 2025",
+                            ReviewMonthLabel = "Oct 29",
+                            Rating = 2,
+                            Comment = "Rude comments directed at other student tenants on the 3rd floor.",
+                            ModerationStatus = "Removed",
+                            RemovalReason = "Harassment, hate speech, or offensive language",
+                            RemovedAt = prevMonthDate.AddDays(-20),
+                            CreatedAt = prevMonthDate.AddDays(-22)
+                        });
+
+                    await db.SaveChangesAsync();
+
+                    List<Accommodation> reviewableListings = await db.Accommodations
+                        .Where(a => a.ListingStatus != "Draft")
+                        .OrderBy(a => a.Id)
+                        .ToListAsync();
+
+                    int currentTotalReviews = await db.TenantReviews.CountAsync();
+                    int reviewsNeeded = Math.Max(0, 214 - currentTotalReviews);
+
+                    string[] reviewerPool =
+                    {
+                        "Sofia R.", "Miguel C.", "Angela T.", "Gabriel M.", "Camille P.",
+                        "Joshua D.", "Patricia V.", "Nathan L.", "Alyssa G.", "Christian B.",
+                        "Clarisse S.", "Daniel F.", "Erika N.", "Francis A.", "Trisha C."
+                    };
+
+                    string[] commentPool5 =
+                    {
+                        "Clean shared areas, reliable fiber Wi-Fi for online classes, and a helpful guard on night shift.",
+                        "Walking distance to campus gates saves transport money every day. Quiet study hours are respected.",
+                        "Well-maintained rooms and fast maintenance response whenever a light bulb or faucet needed fixing.",
+                        "Safe neighborhood with CCTV at the entrance and clear house rules for visitors and deliveries."
+                    };
+
+                    string[] commentPool4 =
+                    {
+                        "Good value for the monthly rent and convenient laundry area, though street noise picks up at rush hour.",
+                        "Comfortable bedspace with individual lockers and steady water supply throughout finals week.",
+                        "Friendly caretaker and clean common kitchen. Air-conditioning cools the room quickly at night.",
+                        "Solid student place near campus cafeterias and convenience stores."
+                    };
+
+                    string[] monthLabels = { "Nov 2026", "Oct 2026", "Sep 2026", "Aug 2026", "Jul 2026", "Jun 2026" };
+
+                    for (int i = 0; i < reviewsNeeded && reviewableListings.Count > 0; i++)
+                    {
+                        Accommodation targetListing = reviewableListings[(i + 6) % reviewableListings.Count];
+                        bool isFiveStar = (i % 2) == 0;
+                        int stars = isFiveStar ? 5 : 4;
+
+                        db.TenantReviews.Add(new TenantReview
+                        {
+                            AccommodationId = targetListing.Id,
+                            ReviewerName = reviewerPool[i % reviewerPool.Length],
+                            StayPeriod = "Stayed Aug 2025 – Jun 2026",
+                            ReviewMonthLabel = monthLabels[i % monthLabels.Length],
+                            Rating = stars,
+                            Comment = isFiveStar
+                                ? commentPool5[i % commentPool5.Length]
+                                : commentPool4[i % commentPool4.Length],
+                            HelpfulCount = i % 5,
+                            ModerationStatus = "Published",
+                            CreatedAt = nowUtc.AddDays(-(15 + i))
+                        });
                     }
 
                     await db.SaveChangesAsync();

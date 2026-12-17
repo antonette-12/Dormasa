@@ -179,6 +179,7 @@ namespace Dormasa.Web.Controllers
                 .ToList();
 
             List<TenantReview> orderedReviews = listing.Reviews
+                .Where(r => r.ModerationStatus != "Removed")
                 .OrderByDescending(r => r.CreatedAt)
                 .ToList();
 
@@ -257,6 +258,81 @@ namespace Dormasa.Web.Controllers
             var (success, message) = await _adminService.DeleteListingAsAdminAsync(accommodationId);
             TempData[success ? "AdminListingSuccess" : "AdminListingError"] = message;
             return RedirectToAction(nameof(Listings), new { status, universityId, type, q, page });
+        }
+
+        [HttpGet("/Admin/Reviews")]
+        public async Task<IActionResult> Reviews(
+            string status = "All",
+            int? rating = null,
+            string? q = null,
+            int page = 1)
+        {
+            AdminReviewsViewModel viewModel = await _adminService.GetAdminReviewsAsync(
+                status,
+                rating,
+                q,
+                page,
+                pageSize: 6);
+
+            return View(viewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> KeepReview(
+            int reviewId,
+            string status = "All",
+            int? rating = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.KeepReviewAsync(reviewId);
+            TempData[success ? "AdminReviewSuccess" : "AdminReviewError"] = message;
+            return RedirectToAction(nameof(Reviews), new { status, rating, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveReview(
+            int reviewId,
+            string? reason = null,
+            string? note = null,
+            string status = "All",
+            int? rating = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.RemoveReviewAsync(reviewId, reason, note);
+            TempData[success ? "AdminReviewSuccess" : "AdminReviewError"] = message;
+            return RedirectToAction(nameof(Reviews), new { status, rating, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RestoreReview(
+            int reviewId,
+            string status = "All",
+            int? rating = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.RestoreReviewAsync(reviewId);
+            TempData[success ? "AdminReviewSuccess" : "AdminReviewError"] = message;
+            return RedirectToAction(nameof(Reviews), new { status, rating, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> FlagReviewReported(
+            int reviewId,
+            string status = "All",
+            int? rating = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.FlagReviewReportedAsync(reviewId);
+            TempData[success ? "AdminReviewSuccess" : "AdminReviewError"] = message;
+            return RedirectToAction(nameof(Reviews), new { status, rating, q, page });
         }
 
         private bool TryResolveRealImageFile(string storedPath, out string fullPath, out string contentType)
