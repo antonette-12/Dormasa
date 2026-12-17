@@ -1421,10 +1421,9 @@ namespace Dormasa.Web.Services
             }
 
             string trimmed = type.Trim();
-            if (trimmed.Equals("Dorm", StringComparison.OrdinalIgnoreCase)) return "Dorm";
-            if (trimmed.Equals("Apartment", StringComparison.OrdinalIgnoreCase)) return "Apartment";
             if (trimmed.Equals("Bedspace", StringComparison.OrdinalIgnoreCase)) return "Bedspace";
             if (trimmed.Equals("Condo unit", StringComparison.OrdinalIgnoreCase)) return "Condo unit";
+            if (trimmed.Equals("Apartment", StringComparison.OrdinalIgnoreCase)) return "Apartment";
             return string.Empty;
         }
 

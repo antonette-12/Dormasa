@@ -4,7 +4,7 @@
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
     int sliderMinVal = (int)(Model.MinBudget ?? 2000m);
     int sliderMaxVal = (int)(Model.MaxBudget ?? 6000m);
-    string[] accommodationTypes = { "Dorm", "Apartment", "Bedspace" };
+    string[] accommodationTypes = { "Bedspace", "Condo unit", "Apartment" };
     string[] dormTypes = { "Male-only", "Female-only", "Co-ed" };
     string[] roomTypes = { "Private", "Shared" };
 }
@@ -223,6 +223,10 @@
                 @foreach (var item in Model.Listings)
                 {
                     bool isSaved = Model.SavedAccommodationIds.Contains(item.Id);
+                    string? coverPhoto = (item.PhotoUrlsCsv ?? string.Empty)
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .FirstOrDefault(u => u.StartsWith('/') || u.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                        ?? item.ImageUrl;
 
                     <article class="listing-card">
                         <div class="listing-media">
@@ -231,9 +235,9 @@
                                asp-route-id="@item.Id"
                                class="w-100 h-100 d-flex align-items-center justify-content-center text-decoration-none"
                                aria-label="View @item.Title">
-                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                @if (!string.IsNullOrWhiteSpace(coverPhoto))
                                 {
-                                    <img src="@item.ImageUrl" alt="@item.Title" class="listing-photo" />
+                                    <img src="@coverPhoto" alt="@item.Title" class="listing-photo" />
                                 }
                                 else
                                 {

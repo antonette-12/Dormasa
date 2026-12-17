@@ -62,7 +62,7 @@ namespace Dormasa.Tests
                     UniversityId = pup.Id,
                     LandlordId = landlord.Id,
                     Title = "Sampaguita Dorm",
-                    AccommodationType = "Dorm",
+                    AccommodationType = "Condo unit",
                     DormType = "Female-only",
                     RoomType = "Shared",
                     MonthlyRent = 4500m,
@@ -108,11 +108,9 @@ namespace Dormasa.Tests
         [Test]
         public void FormattedDistance_MetersAndKilometers_FormatsCorrectly()
         {
-            // Arrange
             var nearListing = new Accommodation { DistanceMeters = 400 };
             var farListing = new Accommodation { DistanceMeters = 1100 };
 
-            // Act & Assert
             Assert.That(nearListing.FormattedDistance, Is.EqualTo("400 m"));
             Assert.That(farListing.FormattedDistance, Is.EqualTo("1.1 km"));
         }
@@ -120,7 +118,6 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetBrowseDataAsync_FiltersByTypeBudgetAndRating_ReturnsMatchingListings()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (pup, _) = await SeedSampleListingsAsync(db);
             var service = new AccommodationService(db);
@@ -128,16 +125,14 @@ namespace Dormasa.Tests
             var filter = new BrowseViewModel
             {
                 UniversityId = pup.Id,
-                Types = new List<string> { "Dorm", "Bedspace" },
+                Types = new List<string> { "Condo unit", "Bedspace" },
                 MinBudget = 2000m,
                 MaxBudget = 6000m,
                 MinRating = 4.0m
             };
 
-            // Act
             BrowseViewModel result = await service.GetBrowseDataAsync(filter);
 
-            // Assert
             Assert.That(result.Listings.Count, Is.EqualTo(2));
             Assert.That(result.Listings.Select(l => l.Title), Is.EquivalentTo(new[] { "Mabini Bedspaces", "Sampaguita Dorm" }));
         }
@@ -145,7 +140,6 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetBrowseDataAsync_SortByPriceAsc_OrdersLowestToHighest()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (pup, _) = await SeedSampleListingsAsync(db);
             var service = new AccommodationService(db);
@@ -156,10 +150,8 @@ namespace Dormasa.Tests
                 SortBy = "PriceAsc"
             };
 
-            // Act
             BrowseViewModel result = await service.GetBrowseDataAsync(filter);
 
-            // Assert
             Assert.That(result.Listings.First().MonthlyRent, Is.EqualTo(2800m));
             Assert.That(result.Listings.Last().MonthlyRent, Is.EqualTo(8000m));
         }
@@ -167,17 +159,14 @@ namespace Dormasa.Tests
         [Test]
         public async Task ToggleSaveAsync_SaveAndUnsaveListing_TogglesBookmarkState()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (_, landlord) = await SeedSampleListingsAsync(db);
             Accommodation listing = await db.Accommodations.FirstAsync();
             var service = new AccommodationService(db);
 
-            // Act
             bool savedFirstTime = await service.ToggleSaveAsync(landlord.Id, listing.Id);
             bool savedSecondTime = await service.ToggleSaveAsync(landlord.Id, listing.Id);
 
-            // Assert
             Assert.That(savedFirstTime, Is.True);
             Assert.That(savedSecondTime, Is.False);
             Assert.That(await db.SavedListings.CountAsync(), Is.EqualTo(0));

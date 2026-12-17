@@ -108,13 +108,13 @@ namespace Dormasa.Web.Data
                         UniversityId = pup.Id,
                         LandlordId = landlord.Id,
                         Title = "Sampaguita Dorm",
-                        AccommodationType = "Dorm",
+                        AccommodationType = "Condo unit",
                         DormType = "Female-only",
                         RoomType = "Shared",
                         MonthlyRent = 4500m,
                         DistanceMeters = 250,
                         Address = "Teresa St., Sta. Mesa, Manila",
-                        Description = "A female-only dormitory a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.",
+                        Description = "A female-only student residence a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.",
                         AverageRating = 4.8m,
                         ReviewCount = 52,
                         IsTopRated = true,
@@ -158,13 +158,13 @@ namespace Dormasa.Web.Data
                         UniversityId = pup.Id,
                         LandlordId = landlord.Id,
                         Title = "Kalayaan Dorm",
-                        AccommodationType = "Dorm",
+                        AccommodationType = "Condo unit",
                         DormType = "Co-ed",
                         RoomType = "Shared",
                         MonthlyRent = 3900m,
                         DistanceMeters = 900,
                         Address = "Altura St., Sta. Mesa, Manila",
-                        Description = "Spacious co-ed student dormitory with separated male and female wings, common study lounge, and laundry area.",
+                        Description = "Spacious co-ed student condo residence with separated male and female wings, common study lounge, and laundry area.",
                         AverageRating = 4.1m,
                         ReviewCount = 7,
                         IsTopRated = false,
@@ -233,13 +233,13 @@ namespace Dormasa.Web.Data
                         UniversityId = ust.Id,
                         LandlordId = landlord.Id,
                         Title = "Dapitan Student Suites",
-                        AccommodationType = "Dorm",
+                        AccommodationType = "Condo unit",
                         DormType = "Co-ed",
                         RoomType = "Shared",
                         MonthlyRent = 5500m,
                         DistanceMeters = 180,
                         Address = "Dapitan St., Sampaloc, Manila",
-                        Description = "Modern student dorm steps away from UST Dapitan Gate with study pods and fiber Wi-Fi.",
+                        Description = "Modern student condo unit steps away from UST Dapitan Gate with study pods and fiber Wi-Fi.",
                         AverageRating = 4.7m,
                         ReviewCount = 41,
                         IsTopRated = true,
@@ -434,7 +434,7 @@ namespace Dormasa.Web.Data
 
                 if (sampaguita != null)
                 {
-                    sampaguita.Description = "A female-only dormitory a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.";
+                    sampaguita.Description = "A female-only student residence a short walk from campus, with shared rooms for four, a study area and a guard on duty. The landlord lives nearby and responds to repair requests.";
                     sampaguita.AvailableSlots = 3;
                     sampaguita.TotalSlots = 12;
                     sampaguita.RoomCapacityLabel = "Shared, 4 per room";
@@ -548,7 +548,7 @@ namespace Dormasa.Web.Data
                         UniversityId = pup.Id,
                         LandlordId = ana.Id,
                         Title = "Sampaguita Annex",
-                        AccommodationType = "Dorm",
+                        AccommodationType = "Condo unit",
                         DormType = "Female-only",
                         RoomType = "Shared",
                         MonthlyRent = 4200m,
@@ -1326,8 +1326,8 @@ namespace Dormasa.Web.Data
                     int fullNeeded = Math.Max(0, 7 - currentFull);
                     var fullTemplates = new (string Title, string Type, string Dorm, decimal Rent, decimal Rating, int Reviews, int Total)[]
                     {
-                        ("P. Noval Courtyard Dorm", "Dorm", "Female-only", 4800m, 4.6m, 21, 10),
-                        ("Krus na Ligas Student House", "Dorm", "Co-ed", 4100m, 4.4m, 16, 12),
+                        ("P. Noval Courtyard Suites", "Condo unit", "Female-only", 4800m, 4.6m, 21, 10),
+                        ("Krus na Ligas Student House", "Condo unit", "Co-ed", 4100m, 4.4m, 16, 12),
                         ("Lacson Study Residences", "Apartment", "Co-ed", 6800m, 4.7m, 18, 6),
                         ("Sikatuna Shared Suites", "Bedspace", "Male-only", 3300m, 4.3m, 12, 8),
                         ("Torre España Condo", "Condo unit", "Co-ed", 8500m, 4.8m, 27, 4),
@@ -1380,7 +1380,7 @@ namespace Dormasa.Web.Data
                         "Banawe", "Retiro", "Maria Clara", "Simoun", "Barra"
                     };
 
-                    string[] typeCycle = { "Dorm", "Apartment", "Bedspace", "Condo unit" };
+                    string[] typeCycle = { "Bedspace", "Condo unit", "Apartment" };
                     string[] dormCycle = { "Female-only", "Co-ed", "Male-only" };
                     AppUser[] landlordCycle = { marco, hannah, rey, pia };
 
@@ -1395,7 +1395,6 @@ namespace Dormasa.Web.Data
                         string cleanPrefix = campusPrefixes[i % campusPrefixes.Length];
                         string suffix = accType switch
                         {
-                            "Dorm" => "Dormitory",
                             "Apartment" => "Residences",
                             "Condo unit" => "Student Condo",
                             _ => "Bedspaces"
@@ -1406,7 +1405,6 @@ namespace Dormasa.Web.Data
                         decimal rent = accType switch
                         {
                             "Bedspace" => 2900m + ((i % 5) * 250m),
-                            "Dorm" => 4300m + ((i % 5) * 300m),
                             "Apartment" => 6500m + ((i % 5) * 400m),
                             _ => 8200m + ((i % 4) * 500m)
                         };
@@ -1492,7 +1490,7 @@ namespace Dormasa.Web.Data
                             StayPeriod = "Stayed Aug 2025 – May 2026",
                             ReviewMonthLabel = "Dec 8",
                             Rating = 2,
-                            Comment = "Skip this dorm and message my cousin at 0918 222 3333 for a cheaper room nearby.",
+                            Comment = "Skip this place and message my cousin at 0918 222 3333 for a cheaper room nearby.",
                             ModerationStatus = "Reported",
                             ReportSummary = "Reported by the landlord: contains promotional spam and a personal phone number.",
                             CreatedAt = nowUtc.AddDays(-6)
@@ -1624,7 +1622,6 @@ namespace Dormasa.Web.Data
                 }
             }
 
-            // Seed Admin Users directory dataset (268 active Students, 41 active Landlords, 276 Verified, 3 Suspended = 312 total)
             if (!await db.Users.AnyAsync(u => u.AccountStatus == "Suspended"))
             {
                 string defaultHash = authService.HashPassword("Dormasa@123");
@@ -1843,6 +1840,21 @@ namespace Dormasa.Web.Data
                     db.Users.AddRange(directoryBatch);
                     await db.SaveChangesAsync();
                 }
+            }
+
+            // Convert any legacy "Dorm" records in SQL Server so all roles display only Bedspace, Condo unit, or Apartment
+            List<Accommodation> legacyDormRows = await db.Accommodations
+                .Where(a => a.AccommodationType == "Dorm")
+                .ToListAsync();
+
+            if (legacyDormRows.Count > 0)
+            {
+                foreach (Accommodation row in legacyDormRows)
+                {
+                    row.AccommodationType = row.MonthlyRent < 3800m ? "Bedspace" : "Condo unit";
+                }
+
+                await db.SaveChangesAsync();
             }
         }
 
