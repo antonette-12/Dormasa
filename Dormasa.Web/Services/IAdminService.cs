@@ -21,5 +21,21 @@ namespace Dormasa.Web.Services
             int verificationId,
             string? reason = null,
             string? note = null);
+
+        Task<AdminListingsViewModel> GetAdminListingsAsync(
+            string? status = "All",
+            int? universityId = null,
+            string? accommodationType = null,
+            string? searchQuery = null,
+            int page = 1,
+            int pageSize = 6);
+
+        Task<(bool Success, string Message)> TogglePauseListingAsync(int accommodationId);
+
+        Task<(bool Success, string Message)> ResolveListingReportAsync(int accommodationId, string decision);
+
+        Task<(bool Success, string Message)> FlagListingReportedAsync(int accommodationId, string? reason = null);
+
+        Task<(bool Success, string Message)> DeleteListingAsAdminAsync(int accommodationId);
     }
 }

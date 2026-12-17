@@ -1,0 +1,507 @@
+@model Dormasa.Web.ViewModels.AdminListingsViewModel
+@{
+    ViewData["Title"] = "Listings";
+    string[] listingTypes = { "Dorm", "Apartment", "Bedspace", "Condo unit" };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="admin-queue-wrap">
+    <header>
+        <h1 class="admin-page-title">Listings</h1>
+        <p class="admin-page-subtitle">Review and moderate every listing on Dormasa.</p>
+    </header>
+
+    @if (TempData["AdminListingSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mt-3 mb-0" role="alert">@okMsg</div>
+    }
+    @if (TempData["AdminListingError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mt-3 mb-0" role="alert">@errMsg</div>
+    }
+
+    <section class="admin-kpi-grid-4" aria-label="Listing moderation metrics">
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Active</div>
+            <div class="admin-kpi-value">@Model.ActiveCount</div>
+            <div class="admin-kpi-caption">Visible to students</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Full</div>
+            <div class="admin-kpi-value">@Model.FullCount</div>
+            <div class="admin-kpi-caption">No slots left</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Draft</div>
+            <div class="admin-kpi-value">@Model.DraftCount</div>
+            <div class="admin-kpi-caption">Not published</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Reported</div>
+            <div class="admin-kpi-value">@Model.ReportedCount</div>
+            <div class="admin-kpi-caption">Needs your review</div>
+        </div>
+    </section>
+
+    <section class="admin-queue-card" aria-label="All listings moderation table">
+        <div class="admin-queue-toolbar">
+            <div class="admin-status-pills" role="tablist" aria-label="Filter listings by status">
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="All"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "All" ? "is-active" : "")">
+                    All (@Model.TotalAllCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="Active"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Active" ? "is-active" : "")">
+                    Active (@Model.ActiveCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="Full"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Full" ? "is-active" : "")">
+                    Full (@Model.FullCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="Draft"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Draft" ? "is-active" : "")">
+                    Draft (@Model.DraftCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="Reported"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedStatus == "Reported" ? "is-active" : "")">
+                    Reported (@Model.ReportedCount)
+                </a>
+            </div>
+
+            <form asp-controller="Admin" asp-action="Listings" method="get" class="admin-filter-controls m-0">
+                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+
+                <select name="universityId"
+                        class="form-select admin-role-select"
+                        aria-label="Filter by university"
+                        onchange="this.form.submit()"
+                        style="width: auto;">
+                    <option value="" selected="@(!Model.SelectedUniversityId.HasValue ? "selected" : null)">All universities</option>
+                    @foreach (var uni in Model.Universities)
+                    {
+                        <option value="@uni.Id" selected="@(Model.SelectedUniversityId == uni.Id ? "selected" : null)">
+                            @uni.ShortName
+                        </option>
+                    }
+                </select>
+
+                <select name="type"
+                        class="form-select admin-role-select"
+                        aria-label="Filter by accommodation type"
+                        onchange="this.form.submit()"
+                        style="width: auto;">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedType) ? "selected" : null)">All types</option>
+                    @foreach (string t in listingTypes)
+                    {
+                        <option value="@t" selected="@(Model.SelectedType == t ? "selected" : null)">@t</option>
+                    }
+                </select>
+
+                <div class="admin-search-box">
+                    <svg class="admin-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text"
+                           name="q"
+                           value="@Model.SearchQuery"
+                           class="admin-search-input"
+                           placeholder="Search listings"
+                           aria-label="Search listings" />
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-table-responsive">
+            <table class="admin-queue-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Listing</th>
+                        <th scope="col">Landlord</th>
+                        <th scope="col">University</th>
+                        <th scope="col">Rent</th>
+                        <th scope="col">Slots</th>
+                        <th scope="col">Rating</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No listings match your current filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="admin-listing-cell">
+                                        <span class="admin-listing-thumb">
+                                            @if (!string.IsNullOrWhiteSpace(item.CoverPhotoUrl))
+                                            {
+                                                <img src="@item.CoverPhotoUrl" alt="@item.Title" />
+                                            }
+                                            else
+                                            {
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                                </svg>
+                                            }
+                                        </span>
+                                        <div>
+                                            <div class="admin-listing-title">@item.Title</div>
+                                            <div class="admin-listing-sub">@item.AccommodationType &middot; @item.DormType</div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="admin-landlord-name">@item.LandlordShortName</div>
+                                    @if (item.IsLandlordVerified)
+                                    {
+                                        <div class="admin-landlord-verified">
+                                            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                                <path d="M13.5 4.5L6.5 11.5L2.5 7.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                                            </svg>
+                                            <span>Verified</span>
+                                        </div>
+                                    }
+                                </td>
+
+                                <td class="admin-uni-col">@item.UniversityShortName</td>
+
+                                <td class="admin-rent-val">&#8369;@item.MonthlyRent.ToString("N0")</td>
+
+                                <td class="admin-slots-col">@item.SlotsLabel</td>
+
+                                <td class="admin-rating-col">@item.RatingLabel</td>
+
+                                <td>
+                                    @if (item.EffectiveStatus == "Reported")
+                                    {
+                                        <span class="queue-status-badge queue-status-rejected">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                            </svg>
+                                            <span>Reported</span>
+                                        </span>
+                                    }
+                                    else if (item.EffectiveStatus == "Active")
+                                    {
+                                        <span class="queue-status-badge queue-status-approved">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                            </svg>
+                                            <span>Active</span>
+                                        </span>
+                                    }
+                                    else if (item.EffectiveStatus == "Full")
+                                    {
+                                        <span class="queue-status-badge queue-status-full">
+                                            <span aria-hidden="true">&times;</span>
+                                            <span>Full</span>
+                                        </span>
+                                    }
+                                    else if (item.EffectiveStatus == "Draft")
+                                    {
+                                        <span class="queue-status-badge queue-status-pending">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 15 14"></polyline>
+                                            </svg>
+                                            <span>Draft</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="queue-status-badge queue-status-paused">
+                                            <span>Paused</span>
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="admin-row-actions">
+                                        <a asp-controller="Admin"
+                                           asp-action="ViewListing"
+                                           asp-route-id="@item.Id"
+                                           class="btn-admin-outline">
+                                            View
+                                        </a>
+
+                                        @if (item.EffectiveStatus == "Reported")
+                                        {
+                                            <button type="button"
+                                                    class="btn-admin-review-report"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#reportModal-@item.Id">
+                                                Review<br />report
+                                            </button>
+                                        }
+                                        else if (item.EffectiveStatus != "Draft")
+                                        {
+                                            <form asp-controller="Admin" asp-action="TogglePauseListing" method="post" class="m-0">
+                                                <input type="hidden" name="accommodationId" value="@item.Id" />
+                                                <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                                <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                                                <input type="hidden" name="type" value="@Model.SelectedType" />
+                                                <input type="hidden" name="q" value="@Model.SearchQuery" />
+                                                <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                                <button type="submit" class="btn-admin-outline">
+                                                    @(item.EffectiveStatus == "Paused" ? "Resume" : "Pause")
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <div class="dropdown">
+                                            <button type="button"
+                                                    class="btn-admin-kebab"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false"
+                                                    aria-label="More actions for @item.Title">
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                                    <circle cx="12" cy="5" r="1.8"></circle>
+                                                    <circle cx="12" cy="12" r="1.8"></circle>
+                                                    <circle cx="12" cy="19" r="1.8"></circle>
+                                                </svg>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                                <li>
+                                                    <a asp-controller="Admin"
+                                                       asp-action="ViewListing"
+                                                       asp-route-id="@item.Id"
+                                                       class="dropdown-item small fw-semibold">
+                                                        Open listing preview
+                                                    </a>
+                                                </li>
+
+                                                @if (item.EffectiveStatus != "Draft")
+                                                {
+                                                    <li>
+                                                        <form asp-controller="Admin" asp-action="TogglePauseListing" method="post" class="m-0">
+                                                            <input type="hidden" name="accommodationId" value="@item.Id" />
+                                                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                                            <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                                                            <input type="hidden" name="type" value="@Model.SelectedType" />
+                                                            <input type="hidden" name="q" value="@Model.SearchQuery" />
+                                                            <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                                            <button type="submit" class="dropdown-item small fw-semibold">
+                                                                @(item.EffectiveStatus == "Paused" ? "Resume listing" : "Pause listing")
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+
+                                                @if (!item.IsReported)
+                                                {
+                                                    <li>
+                                                        <form asp-controller="Admin" asp-action="FlagListingReported" method="post" class="m-0">
+                                                            <input type="hidden" name="accommodationId" value="@item.Id" />
+                                                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                                            <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                                                            <input type="hidden" name="type" value="@Model.SelectedType" />
+                                                            <input type="hidden" name="q" value="@Model.SearchQuery" />
+                                                            <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                                            <button type="submit" class="dropdown-item small fw-semibold">
+                                                                Flag as reported
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                else
+                                                {
+                                                    <li>
+                                                        <button type="button"
+                                                                class="dropdown-item small fw-semibold"
+                                                                data-bs-toggle="modal"
+                                                                data-bs-target="#reportModal-@item.Id">
+                                                            Review report
+                                                        </button>
+                                                    </li>
+                                                }
+
+                                                <li><hr class="dropdown-divider my-1" /></li>
+                                                <li>
+                                                    <form asp-controller="Admin"
+                                                          asp-action="DeleteListing"
+                                                          method="post"
+                                                          class="m-0"
+                                                          onsubmit="return confirm('Permanently remove @item.Title from Dormasa?');">
+                                                        <input type="hidden" name="accommodationId" value="@item.Id" />
+                                                        <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                                                        <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                                                        <input type="hidden" name="type" value="@Model.SelectedType" />
+                                                        <input type="hidden" name="q" value="@Model.SearchQuery" />
+                                                        <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                                        <button type="submit" class="dropdown-item small text-danger fw-semibold">
+                                                            Remove listing
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="admin-pagination-bar">
+            <div class="admin-showing-caption">
+                @if (Model.TotalFilteredCount == 0)
+                {
+                    <span>Showing 0 of 0</span>
+                }
+                else
+                {
+                    <span>Showing @Model.ShowingFrom to @Model.ShowingTo of @Model.TotalFilteredCount</span>
+                }
+            </div>
+
+            <div class="admin-page-buttons">
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="@Model.SelectedStatus"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   class="btn-admin-page @(!Model.HasPreviousPage ? "is-disabled" : "")">
+                    Previous
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Listings"
+                   asp-route-status="@Model.SelectedStatus"
+                   asp-route-universityId="@Model.SelectedUniversityId"
+                   asp-route-type="@Model.SelectedType"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   class="btn-admin-page @(!Model.HasNextPage ? "is-disabled" : "")">
+                    Next
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+
+@foreach (var reported in Model.Items.Where(i => i.IsReported))
+{
+    <div class="modal fade" id="reportModal-@reported.Id" tabindex="-1" aria-labelledby="reportModalLabel-@reported.Id" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 pb-1">
+                    <div>
+                        <span class="queue-status-badge queue-status-rejected mb-2">Reported listing</span>
+                        <h2 class="h5 fw-bold mb-0 text-dark" id="reportModalLabel-@reported.Id">@reported.Title</h2>
+                        <div class="small text-muted">@reported.UniversityShortName &middot; Listed by @reported.LandlordShortName</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body pt-2">
+                    <div class="p-3 rounded-3 mb-3" style="background: #FEF2F2; border: 1px solid #FECACA;">
+                        <div class="small fw-bold text-danger mb-1">
+                            Reported by @reported.ReportedByName &middot; @reported.ReportedWhenLabel
+                        </div>
+                        <div class="small text-dark">
+                            @(string.IsNullOrWhiteSpace(reported.ReportReason)
+                                ? "Flagged by student community for accuracy review."
+                                : reported.ReportReason)
+                        </div>
+                    </div>
+
+                    <p class="small text-muted mb-0">
+                        You can dismiss this report if the listing complies with Dormasa guidelines, or pause the listing to hide it from students until the landlord updates it.
+                    </p>
+                </div>
+
+                <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+                    <a asp-controller="Admin"
+                       asp-action="ViewListing"
+                       asp-route-id="@reported.Id"
+                       class="btn-admin-outline">
+                        Inspect listing
+                    </a>
+
+                    <div class="d-flex gap-2">
+                        <form asp-controller="Admin" asp-action="ResolveListingReport" method="post" class="m-0">
+                            <input type="hidden" name="accommodationId" value="@reported.Id" />
+                            <input type="hidden" name="decision" value="Dismiss" />
+                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                            <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                            <input type="hidden" name="type" value="@Model.SelectedType" />
+                            <input type="hidden" name="q" value="@Model.SearchQuery" />
+                            <input type="hidden" name="page" value="@Model.CurrentPage" />
+                            <button type="submit" class="btn-admin-outline">
+                                Dismiss report
+                            </button>
+                        </form>
+
+                        <form asp-controller="Admin" asp-action="ResolveListingReport" method="post" class="m-0">
+                            <input type="hidden" name="accommodationId" value="@reported.Id" />
+                            <input type="hidden" name="decision" value="Pause" />
+                            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+                            <input type="hidden" name="universityId" value="@Model.SelectedUniversityId" />
+                            <input type="hidden" name="type" value="@Model.SelectedType" />
+                            <input type="hidden" name="q" value="@Model.SearchQuery" />
+                            <input type="hidden" name="page" value="@Model.CurrentPage" />
+                            <button type="submit" class="btn-queue-review">
+                                Pause listing
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

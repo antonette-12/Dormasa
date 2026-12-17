@@ -102,6 +102,16 @@ namespace Dormasa.Web.Models
 
         public bool IsActive { get; set; } = true;
 
+        public bool IsReported { get; set; }
+
+        [StringLength(300)]
+        public string? ReportReason { get; set; }
+
+        [StringLength(100)]
+        public string? ReportedByName { get; set; }
+
+        public DateTime? ReportedAt { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<TenantReview> Reviews { get; set; } = new List<TenantReview>();

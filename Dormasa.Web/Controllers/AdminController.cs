@@ -1,8 +1,11 @@
 using System.Security.Claims;
+using Dormasa.Web.Data;
+using Dormasa.Web.Models;
 using Dormasa.Web.Services;
 using Dormasa.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Dormasa.Web.Controllers
 {
@@ -10,15 +13,18 @@ namespace Dormasa.Web.Controllers
     public class AdminController : Controller
     {
         private readonly IAdminService _adminService;
+        private readonly ApplicationDbContext? _db;
         private readonly IWebHostEnvironment? _env;
         private readonly ILogger<AdminController>? _logger;
 
         public AdminController(
             IAdminService adminService,
+            ApplicationDbContext? db = null,
             IWebHostEnvironment? env = null,
             ILogger<AdminController>? logger = null)
         {
             _adminService = adminService;
+            _db = db;
             _env = env;
             _logger = logger;
         }
@@ -128,6 +134,129 @@ namespace Dormasa.Web.Controllers
             var (success, message) = await _adminService.RejectVerificationAsync(verificationId, reason, note);
             TempData[success ? "AdminSuccess" : "AdminError"] = message;
             return RedirectToAction(nameof(VerificationQueue), new { status, role, q });
+        }
+
+        [HttpGet("/Admin/Listings")]
+        public async Task<IActionResult> Listings(
+            string status = "All",
+            int? universityId = null,
+            string? type = null,
+            string? q = null,
+            int page = 1)
+        {
+            AdminListingsViewModel viewModel = await _adminService.GetAdminListingsAsync(
+                status,
+                universityId,
+                type,
+                q,
+                page,
+                pageSize: 6);
+
+            return View(viewModel);
+        }
+
+        [HttpGet("/Admin/ViewListing/{id:int}")]
+        public async Task<IActionResult> ViewListing(int id)
+        {
+            if (_db == null)
+            {
+                return RedirectToAction("Details", "Listings", new { id });
+            }
+
+            Accommodation? listing = await _db.Accommodations
+                .Include(a => a.University)
+                .Include(a => a.Landlord)
+                .Include(a => a.Reviews)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (listing == null)
+            {
+                return NotFound();
+            }
+
+            List<string> amenities = (listing.AmenitiesCsv ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            List<TenantReview> orderedReviews = listing.Reviews
+                .OrderByDescending(r => r.CreatedAt)
+                .ToList();
+
+            var detailModel = new ListingDetailsViewModel
+            {
+                Listing = listing,
+                Amenities = amenities,
+                Reviews = orderedReviews,
+                ReviewSort = "Newest",
+                StarCounts = AccommodationService.ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, orderedReviews),
+                IsSaved = false,
+                HasPendingRentRequest = false,
+                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "AR")
+            };
+
+            return View("~/Views/Listings/Details.cshtml", detailModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TogglePauseListing(
+            int accommodationId,
+            string status = "All",
+            int? universityId = null,
+            string? type = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.TogglePauseListingAsync(accommodationId);
+            TempData[success ? "AdminListingSuccess" : "AdminListingError"] = message;
+            return RedirectToAction(nameof(Listings), new { status, universityId, type, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResolveListingReport(
+            int accommodationId,
+            string decision = "Dismiss",
+            string status = "All",
+            int? universityId = null,
+            string? type = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.ResolveListingReportAsync(accommodationId, decision);
+            TempData[success ? "AdminListingSuccess" : "AdminListingError"] = message;
+            return RedirectToAction(nameof(Listings), new { status, universityId, type, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> FlagListingReported(
+            int accommodationId,
+            string? reason = null,
+            string status = "All",
+            int? universityId = null,
+            string? type = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.FlagListingReportedAsync(accommodationId, reason);
+            TempData[success ? "AdminListingSuccess" : "AdminListingError"] = message;
+            return RedirectToAction(nameof(Listings), new { status, universityId, type, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteListing(
+            int accommodationId,
+            string status = "All",
+            int? universityId = null,
+            string? type = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.DeleteListingAsAdminAsync(accommodationId);
+            TempData[success ? "AdminListingSuccess" : "AdminListingError"] = message;
+            return RedirectToAction(nameof(Listings), new { status, universityId, type, q, page });
         }
 
         private bool TryResolveRealImageFile(string storedPath, out string fullPath, out string contentType)

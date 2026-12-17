@@ -102,6 +102,11 @@ namespace Dormasa.Web.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsReported")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsTopRated")
                         .HasColumnType("bit");
 
@@ -133,6 +138,17 @@ namespace Dormasa.Web.Migrations
                     b.Property<string>("PhotoUrlsCsv")
                         .HasMaxLength(1500)
                         .HasColumnType("nvarchar(1500)");
+
+                    b.Property<string>("ReportReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReportedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("ReviewCount")
                         .HasColumnType("int");
@@ -174,7 +190,7 @@ namespace Dormasa.Web.Migrations
 
                             t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
 
-                            t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft')");
+                            t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft', 'Paused')");
 
                             t.HasCheckConstraint("CK_Accommodations_Rating", "[AverageRating] >= 0 AND [AverageRating] <= 5");
 

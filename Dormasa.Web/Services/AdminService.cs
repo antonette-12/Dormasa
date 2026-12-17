@@ -297,6 +297,307 @@ namespace Dormasa.Web.Services
             }
         }
 
+        public async Task<AdminListingsViewModel> GetAdminListingsAsync(
+            string? status = "All",
+            int? universityId = null,
+            string? accommodationType = null,
+            string? searchQuery = null,
+            int page = 1,
+            int pageSize = 6)
+        {
+            string normalizedStatus = NormalizeListingStatusFilter(status);
+            string normalizedType = NormalizeAccommodationType(accommodationType);
+            string trimmedSearch = searchQuery?.Trim() ?? string.Empty;
+            int safePageSize = pageSize <= 0 ? 6 : pageSize;
+
+            List<University> universities = await _db.Universities
+                .OrderBy(u => u.Id)
+                .ToListAsync();
+
+            List<Accommodation> allListings = await _db.Accommodations
+                .Include(a => a.University)
+                .Include(a => a.Landlord)
+                .ToListAsync();
+
+            int totalAllCount = allListings.Count;
+            int reportedCount = allListings.Count(a => a.IsReported);
+            int activeCount = allListings.Count(a => !a.IsReported && a.ListingStatus == "Active");
+            int fullCount = allListings.Count(a => !a.IsReported && a.ListingStatus == "Full");
+            int draftCount = allListings.Count(a => !a.IsReported && a.ListingStatus == "Draft");
+            int pausedCount = allListings.Count(a => !a.IsReported && a.ListingStatus == "Paused");
+
+            IEnumerable<Accommodation> filtered = normalizedStatus switch
+            {
+                "Active" => allListings.Where(a => !a.IsReported && a.ListingStatus == "Active"),
+                "Full" => allListings.Where(a => !a.IsReported && a.ListingStatus == "Full"),
+                "Draft" => allListings.Where(a => !a.IsReported && a.ListingStatus == "Draft"),
+                "Reported" => allListings.Where(a => a.IsReported),
+                "Paused" => allListings.Where(a => !a.IsReported && a.ListingStatus == "Paused"),
+                _ => allListings
+            };
+
+            if (universityId.HasValue && universityId.Value > 0)
+            {
+                filtered = filtered.Where(a => a.UniversityId == universityId.Value);
+            }
+
+            if (!string.IsNullOrEmpty(normalizedType))
+            {
+                filtered = filtered.Where(a => a.AccommodationType.Equals(normalizedType, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(trimmedSearch))
+            {
+                filtered = filtered.Where(a =>
+                    a.Title.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    a.Address.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    (a.Landlord != null && a.Landlord.FullName.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase)) ||
+                    (a.University != null && (
+                        a.University.ShortName.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                        a.University.Name.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase))));
+            }
+
+            List<Accommodation> ordered = filtered
+                .OrderBy(a => GetFeaturedListingOrder(a.Title))
+                .ThenByDescending(a => a.IsReported)
+                .ThenBy(a => a.Id)
+                .ToList();
+
+            int totalFiltered = ordered.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalFiltered / (double)safePageSize));
+            int safePage = Math.Clamp(page, 1, totalPages);
+
+            List<Accommodation> pagedSlice = ordered
+                .Skip((safePage - 1) * safePageSize)
+                .Take(safePageSize)
+                .ToList();
+
+            DateTime nowUtc = DateTime.UtcNow;
+
+            List<AdminListingItemViewModel> mappedItems = pagedSlice.Select(a =>
+            {
+                string effectiveStatus = a.IsReported ? "Reported" : a.ListingStatus;
+                string landlordFull = a.Landlord?.FullName ?? "Landlord";
+                string landlordShort = landlordFull.EndsWith('.')
+                    ? landlordFull
+                    : AccommodationService.FormatPublicReviewerName(landlordFull);
+
+                string? coverUrl = (a.PhotoUrlsCsv ?? string.Empty)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .FirstOrDefault(u => u.StartsWith('/') || u.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+
+                if (string.IsNullOrWhiteSpace(coverUrl) && !string.IsNullOrWhiteSpace(a.ImageUrl))
+                {
+                    coverUrl = a.ImageUrl;
+                }
+
+                string slotsLabel = a.ListingStatus == "Draft"
+                    ? "Not set"
+                    : $"{a.AvailableSlots} of {a.TotalSlots}";
+
+                string ratingLabel = a.ReviewCount <= 0
+                    ? "No reviews"
+                    : $"{a.AverageRating:0.0} ({a.ReviewCount})";
+
+                return new AdminListingItemViewModel
+                {
+                    Id = a.Id,
+                    Title = a.Title,
+                    AccommodationType = a.AccommodationType,
+                    DormType = a.DormType,
+                    CoverPhotoUrl = coverUrl,
+                    LandlordShortName = landlordShort,
+                    IsLandlordVerified = a.Landlord?.IsIdVerified ?? true,
+                    UniversityShortName = a.University?.ShortName ?? "Campus",
+                    MonthlyRent = a.MonthlyRent,
+                    AvailableSlots = a.AvailableSlots,
+                    TotalSlots = a.TotalSlots,
+                    SlotsLabel = slotsLabel,
+                    AverageRating = a.AverageRating,
+                    ReviewCount = a.ReviewCount,
+                    RatingLabel = ratingLabel,
+                    EffectiveStatus = effectiveStatus,
+                    IsReported = a.IsReported,
+                    ReportReason = a.ReportReason,
+                    ReportedByName = string.IsNullOrWhiteSpace(a.ReportedByName) ? "Verified student" : a.ReportedByName,
+                    ReportedWhenLabel = a.ReportedAt.HasValue
+                        ? FormatRelativeTime(a.ReportedAt.Value, nowUtc)
+                        : "Recently"
+                };
+            }).ToList();
+
+            int showingFrom = totalFiltered == 0 ? 0 : ((safePage - 1) * safePageSize) + 1;
+            int showingTo = totalFiltered == 0 ? 0 : showingFrom + mappedItems.Count - 1;
+
+            return new AdminListingsViewModel
+            {
+                TotalAllCount = totalAllCount,
+                ActiveCount = activeCount,
+                FullCount = fullCount,
+                DraftCount = draftCount,
+                ReportedCount = reportedCount,
+                PausedCount = pausedCount,
+                SelectedStatus = normalizedStatus,
+                SelectedUniversityId = universityId,
+                SelectedType = normalizedType,
+                SearchQuery = trimmedSearch,
+                Universities = universities,
+                CurrentPage = safePage,
+                PageSize = safePageSize,
+                TotalFilteredCount = totalFiltered,
+                TotalPages = totalPages,
+                ShowingFrom = showingFrom,
+                ShowingTo = showingTo,
+                Items = mappedItems
+            };
+        }
+
+        public async Task<(bool Success, string Message)> TogglePauseListingAsync(int accommodationId)
+        {
+            Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId);
+            if (listing == null)
+            {
+                return (false, "Listing not found.");
+            }
+
+            if (listing.ListingStatus == "Draft")
+            {
+                return (false, "Draft listings cannot be paused before they are published.");
+            }
+
+            if (listing.ListingStatus == "Paused")
+            {
+                listing.ListingStatus = listing.AvailableSlots > 0 ? "Active" : "Full";
+                listing.IsActive = listing.AvailableSlots > 0;
+                await _db.SaveChangesAsync();
+                return (true, $"Resumed \"{listing.Title}\".");
+            }
+
+            listing.ListingStatus = "Paused";
+            listing.IsActive = false;
+            await _db.SaveChangesAsync();
+            return (true, $"Paused \"{listing.Title}\" and hidden it from student search.");
+        }
+
+        public async Task<(bool Success, string Message)> ResolveListingReportAsync(int accommodationId, string decision)
+        {
+            Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId);
+            if (listing == null)
+            {
+                return (false, "Listing not found.");
+            }
+
+            bool shouldPause = string.Equals(decision, "Pause", StringComparison.OrdinalIgnoreCase);
+
+            listing.IsReported = false;
+            listing.ReportReason = null;
+            listing.ReportedByName = null;
+            listing.ReportedAt = null;
+
+            if (shouldPause)
+            {
+                listing.ListingStatus = "Paused";
+                listing.IsActive = false;
+                await _db.SaveChangesAsync();
+                return (true, $"Paused \"{listing.Title}\" following report review.");
+            }
+
+            await _db.SaveChangesAsync();
+            return (true, $"Dismissed report on \"{listing.Title}\". Listing remains visible.");
+        }
+
+        public async Task<(bool Success, string Message)> FlagListingReportedAsync(int accommodationId, string? reason = null)
+        {
+            Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId);
+            if (listing == null)
+            {
+                return (false, "Listing not found.");
+            }
+
+            listing.IsReported = true;
+            listing.ReportReason = string.IsNullOrWhiteSpace(reason)
+                ? "Flagged by moderator for listing details and photo verification."
+                : reason.Trim();
+            listing.ReportedByName = "Admin review";
+            listing.ReportedAt = DateTime.UtcNow;
+
+            await _db.SaveChangesAsync();
+            return (true, $"Flagged \"{listing.Title}\" under Reported.");
+        }
+
+        public async Task<(bool Success, string Message)> DeleteListingAsAdminAsync(int accommodationId)
+        {
+            Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId);
+            if (listing == null)
+            {
+                return (false, "Listing not found.");
+            }
+
+            string removedTitle = listing.Title;
+            IDbContextTransaction? tx = null;
+
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                List<Conversation> linkedConvs = await _db.Conversations
+                    .Where(c => c.AccommodationId == accommodationId)
+                    .ToListAsync();
+
+                if (linkedConvs.Count > 0)
+                {
+                    List<int> convIds = linkedConvs.Select(c => c.Id).ToList();
+                    List<ChatMessage> msgs = await _db.ChatMessages
+                        .Where(m => convIds.Contains(m.ConversationId))
+                        .ToListAsync();
+
+                    if (msgs.Count > 0)
+                    {
+                        _db.ChatMessages.RemoveRange(msgs);
+                    }
+
+                    _db.Conversations.RemoveRange(linkedConvs);
+                }
+
+                List<RentalRequest> reqs = await _db.RentalRequests
+                    .Where(r => r.AccommodationId == accommodationId)
+                    .ToListAsync();
+
+                if (reqs.Count > 0)
+                {
+                    _db.RentalRequests.RemoveRange(reqs);
+                }
+
+                _db.Accommodations.Remove(listing);
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                return (true, $"Removed \"{removedTitle}\" from Dormasa.");
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+
         public static string FormatRelativeTime(DateTime timestampUtc, DateTime nowUtc)
         {
             TimeSpan diff = nowUtc - timestampUtc;
@@ -324,6 +625,51 @@ namespace Dormasa.Web.Services
 
             int days = Math.Max(2, (int)Math.Floor(diff.TotalDays));
             return $"{days} days ago";
+        }
+
+        private static int GetFeaturedListingOrder(string title)
+        {
+            return title switch
+            {
+                "Sampaguita Dorm" => 1,
+                "Sampaguita Annex" => 2,
+                "Narra Studio" => 3,
+                "Luna Residences" => 4,
+                "Rizal Bedspace" => 5,
+                "Mabini Bedspaces" => 6,
+                _ => 100
+            };
+        }
+
+        private static string NormalizeListingStatusFilter(string? status)
+        {
+            if (string.IsNullOrWhiteSpace(status))
+            {
+                return "All";
+            }
+
+            string trimmed = status.Trim();
+            if (trimmed.Equals("Active", StringComparison.OrdinalIgnoreCase)) return "Active";
+            if (trimmed.Equals("Full", StringComparison.OrdinalIgnoreCase)) return "Full";
+            if (trimmed.Equals("Draft", StringComparison.OrdinalIgnoreCase)) return "Draft";
+            if (trimmed.Equals("Reported", StringComparison.OrdinalIgnoreCase)) return "Reported";
+            if (trimmed.Equals("Paused", StringComparison.OrdinalIgnoreCase)) return "Paused";
+            return "All";
+        }
+
+        private static string NormalizeAccommodationType(string? type)
+        {
+            if (string.IsNullOrWhiteSpace(type))
+            {
+                return string.Empty;
+            }
+
+            string trimmed = type.Trim();
+            if (trimmed.Equals("Dorm", StringComparison.OrdinalIgnoreCase)) return "Dorm";
+            if (trimmed.Equals("Apartment", StringComparison.OrdinalIgnoreCase)) return "Apartment";
+            if (trimmed.Equals("Bedspace", StringComparison.OrdinalIgnoreCase)) return "Bedspace";
+            if (trimmed.Equals("Condo unit", StringComparison.OrdinalIgnoreCase)) return "Condo unit";
+            return string.Empty;
         }
 
         private static string NormalizeStatus(string? status)

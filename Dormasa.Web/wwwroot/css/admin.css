@@ -23,6 +23,13 @@
     margin-top: 24px;
 }
 
+.admin-kpi-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-top: 24px;
+}
+
 .admin-kpi-card {
     background: #FFFFFF;
     border-radius: 16px;
@@ -67,7 +74,7 @@
 .admin-status-pills {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
@@ -75,15 +82,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 8px 18px;
+    padding: 8px 16px;
     border-radius: 999px;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 600;
     text-decoration: none;
     color: #121D33;
     background: #FFFFFF;
     border: 1.5px solid #CBD5E1;
     transition: all 0.15s ease;
+    white-space: nowrap;
 }
 
 .admin-status-pill:hover {
@@ -110,7 +118,7 @@
     border: 1.5px solid #CBD5E1;
     border-radius: 10px;
     padding: 0 34px 0 14px;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     font-weight: 500;
     color: #121D33;
     background-color: #FFFFFF;
@@ -120,11 +128,12 @@
 .admin-role-select:focus {
     outline: none;
     border-color: #121D33;
+    box-shadow: none;
 }
 
 .admin-search-box {
     position: relative;
-    width: 225px;
+    width: 215px;
 }
 
 .admin-search-icon {
@@ -142,7 +151,7 @@
     border: 1.5px solid #CBD5E1;
     border-radius: 10px;
     padding: 0 14px 0 36px;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     color: #121D33;
     background: #FFFFFF;
 }
@@ -185,10 +194,10 @@
 }
 
 .admin-queue-table tbody td {
-    padding: 16px 12px;
+    padding: 15px 12px;
     border-bottom: 1px solid #EEF2F6;
     vertical-align: middle;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: #1E293B;
 }
 
@@ -246,10 +255,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 12px;
+    padding: 4px 11px;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .queue-status-pending {
@@ -267,6 +277,16 @@
     color: #991B1B;
 }
 
+.queue-status-full {
+    background: #E6E8EC;
+    color: #334155;
+}
+
+.queue-status-paused {
+    background: #E2E8F0;
+    color: #334155;
+}
+
 .btn-queue-review {
     background: #121D33;
     color: #FFFFFF;
@@ -282,6 +302,209 @@
 .btn-queue-review:hover {
     background: #1D2E4E;
     color: #FFFFFF;
+}
+
+/* Admin Listings Moderation Table */
+.admin-listing-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 195px;
+}
+
+.admin-listing-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #D2D5DA;
+    color: #5E6673;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.admin-listing-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.admin-listing-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #121D33;
+    line-height: 1.25;
+}
+
+.admin-listing-sub {
+    font-size: 0.77rem;
+    color: #64748B;
+    margin-top: 2px;
+}
+
+.admin-landlord-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #121D33;
+    line-height: 1.25;
+}
+
+.admin-landlord-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #121D33;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+.admin-rent-val {
+    font-weight: 700;
+    color: #121D33;
+    white-space: nowrap;
+}
+
+.admin-uni-col {
+    max-width: 105px;
+    line-height: 1.3;
+}
+
+.admin-slots-col {
+    max-width: 68px;
+    line-height: 1.3;
+}
+
+.admin-rating-col {
+    max-width: 78px;
+    line-height: 1.3;
+}
+
+.admin-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.btn-admin-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: 1.5px solid #94A3B8;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-admin-outline:hover {
+    background: #F8FAFC;
+    border-color: #121D33;
+    color: #121D33;
+}
+
+.btn-admin-review-report {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 5px 16px;
+    border-radius: 10px;
+    border: none;
+    background: #121D33;
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-admin-review-report:hover {
+    background: #1D2E4E;
+    color: #FFFFFF;
+}
+
+.btn-admin-kebab {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1.5px solid #94A3B8;
+    background: #FFFFFF;
+    color: #121D33;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-admin-kebab:hover {
+    background: #F8FAFC;
+    border-color: #121D33;
+}
+
+.admin-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 18px;
+    margin-top: 4px;
+    border-top: 1px solid #EEF2F6;
+}
+
+.admin-showing-caption {
+    font-size: 0.82rem;
+    color: #525B6C;
+}
+
+.admin-page-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-admin-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+    border: 1.5px solid #94A3B8;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-admin-page:hover:not(.is-disabled) {
+    background: #F8FAFC;
+    border-color: #121D33;
+    color: #121D33;
+}
+
+.btn-admin-page.is-disabled {
+    opacity: 0.48;
+    pointer-events: none;
+    border-color: #CBD5E1;
 }
 
 /* Admin Review Verification Detail Page */
@@ -629,10 +852,15 @@
     .admin-review-grid {
         grid-template-columns: 1fr;
     }
+
+    .admin-kpi-grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 @media (max-width: 768px) {
-    .admin-kpi-grid {
+    .admin-kpi-grid,
+    .admin-kpi-grid-4 {
         grid-template-columns: 1fr;
     }
 

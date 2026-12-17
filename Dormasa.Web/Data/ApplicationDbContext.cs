@@ -79,7 +79,7 @@ namespace Dormasa.Web.Data
                     t.HasCheckConstraint("CK_Accommodations_Type", "[AccommodationType] IN ('Dorm', 'Bedspace', 'Condo unit', 'Apartment')");
                     t.HasCheckConstraint("CK_Accommodations_DormType", "[DormType] IN ('Male-only', 'Female-only', 'Co-ed')");
                     t.HasCheckConstraint("CK_Accommodations_RoomType", "[RoomType] IN ('Private', 'Shared')");
-                    t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft')");
+                    t.HasCheckConstraint("CK_Accommodations_ListingStatus", "[ListingStatus] IN ('Active', 'Full', 'Draft', 'Paused')");
                     t.HasCheckConstraint("CK_Accommodations_Rent", "[MonthlyRent] > 0");
                     t.HasCheckConstraint("CK_Accommodations_Distance", "[DistanceMeters] >= 0");
                     t.HasCheckConstraint("CK_Accommodations_Rating", "[AverageRating] >= 0 AND [AverageRating] <= 5");
@@ -91,6 +91,7 @@ namespace Dormasa.Web.Data
                 entity.Property(a => a.AdvancePaymentTerms).HasDefaultValue("1 month");
                 entity.Property(a => a.ListingStatus).HasDefaultValue("Active");
                 entity.Property(a => a.IsActive).HasDefaultValue(true);
+                entity.Property(a => a.IsReported).HasDefaultValue(false);
                 entity.Property(a => a.AvailableSlots).HasDefaultValue(3);
                 entity.Property(a => a.TotalSlots).HasDefaultValue(12);
                 entity.Property(a => a.RoomCapacityLabel).HasDefaultValue("Shared, 4 per room");
