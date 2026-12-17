@@ -39,6 +39,7 @@ namespace Dormasa.Web.Data
                 entity.Property(u => u.NotifyNewMessages).HasDefaultValue(true);
                 entity.Property(u => u.NotifyRentalUpdates).HasDefaultValue(true);
                 entity.Property(u => u.NotifyTips).HasDefaultValue(false);
+                entity.Property(u => u.ReportsAgainstCount).HasDefaultValue(0);
                 entity.Property(u => u.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
 
                 entity.HasOne(u => u.PreferredUniversity)

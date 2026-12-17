@@ -133,7 +133,7 @@
 
 .admin-search-box {
     position: relative;
-    width: 215px;
+    width: 225px;
 }
 
 .admin-search-icon {
@@ -232,12 +232,26 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.applicant-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .applicant-name {
     font-size: 0.9rem;
     font-weight: 700;
     color: #121D33;
+    line-height: 1.25;
+}
+
+.admin-user-email {
+    font-size: 0.77rem;
+    color: #64748B;
+    margin-top: 1px;
 }
 
 .badge-resubmitted {
@@ -412,6 +426,30 @@
     background: #F8FAFC;
     border-color: #121D33;
     color: #121D33;
+}
+
+.btn-admin-suspend-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: 1.5px solid #D88A82;
+    background: #FFFFFF;
+    color: #B43B2F;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-admin-suspend-outline:hover {
+    background: #FEF2F2;
+    border-color: #B43B2F;
+    color: #B43B2F;
 }
 
 .btn-admin-review-report {
@@ -638,7 +676,7 @@
     color: #FFFFFF;
 }
 
-/* Remove This Review Modal */
+/* Remove Review & Suspend User Modals */
 .remove-review-modal-content {
     border: none;
     border-radius: 20px;

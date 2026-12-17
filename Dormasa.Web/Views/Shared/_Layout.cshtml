@@ -16,6 +16,7 @@
     bool isAdminListingsActive = currentController == "Admin" &&
         (currentAction == "Listings" || currentAction == "ViewListing");
     bool isAdminReviewsActive = currentController == "Admin" && currentAction == "Reviews";
+    bool isAdminUsersActive = currentController == "Admin" && currentAction == "Users";
 
     string displayName = User.Identity?.Name ?? "Student";
     string initials = MessagingService.ComputeInitials(displayName);
@@ -90,7 +91,11 @@
                                class="dormasa-nav-link @(isAdminReviewsActive ? "is-active" : "")">
                                 Reviews
                             </a>
-                            <a href="#" class="dormasa-nav-link">Users</a>
+                            <a asp-controller="Admin"
+                               asp-action="Users"
+                               class="dormasa-nav-link @(isAdminUsersActive ? "is-active" : "")">
+                                Users
+                            </a>
                         </nav>
                     }
                     else if (isLandlord)

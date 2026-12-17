@@ -940,7 +940,7 @@ namespace Dormasa.Web.Data
 
             var userSetWithNotifs = userIdsWithNotifs.ToHashSet();
             List<AppUser> usersWithoutNotifs = await db.Users
-                .Where(u => !userSetWithNotifs.Contains(u.Id))
+                .Where(u => !userSetWithNotifs.Contains(u.Id) && !u.Email.EndsWith("@directory.ph"))
                 .ToListAsync();
 
             if (usersWithoutNotifs.Count > 0)
@@ -1155,6 +1155,17 @@ namespace Dormasa.Web.Data
 
             if (savedSampaguita != null && savedLuna != null && savedKalayaan != null && savedAnnexFull != null)
             {
+                string[] skipAutoSaveEmails =
+                {
+                    "ken@school.edu",
+                    "ken.a@school.edu",
+                    "mark@school.edu",
+                    "mark.t@school.edu",
+                    "bea.s@school.edu",
+                    "juan.d@school.edu",
+                    "dino.r@school.edu"
+                };
+
                 List<int> usersWithSaved = await db.SavedListings
                     .Select(s => s.UserId)
                     .Distinct()
@@ -1162,7 +1173,13 @@ namespace Dormasa.Web.Data
 
                 var savedSet = usersWithSaved.ToHashSet();
                 List<AppUser> studentsWithoutSaved = await db.Users
-                    .Where(u => u.Role == "Student" && !savedSet.Contains(u.Id))
+                    .Where(u =>
+                        u.Role == "Student" &&
+                        u.IsIdVerified &&
+                        u.AccountStatus == "Active" &&
+                        !u.Email.EndsWith("@directory.ph") &&
+                        !skipAutoSaveEmails.Contains(u.Email) &&
+                        !savedSet.Contains(u.Id))
                     .ToListAsync();
 
                 if (studentsWithoutSaved.Count > 0)
@@ -1426,7 +1443,6 @@ namespace Dormasa.Web.Data
                 }
             }
 
-            // Seed Admin Reviews moderation dataset (214 total: 3 Reported, 5 Removed with 2 this month, 4.5 avg)
             if (!await db.TenantReviews.AnyAsync(r => r.ModerationStatus == "Reported") &&
                 !await db.TenantReviews.AnyAsync(r => r.ModerationStatus == "Removed"))
             {
@@ -1604,6 +1620,227 @@ namespace Dormasa.Web.Data
                         });
                     }
 
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            // Seed Admin Users directory dataset (268 active Students, 41 active Landlords, 276 Verified, 3 Suspended = 312 total)
+            if (!await db.Users.AnyAsync(u => u.AccountStatus == "Suspended"))
+            {
+                string defaultHash = authService.HashPassword("Dormasa@123");
+
+                AppUser? juanDemo = await db.Users.FirstOrDefaultAsync(u => u.Email == "student@school.edu");
+                if (juanDemo != null)
+                {
+                    juanDemo.CreatedAt = new DateTime(2026, 12, 3, 8, 0, 0, DateTimeKind.Utc);
+                }
+
+                AppUser? anaDemo = await db.Users.FirstOrDefaultAsync(u => u.Email == "ana.r@dormasa.ph");
+                if (anaDemo != null)
+                {
+                    anaDemo.CreatedAt = new DateTime(2026, 11, 2, 8, 0, 0, DateTimeKind.Utc);
+                }
+
+                AppUser? carloDemo = await db.Users.FirstOrDefaultAsync(u => u.Email == "carlo@email.com");
+                if (carloDemo != null)
+                {
+                    carloDemo.CreatedAt = new DateTime(2026, 12, 13, 8, 0, 0, DateTimeKind.Utc);
+                }
+
+                AppUser? beaDemo = await db.Users.FirstOrDefaultAsync(u => u.Email == "bea.s@school.edu");
+                if (beaDemo != null)
+                {
+                    beaDemo.CreatedAt = new DateTime(2026, 12, 12, 8, 0, 0, DateTimeKind.Utc);
+                }
+
+                if (!await db.TenantReviews.AnyAsync(r => r.ReviewerName == "Juan D."))
+                {
+                    Accommodation? lunaForJuan = await db.Accommodations.FirstOrDefaultAsync(a => a.Title == "Luna Residences")
+                        ?? await db.Accommodations.FirstOrDefaultAsync();
+
+                    if (lunaForJuan != null)
+                    {
+                        db.TenantReviews.Add(new TenantReview
+                        {
+                            AccommodationId = lunaForJuan.Id,
+                            ReviewerName = "Juan D.",
+                            StayPeriod = "Stayed Aug 2025 – Jun 2026",
+                            ReviewMonthLabel = "Dec 2026",
+                            Rating = 5,
+                            Comment = "Clean room, strong Wi-Fi for classes, and approachable landlord.",
+                            ModerationStatus = "Published",
+                            CreatedAt = DateTime.UtcNow.AddDays(-5)
+                        });
+                    }
+                }
+
+                AppUser kenFeatured = await EnsureUserAsync(
+                    db,
+                    "Ken Alvarez",
+                    "ken@school.edu",
+                    defaultHash,
+                    "Student",
+                    isVerified: false,
+                    mobileNumber: "0920 678 1122");
+                kenFeatured.CreatedAt = new DateTime(2026, 12, 11, 8, 0, 0, DateTimeKind.Utc);
+
+                List<SavedListing> kenSaved = await db.SavedListings.Where(s => s.UserId == kenFeatured.Id).ToListAsync();
+                if (kenSaved.Count > 0)
+                {
+                    db.SavedListings.RemoveRange(kenSaved);
+                }
+
+                if (!await db.IdVerifications.AnyAsync(v => v.UserId == kenFeatured.Id))
+                {
+                    db.IdVerifications.Add(new IdVerification
+                    {
+                        UserId = kenFeatured.Id,
+                        IdType = "Passport",
+                        FrontFilePath = "seed/ken-rej-front.jpg",
+                        BackFilePath = "seed/ken-rej-back.jpg",
+                        SelfieFilePath = "seed/ken-rej-selfie.jpg",
+                        Status = "Rejected",
+                        SubmittedAt = new DateTime(2026, 12, 11, 9, 0, 0, DateTimeKind.Utc),
+                        ReviewedAt = new DateTime(2026, 12, 11, 14, 0, 0, DateTimeKind.Utc),
+                        RejectionReason = "ID photo had glare over the expiration date."
+                    });
+                }
+
+                var suspendedUsers = new List<AppUser>
+                {
+                    new AppUser
+                    {
+                        FullName = "Mark Tolentino",
+                        Email = "mark@school.edu",
+                        MobileNumber = "0919 456 7811",
+                        PasswordHash = defaultHash,
+                        Role = "Student",
+                        IsIdVerified = true,
+                        AccountStatus = "Suspended",
+                        ReportsAgainstCount = 2,
+                        SuspensionReason = "Repeated community or review rule violations",
+                        AdminInternalNote = "Two verified reports from landlords and students.",
+                        SuspendedAt = DateTime.UtcNow.AddDays(-3),
+                        CreatedAt = new DateTime(2026, 10, 9, 8, 0, 0, DateTimeKind.Utc)
+                    },
+                    new AppUser
+                    {
+                        FullName = "Gino Pascual",
+                        Email = "gino.p@directory.ph",
+                        MobileNumber = "0918 411 2200",
+                        PasswordHash = defaultHash,
+                        Role = "Student",
+                        IsIdVerified = false,
+                        AccountStatus = "Suspended",
+                        ReportsAgainstCount = 3,
+                        SuspensionReason = "Spam or unauthorized commercial activity",
+                        AdminInternalNote = "Sent unsolicited commercial links in chat.",
+                        SuspendedAt = DateTime.UtcNow.AddDays(-6),
+                        CreatedAt = new DateTime(2026, 11, 5, 8, 0, 0, DateTimeKind.Utc)
+                    },
+                    new AppUser
+                    {
+                        FullName = "Victor Salazar",
+                        Email = "victor.s@directory.ph",
+                        MobileNumber = "0917 422 3300",
+                        PasswordHash = defaultHash,
+                        Role = "Landlord",
+                        IsIdVerified = false,
+                        AccountStatus = "Suspended",
+                        ReportsAgainstCount = 2,
+                        SuspensionReason = "Fraudulent listing, scam, or misrepresentation",
+                        AdminInternalNote = "Requested off-platform deposit prior to viewing.",
+                        SuspendedAt = DateTime.UtcNow.AddDays(-11),
+                        CreatedAt = new DateTime(2026, 10, 18, 8, 0, 0, DateTimeKind.Utc)
+                    }
+                };
+
+                foreach (AppUser susp in suspendedUsers)
+                {
+                    if (!await db.Users.AnyAsync(u => u.Email == susp.Email))
+                    {
+                        db.Users.Add(susp);
+                    }
+                }
+
+                await db.SaveChangesAsync();
+
+                int currentActiveLandlords = await db.Users.CountAsync(u => u.Role == "Landlord" && u.AccountStatus != "Suspended");
+                int currentActiveStudents = await db.Users.CountAsync(u => u.Role == "Student" && u.AccountStatus != "Suspended");
+                int currentVerifiedNonAdmin = await db.Users.CountAsync(u => u.Role != "Admin" && u.IsIdVerified);
+
+                int landlordsNeeded = Math.Max(0, 41 - currentActiveLandlords);
+                int studentsNeeded = Math.Max(0, 268 - currentActiveStudents);
+                int totalNewToCreate = landlordsNeeded + studentsNeeded;
+                int verifiedQuotaRemaining = Math.Max(0, 276 - currentVerifiedNonAdmin);
+
+                string[] firstNames =
+                {
+                    "Andrea", "Bianca", "Camille", "Daniel", "Elijah", "Francesca", "Gabriel", "Hanna",
+                    "Ivan", "Jasmine", "Kevin", "Lara", "Mateo", "Nicole", "Owen", "Patricia",
+                    "Rafael", "Samantha", "Tristan", "Valerie", "Warren", "Yvonne", "Zachary", "Alyssa"
+                };
+
+                string[] lastNames =
+                {
+                    "Aguilar", "Bautista", "Castro", "Delgado", "Evangelista", "Fernandez", "Gonzales", "Hernandez",
+                    "Ilagan", "Jimenez", "Katigbak", "Lazaro", "Mendoza", "Navarro", "Ocampo", "Pangilinan",
+                    "Quizon", "Ramos", "Salazar", "Tolentino", "Uy", "Velasco", "Yap", "Zamora"
+                };
+
+                var directoryBatch = new List<AppUser>(totalNewToCreate);
+
+                for (int i = 0; i < landlordsNeeded; i++)
+                {
+                    bool shouldVerify = verifiedQuotaRemaining > 0;
+                    if (shouldVerify)
+                    {
+                        verifiedQuotaRemaining--;
+                    }
+
+                    string fn = firstNames[i % firstNames.Length];
+                    string ln = lastNames[(i * 3) % lastNames.Length];
+
+                    directoryBatch.Add(new AppUser
+                    {
+                        FullName = $"{fn} {ln}",
+                        Email = $"host.{i + 1:000}@directory.ph",
+                        MobileNumber = $"0917 800 {1000 + i:0000}",
+                        PasswordHash = defaultHash,
+                        Role = "Landlord",
+                        IsIdVerified = shouldVerify,
+                        AccountStatus = "Active",
+                        CreatedAt = new DateTime(2026, 9, 1, 8, 0, 0, DateTimeKind.Utc).AddDays(i % 90)
+                    });
+                }
+
+                for (int i = 0; i < studentsNeeded; i++)
+                {
+                    bool shouldVerify = verifiedQuotaRemaining > 0;
+                    if (shouldVerify)
+                    {
+                        verifiedQuotaRemaining--;
+                    }
+
+                    string fn = firstNames[(i + 5) % firstNames.Length];
+                    string ln = lastNames[((i * 5) + 2) % lastNames.Length];
+
+                    directoryBatch.Add(new AppUser
+                    {
+                        FullName = $"{fn} {ln}",
+                        Email = $"student.{i + 1:000}@directory.ph",
+                        MobileNumber = $"0918 700 {1000 + i:0000}",
+                        PasswordHash = defaultHash,
+                        Role = "Student",
+                        IsIdVerified = shouldVerify,
+                        AccountStatus = "Active",
+                        CreatedAt = new DateTime(2026, 8, 15, 8, 0, 0, DateTimeKind.Utc).AddDays(i % 110)
+                    });
+                }
+
+                if (directoryBatch.Count > 0)
+                {
+                    db.Users.AddRange(directoryBatch);
                     await db.SaveChangesAsync();
                 }
             }

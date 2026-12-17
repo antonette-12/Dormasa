@@ -48,6 +48,16 @@ namespace Dormasa.Web.Models
         [StringLength(20)]
         public string AccountStatus { get; set; } = "Active";
 
+        public int ReportsAgainstCount { get; set; }
+
+        [StringLength(200)]
+        public string? SuspensionReason { get; set; }
+
+        [StringLength(400)]
+        public string? AdminInternalNote { get; set; }
+
+        public DateTime? SuspendedAt { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

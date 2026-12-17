@@ -52,5 +52,19 @@ namespace Dormasa.Web.Services
         Task<(bool Success, string Message)> RestoreReviewAsync(int reviewId);
 
         Task<(bool Success, string Message)> FlagReviewReportedAsync(int reviewId, string? summary = null);
+
+        Task<AdminUsersViewModel> GetAdminUsersAsync(
+            string? tab = "All",
+            string? verification = null,
+            string? searchQuery = null,
+            int page = 1,
+            int pageSize = 6);
+
+        Task<(bool Success, string Message)> SuspendUserAsync(
+            int userId,
+            string? reason,
+            string? internalNote = null);
+
+        Task<(bool Success, string Message)> RestoreUserAsync(int userId);
     }
 }

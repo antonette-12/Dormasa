@@ -335,6 +335,53 @@ namespace Dormasa.Web.Controllers
             return RedirectToAction(nameof(Reviews), new { status, rating, q, page });
         }
 
+        [HttpGet("/Admin/Users")]
+        public async Task<IActionResult> Users(
+            string tab = "All",
+            string? verification = null,
+            string? q = null,
+            int page = 1)
+        {
+            AdminUsersViewModel viewModel = await _adminService.GetAdminUsersAsync(
+                tab,
+                verification,
+                q,
+                page,
+                pageSize: 6);
+
+            return View(viewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SuspendUser(
+            int userId,
+            string? reason = null,
+            string? internalNote = null,
+            string tab = "All",
+            string? verification = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.SuspendUserAsync(userId, reason, internalNote);
+            TempData[success ? "AdminUserSuccess" : "AdminUserError"] = message;
+            return RedirectToAction(nameof(Users), new { tab, verification, q, page });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RestoreUser(
+            int userId,
+            string tab = "All",
+            string? verification = null,
+            string? q = null,
+            int page = 1)
+        {
+            var (success, message) = await _adminService.RestoreUserAsync(userId);
+            TempData[success ? "AdminUserSuccess" : "AdminUserError"] = message;
+            return RedirectToAction(nameof(Users), new { tab, verification, q, page });
+        }
+
         private bool TryResolveRealImageFile(string storedPath, out string fullPath, out string contentType)
         {
             fullPath = string.Empty;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dormasa.Web.Data;
 using Dormasa.Web.Models;
 using Dormasa.Web.ViewModels;
@@ -931,6 +932,345 @@ namespace Dormasa.Web.Services
             return (true, $"Flagged {review.ReviewerName}'s review under Reported.");
         }
 
+        public async Task<AdminUsersViewModel> GetAdminUsersAsync(
+            string? tab = "All",
+            string? verification = null,
+            string? searchQuery = null,
+            int page = 1,
+            int pageSize = 6)
+        {
+            string normalizedTab = NormalizeUsersTab(tab);
+            string normalizedVerifFilter = NormalizeVerificationFilter(verification);
+            string trimmedSearch = searchQuery?.Trim() ?? string.Empty;
+            int safePageSize = pageSize <= 0 ? 6 : pageSize;
+
+            List<AppUser> managedUsers = await _db.Users
+                .Where(u => u.Role != "Admin")
+                .ToListAsync();
+
+            List<IdVerification> verifications = await _db.IdVerifications
+                .OrderByDescending(v => v.SubmittedAt)
+                .ToListAsync();
+
+            var latestVerificationByUser = verifications
+                .GroupBy(v => v.UserId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var listingCountByLandlord = await _db.Accommodations
+                .GroupBy(a => a.LandlordId)
+                .Select(g => new { LandlordId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.LandlordId, x => x.Count);
+
+            var savedCountByUser = await _db.SavedListings
+                .GroupBy(s => s.UserId)
+                .Select(g => new { UserId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.UserId, x => x.Count);
+
+            var reviewCountByShortName = await _db.TenantReviews
+                .Where(r => r.ModerationStatus != "Removed")
+                .GroupBy(r => r.ReviewerName)
+                .Select(g => new { Name = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Name, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+            int totalUsersCount = managedUsers.Count;
+            int studentsCount = managedUsers.Count(u => u.Role == "Student" && u.AccountStatus != "Suspended");
+            int landlordsCount = managedUsers.Count(u => u.Role == "Landlord" && u.AccountStatus != "Suspended");
+            int suspendedCount = managedUsers.Count(u => u.AccountStatus == "Suspended");
+            int verifiedCount = managedUsers.Count(u => u.IsIdVerified);
+
+            List<AdminUserRowViewModel> allRows = managedUsers.Select(u =>
+            {
+                string shortName = u.FullName.EndsWith('.')
+                    ? u.FullName
+                    : AccommodationService.FormatPublicReviewerName(u.FullName);
+
+                latestVerificationByUser.TryGetValue(u.Id, out IdVerification? latestVerif);
+
+                string verifStatus;
+                if (u.IsIdVerified)
+                {
+                    verifStatus = "Verified";
+                }
+                else if (latestVerif != null && latestVerif.Status == "Pending")
+                {
+                    verifStatus = "Pending";
+                }
+                else if (latestVerif != null && latestVerif.Status == "Rejected")
+                {
+                    verifStatus = "Rejected";
+                }
+                else
+                {
+                    verifStatus = "Unverified";
+                }
+
+                string activityLabel;
+                if (u.ReportsAgainstCount > 0)
+                {
+                    string repWord = u.ReportsAgainstCount == 1 ? "report" : "reports";
+                    activityLabel = $"{u.ReportsAgainstCount} {repWord} against them";
+                }
+                else if (!u.IsIdVerified && latestVerif != null && latestVerif.Status == "Pending" && latestVerif.IsResubmitted)
+                {
+                    activityLabel = "Resubmitted ID";
+                }
+                else if (u.Role == "Landlord")
+                {
+                    int listings = listingCountByLandlord.GetValueOrDefault(u.Id, 0);
+                    activityLabel = listings == 0
+                        ? "No listings yet"
+                        : $"{listings} {(listings == 1 ? "listing" : "listings")}";
+                }
+                else
+                {
+                    int saved = savedCountByUser.GetValueOrDefault(u.Id, 0);
+                    int revs = reviewCountByShortName.GetValueOrDefault(shortName, 0);
+
+                    if (saved > 0 && revs > 0)
+                    {
+                        activityLabel = $"{saved} saved · {revs} {(revs == 1 ? "review" : "reviews")}";
+                    }
+                    else if (saved > 0)
+                    {
+                        activityLabel = $"{saved} saved";
+                    }
+                    else if (revs > 0)
+                    {
+                        activityLabel = $"{revs} {(revs == 1 ? "review" : "reviews")}";
+                    }
+                    else
+                    {
+                        activityLabel = "No activity";
+                    }
+                }
+
+                return new AdminUserRowViewModel
+                {
+                    UserId = u.Id,
+                    Initials = MessagingService.ComputeInitials(u.FullName),
+                    ShortName = shortName,
+                    FullName = u.FullName,
+                    Email = u.Email,
+                    MobileNumber = string.IsNullOrWhiteSpace(u.MobileNumber) ? "Not provided" : u.MobileNumber,
+                    ProfilePhotoUrl = u.ProfilePhotoUrl,
+                    Role = u.Role,
+                    VerificationStatus = verifStatus,
+                    LatestVerificationId = latestVerif?.Id,
+                    JoinedLabel = u.CreatedAt.ToString("MMM d, yyyy", CultureInfo.InvariantCulture),
+                    ActivityLabel = activityLabel,
+                    AccountStatus = u.AccountStatus == "Suspended" ? "Suspended" : "Active",
+                    SuspensionReason = u.SuspensionReason,
+                    AdminInternalNote = u.AdminInternalNote
+                };
+            }).ToList();
+
+            IEnumerable<AdminUserRowViewModel> filtered = normalizedTab switch
+            {
+                "Students" => allRows.Where(r => r.Role == "Student" && r.AccountStatus != "Suspended"),
+                "Landlords" => allRows.Where(r => r.Role == "Landlord" && r.AccountStatus != "Suspended"),
+                "Suspended" => allRows.Where(r => r.AccountStatus == "Suspended"),
+                _ => allRows
+            };
+
+            if (!string.IsNullOrEmpty(normalizedVerifFilter))
+            {
+                filtered = filtered.Where(r => r.VerificationStatus.Equals(normalizedVerifFilter, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(trimmedSearch))
+            {
+                filtered = filtered.Where(r =>
+                    r.ShortName.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    r.FullName.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase) ||
+                    r.Email.Contains(trimmedSearch, StringComparison.OrdinalIgnoreCase));
+            }
+
+            List<AdminUserRowViewModel> ordered = filtered
+                .OrderBy(r => GetFeaturedUserOrder(r.Email))
+                .ThenBy(r => r.UserId)
+                .ToList();
+
+            int totalFiltered = ordered.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalFiltered / (double)safePageSize));
+            int safePage = Math.Clamp(page, 1, totalPages);
+
+            List<AdminUserRowViewModel> pagedItems = ordered
+                .Skip((safePage - 1) * safePageSize)
+                .Take(safePageSize)
+                .ToList();
+
+            int showingFrom = totalFiltered == 0 ? 0 : ((safePage - 1) * safePageSize) + 1;
+            int showingTo = totalFiltered == 0 ? 0 : showingFrom + pagedItems.Count - 1;
+
+            return new AdminUsersViewModel
+            {
+                TotalUsersCount = totalUsersCount,
+                StudentsCount = studentsCount,
+                LandlordsCount = landlordsCount,
+                VerifiedCount = verifiedCount,
+                SuspendedCount = suspendedCount,
+                SelectedTab = normalizedTab,
+                SelectedVerification = normalizedVerifFilter,
+                SearchQuery = trimmedSearch,
+                CurrentPage = safePage,
+                PageSize = safePageSize,
+                TotalFilteredCount = totalFiltered,
+                TotalPages = totalPages,
+                ShowingFrom = showingFrom,
+                ShowingTo = showingTo,
+                Items = pagedItems
+            };
+        }
+
+        public async Task<(bool Success, string Message)> SuspendUserAsync(
+            int userId,
+            string? reason,
+            string? internalNote = null)
+        {
+            string cleanReason = reason?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(cleanReason))
+            {
+                return (false, "Please choose a reason for suspending this account.");
+            }
+
+            AppUser? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+            {
+                return (false, "User account not found.");
+            }
+
+            if (user.Role == "Admin")
+            {
+                return (false, "Admin accounts cannot be suspended.");
+            }
+
+            if (user.AccountStatus == "Suspended")
+            {
+                return (false, "This account is already suspended.");
+            }
+
+            IDbContextTransaction? tx = null;
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                user.AccountStatus = "Suspended";
+                user.SuspensionReason = cleanReason.Length > 200 ? cleanReason[..200] : cleanReason;
+                string cleanNote = internalNote?.Trim() ?? string.Empty;
+                user.AdminInternalNote = string.IsNullOrEmpty(cleanNote)
+                    ? null
+                    : (cleanNote.Length > 400 ? cleanNote[..400] : cleanNote);
+                user.SuspendedAt = DateTime.UtcNow;
+
+                List<Accommodation> landlordListings = await _db.Accommodations
+                    .Where(a => a.LandlordId == userId && (a.ListingStatus == "Active" || a.ListingStatus == "Full"))
+                    .ToListAsync();
+
+                foreach (Accommodation listing in landlordListings)
+                {
+                    listing.ListingStatus = "Paused";
+                    listing.IsActive = false;
+                }
+
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                string shortName = user.FullName.EndsWith('.')
+                    ? user.FullName
+                    : AccommodationService.FormatPublicReviewerName(user.FullName);
+
+                return (true, $"Suspended {shortName}'s account.");
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+
+        public async Task<(bool Success, string Message)> RestoreUserAsync(int userId)
+        {
+            AppUser? user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null)
+            {
+                return (false, "User account not found.");
+            }
+
+            if (user.AccountStatus != "Suspended")
+            {
+                return (false, "Only suspended accounts can be restored.");
+            }
+
+            IDbContextTransaction? tx = null;
+            try
+            {
+                if (_db.Database.IsRelational())
+                {
+                    tx = await _db.Database.BeginTransactionAsync();
+                }
+
+                user.AccountStatus = "Active";
+                user.SuspensionReason = null;
+                user.AdminInternalNote = null;
+                user.SuspendedAt = null;
+
+                List<Accommodation> pausedListings = await _db.Accommodations
+                    .Where(a => a.LandlordId == userId && a.ListingStatus == "Paused" && !a.IsReported)
+                    .ToListAsync();
+
+                foreach (Accommodation listing in pausedListings)
+                {
+                    listing.ListingStatus = listing.AvailableSlots > 0 ? "Active" : "Full";
+                    listing.IsActive = listing.AvailableSlots > 0;
+                }
+
+                await _db.SaveChangesAsync();
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync();
+                }
+
+                string shortName = user.FullName.EndsWith('.')
+                    ? user.FullName
+                    : AccommodationService.FormatPublicReviewerName(user.FullName);
+
+                return (true, $"Restored {shortName}'s account.");
+            }
+            catch
+            {
+                if (tx != null)
+                {
+                    await tx.RollbackAsync();
+                }
+                throw;
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+
         public static string FormatRelativeTime(DateTime timestampUtc, DateTime nowUtc)
         {
             TimeSpan diff = nowUtc - timestampUtc;
@@ -958,6 +1298,49 @@ namespace Dormasa.Web.Services
 
             int days = Math.Max(2, (int)Math.Floor(diff.TotalDays));
             return $"{days} days ago";
+        }
+
+        private static int GetFeaturedUserOrder(string email)
+        {
+            return email.ToLowerInvariant() switch
+            {
+                "student@school.edu" => 1,
+                "ana.r@dormasa.ph" => 2,
+                "carlo@email.com" => 3,
+                "bea.s@school.edu" => 4,
+                "ken@school.edu" => 5,
+                "mark@school.edu" => 6,
+                _ => 100
+            };
+        }
+
+        private static string NormalizeUsersTab(string? tab)
+        {
+            if (string.IsNullOrWhiteSpace(tab))
+            {
+                return "All";
+            }
+
+            string trimmed = tab.Trim();
+            if (trimmed.Equals("Students", StringComparison.OrdinalIgnoreCase)) return "Students";
+            if (trimmed.Equals("Landlords", StringComparison.OrdinalIgnoreCase)) return "Landlords";
+            if (trimmed.Equals("Suspended", StringComparison.OrdinalIgnoreCase)) return "Suspended";
+            return "All";
+        }
+
+        private static string NormalizeVerificationFilter(string? verification)
+        {
+            if (string.IsNullOrWhiteSpace(verification))
+            {
+                return string.Empty;
+            }
+
+            string trimmed = verification.Trim();
+            if (trimmed.Equals("Verified", StringComparison.OrdinalIgnoreCase)) return "Verified";
+            if (trimmed.Equals("Pending", StringComparison.OrdinalIgnoreCase)) return "Pending";
+            if (trimmed.Equals("Rejected", StringComparison.OrdinalIgnoreCase)) return "Rejected";
+            if (trimmed.Equals("Unverified", StringComparison.OrdinalIgnoreCase)) return "Unverified";
+            return string.Empty;
         }
 
         private static int GetFeaturedReviewOrder(TenantReview r)

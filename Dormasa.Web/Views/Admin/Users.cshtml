@@ -1,0 +1,473 @@
+@model Dormasa.Web.ViewModels.AdminUsersViewModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="admin-queue-wrap">
+    <header>
+        <h1 class="admin-page-title">Users</h1>
+        <p class="admin-page-subtitle">Manage student and landlord accounts.</p>
+    </header>
+
+    @if (TempData["AdminUserSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mt-3 mb-0" role="alert">@okMsg</div>
+    }
+    @if (TempData["AdminUserError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mt-3 mb-0" role="alert">@errMsg</div>
+    }
+
+    <section class="admin-kpi-grid-4" aria-label="User directory metrics">
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Students</div>
+            <div class="admin-kpi-value">@Model.StudentsCount</div>
+            <div class="admin-kpi-caption">Registered</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Landlords</div>
+            <div class="admin-kpi-value">@Model.LandlordsCount</div>
+            <div class="admin-kpi-caption">Registered</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Verified</div>
+            <div class="admin-kpi-value">@Model.VerifiedCount</div>
+            <div class="admin-kpi-caption">Can rent, list and message</div>
+        </div>
+
+        <div class="admin-kpi-card">
+            <div class="admin-kpi-label">Suspended</div>
+            <div class="admin-kpi-value">@Model.SuspendedCount</div>
+            <div class="admin-kpi-caption">Cannot log in</div>
+        </div>
+    </section>
+
+    <section class="admin-queue-card" aria-label="Managed users table">
+        <div class="admin-queue-toolbar">
+            <div class="admin-status-pills" role="tablist" aria-label="Filter users by role or account status">
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="All"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedTab == "All" ? "is-active" : "")">
+                    All (@Model.TotalUsersCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="Students"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedTab == "Students" ? "is-active" : "")">
+                    Students (@Model.StudentsCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="Landlords"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedTab == "Landlords" ? "is-active" : "")">
+                    Landlords (@Model.LandlordsCount)
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="Suspended"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   class="admin-status-pill @(Model.SelectedTab == "Suspended" ? "is-active" : "")">
+                    Suspended (@Model.SuspendedCount)
+                </a>
+            </div>
+
+            <form asp-controller="Admin" asp-action="Users" method="get" class="admin-filter-controls m-0">
+                <input type="hidden" name="tab" value="@Model.SelectedTab" />
+
+                <select name="verification"
+                        class="form-select admin-role-select"
+                        aria-label="Filter by verification status"
+                        onchange="this.form.submit()"
+                        style="width: auto;">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.SelectedVerification) ? "selected" : null)">All verification</option>
+                    <option value="Verified" selected="@(Model.SelectedVerification == "Verified" ? "selected" : null)">Verified</option>
+                    <option value="Pending" selected="@(Model.SelectedVerification == "Pending" ? "selected" : null)">Pending</option>
+                    <option value="Rejected" selected="@(Model.SelectedVerification == "Rejected" ? "selected" : null)">Rejected</option>
+                    <option value="Unverified" selected="@(Model.SelectedVerification == "Unverified" ? "selected" : null)">Unverified</option>
+                </select>
+
+                <div class="admin-search-box">
+                    <svg class="admin-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text"
+                           name="q"
+                           value="@Model.SearchQuery"
+                           class="admin-search-input"
+                           placeholder="Search by name or email"
+                           aria-label="Search by name or email" />
+                </div>
+            </form>
+        </div>
+
+        <div class="admin-table-responsive">
+            <table class="admin-queue-table">
+                <thead>
+                    <tr>
+                        <th scope="col">User</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Verification</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Activity</th>
+                        <th scope="col">Account</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No user accounts match your current filters.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="applicant-cell">
+                                        <span class="applicant-avatar">
+                                            @if (!string.IsNullOrWhiteSpace(item.ProfilePhotoUrl))
+                                            {
+                                                <img src="@item.ProfilePhotoUrl" alt="@item.ShortName" />
+                                            }
+                                            else
+                                            {
+                                                @item.Initials
+                                            }
+                                        </span>
+                                        <div>
+                                            <div class="applicant-name">@item.ShortName</div>
+                                            <div class="admin-user-email">@item.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>@item.Role</td>
+
+                                <td>
+                                    @if (item.VerificationStatus == "Verified")
+                                    {
+                                        <span class="queue-status-badge queue-status-approved">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                            </svg>
+                                            <span>Verified</span>
+                                        </span>
+                                    }
+                                    else if (item.VerificationStatus == "Pending")
+                                    {
+                                        <span class="queue-status-badge queue-status-pending">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 15 14"></polyline>
+                                            </svg>
+                                            <span>Pending</span>
+                                        </span>
+                                    }
+                                    else if (item.VerificationStatus == "Rejected")
+                                    {
+                                        <span class="queue-status-badge queue-status-rejected">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                            </svg>
+                                            <span>Rejected</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="queue-status-badge queue-status-full">
+                                            <span>Unverified</span>
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-nowrap">@item.JoinedLabel</td>
+
+                                <td>@item.ActivityLabel</td>
+
+                                <td>
+                                    @if (item.AccountStatus == "Suspended")
+                                    {
+                                        <span class="queue-status-badge queue-status-rejected">
+                                            <span aria-hidden="true">&times;</span>
+                                            <span>Suspended</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="queue-status-badge queue-status-approved">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                            </svg>
+                                            <span>Active</span>
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="admin-row-actions">
+                                        <button type="button"
+                                                class="btn-admin-outline"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#userProfileModal-@item.UserId">
+                                            View profile
+                                        </button>
+
+                                        @if (item.AccountStatus == "Suspended")
+                                        {
+                                            <form asp-controller="Admin" asp-action="RestoreUser" method="post" class="m-0">
+                                                <input type="hidden" name="userId" value="@item.UserId" />
+                                                <input type="hidden" name="tab" value="@Model.SelectedTab" />
+                                                <input type="hidden" name="verification" value="@Model.SelectedVerification" />
+                                                <input type="hidden" name="q" value="@Model.SearchQuery" />
+                                                <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                                <button type="submit" class="btn-admin-outline">
+                                                    Restore
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn-admin-suspend-outline js-open-suspend-user"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#suspendUserModal"
+                                                    data-user-id="@item.UserId"
+                                                    data-short-name="@item.ShortName">
+                                                Suspend
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="admin-pagination-bar">
+            <div class="admin-showing-caption">
+                @if (Model.TotalFilteredCount == 0)
+                {
+                    <span>Showing 0 of 0</span>
+                }
+                else
+                {
+                    <span>Showing @Model.ShowingFrom to @Model.ShowingTo of @Model.TotalFilteredCount</span>
+                }
+            </div>
+
+            <div class="admin-page-buttons">
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="@Model.SelectedTab"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-page="@(Model.CurrentPage - 1)"
+                   class="btn-admin-page @(!Model.HasPreviousPage ? "is-disabled" : "")">
+                    Previous
+                </a>
+
+                <a asp-controller="Admin"
+                   asp-action="Users"
+                   asp-route-tab="@Model.SelectedTab"
+                   asp-route-verification="@Model.SelectedVerification"
+                   asp-route-q="@Model.SearchQuery"
+                   asp-route-page="@(Model.CurrentPage + 1)"
+                   class="btn-admin-page @(!Model.HasNextPage ? "is-disabled" : "")">
+                    Next
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="modal fade" id="suspendUserModal" tabindex="-1" aria-labelledby="suspendUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content remove-review-modal-content">
+            <div class="remove-review-modal-header">
+                <h2 class="remove-review-modal-title" id="suspendUserModalLabel">
+                    Suspend <span id="suspendModalShortName">Mark T.</span>?
+                </h2>
+                <button type="button" class="btn-modal-close-plain" data-bs-dismiss="modal" aria-label="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <p class="remove-review-modal-desc">
+                They won't be able to log in, list, rent, message or review until you restore them. Their active listings, if any, will be paused.
+            </p>
+
+            <form asp-controller="Admin" asp-action="SuspendUser" method="post" class="m-0">
+                <input type="hidden" name="userId" id="suspendModalUserId" value="" />
+                <input type="hidden" name="tab" value="@Model.SelectedTab" />
+                <input type="hidden" name="verification" value="@Model.SelectedVerification" />
+                <input type="hidden" name="q" value="@Model.SearchQuery" />
+                <input type="hidden" name="page" value="@Model.CurrentPage" />
+
+                <label for="suspendModalReasonSelect" class="decision-field-label">Reason (required)</label>
+                <select id="suspendModalReasonSelect" name="reason" class="form-select decision-select" required>
+                    <option value="">Choose a reason</option>
+                    <option value="Repeated community or review rule violations">Repeated community or review rule violations</option>
+                    <option value="Fraudulent listing, scam, or misrepresentation">Fraudulent listing, scam, or misrepresentation</option>
+                    <option value="Harassment or abusive messages">Harassment or abusive messages</option>
+                    <option value="Fake or tampered identification documents">Fake or tampered identification documents</option>
+                    <option value="Spam or unauthorized commercial activity">Spam or unauthorized commercial activity</option>
+                </select>
+
+                <label for="suspendModalNoteInput" class="decision-field-label">Internal note (optional)</label>
+                <textarea id="suspendModalNoteInput"
+                          name="internalNote"
+                          rows="3"
+                          class="form-control decision-textarea"
+                          placeholder="Only admins can see this."></textarea>
+
+                <div class="remove-review-modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn-modal-confirm-remove">
+                        Suspend account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@foreach (var u in Model.Items)
+{
+    <div class="modal fade" id="userProfileModal-@u.UserId" tabindex="-1" aria-labelledby="userProfileLabel-@u.UserId" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+            <div class="modal-content remove-review-modal-content">
+                <div class="remove-review-modal-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="applicant-avatar" style="width: 44px; height: 44px; font-size: 0.85rem;">
+                            @if (!string.IsNullOrWhiteSpace(u.ProfilePhotoUrl))
+                            {
+                                <img src="@u.ProfilePhotoUrl" alt="@u.FullName" />
+                            }
+                            else
+                            {
+                                @u.Initials
+                            }
+                        </span>
+                        <div>
+                            <h2 class="h5 fw-bold mb-0 text-dark" id="userProfileLabel-@u.UserId">@u.FullName</h2>
+                            <div class="small text-muted">@u.Role &middot; Joined @u.JoinedLabel</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-modal-close-plain" data-bs-dismiss="modal" aria-label="Close">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <ul class="applicant-detail-list my-2">
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Email</span>
+                        <span class="applicant-detail-val">@u.Email</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Mobile</span>
+                        <span class="applicant-detail-val">@u.MobileNumber</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Verification</span>
+                        <span class="applicant-detail-val">@u.VerificationStatus</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Activity</span>
+                        <span class="applicant-detail-val">@u.ActivityLabel</span>
+                    </li>
+                    <li class="applicant-detail-row">
+                        <span class="applicant-detail-key">Account status</span>
+                        <span class="applicant-detail-val">@u.AccountStatus</span>
+                    </li>
+                </ul>
+
+                @if (u.AccountStatus == "Suspended" && !string.IsNullOrWhiteSpace(u.SuspensionReason))
+                {
+                    <div class="p-3 rounded-3 mt-2" style="background: #FEF2F2; border: 1px solid #FECACA;">
+                        <div class="small fw-bold text-danger">Suspension reason: @u.SuspensionReason</div>
+                        @if (!string.IsNullOrWhiteSpace(u.AdminInternalNote))
+                        {
+                            <div class="small text-muted mt-1">Internal note: @u.AdminInternalNote</div>
+                        }
+                    </div>
+                }
+
+                <div class="remove-review-modal-footer mt-3">
+                    @if (u.LatestVerificationId.HasValue)
+                    {
+                        <a asp-controller="Admin"
+                           asp-action="ReviewVerification"
+                           asp-route-id="@u.LatestVerificationId.Value"
+                           class="btn-admin-outline me-auto">
+                            View ID submission
+                        </a>
+                    }
+
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const userIdInput = document.getElementById("suspendModalUserId");
+            const shortNameSpan = document.getElementById("suspendModalShortName");
+            const reasonSelect = document.getElementById("suspendModalReasonSelect");
+            const noteInput = document.getElementById("suspendModalNoteInput");
+
+            document.querySelectorAll(".js-open-suspend-user").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    const userId = btn.getAttribute("data-user-id") || "";
+                    const shortName = btn.getAttribute("data-short-name") || "this user";
+
+                    if (userIdInput) userIdInput.value = userId;
+                    if (shortNameSpan) shortNameSpan.textContent = shortName;
+                    if (reasonSelect) reasonSelect.value = "";
+                    if (noteInput) noteInput.value = "";
+                });
+            });
+        });
+    </script>
+}
