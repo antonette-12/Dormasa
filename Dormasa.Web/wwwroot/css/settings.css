@@ -195,63 +195,6 @@
     background: #1D2E4E;
 }
 
-.settings-code-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 420px;
-}
-
-.settings-code-input {
-    letter-spacing: 0.08em;
-    font-weight: 700;
-}
-
-.btn-settings-send-code {
-    height: 40px;
-    padding: 0 16px;
-    border-radius: 10px;
-    border: 1.5px solid #C4CAD4;
-    background: #FFFFFF;
-    color: #121D33;
-    font-size: 0.81rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-settings-send-code:hover:not(:disabled) {
-    background: #F8FAFC;
-    border-color: #121D33;
-}
-
-.btn-settings-send-code.is-cooldown,
-.btn-settings-send-code:disabled {
-    background: #E8EAEE;
-    border-color: #E8EAEE;
-    color: #475569;
-    cursor: not-allowed;
-}
-
-.settings-code-feedback {
-    margin-top: 8px;
-}
-
-.settings-code-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #166534;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-
 .verification-approved-box {
     background: #E2F3E8;
     border-radius: 11px;

@@ -13,16 +13,11 @@ namespace Dormasa.Web.Controllers
     public class SettingsController : Controller
     {
         private readonly ISettingsService _settingsService;
-        private readonly IEmailVerificationService? _emailVerificationService;
         private readonly IWebHostEnvironment? _env;
 
-        public SettingsController(
-            ISettingsService settingsService,
-            IEmailVerificationService? emailVerificationService = null,
-            IWebHostEnvironment? env = null)
+        public SettingsController(ISettingsService settingsService, IWebHostEnvironment? env = null)
         {
             _settingsService = settingsService;
-            _emailVerificationService = emailVerificationService;
             _env = env;
         }
 
@@ -63,38 +58,6 @@ namespace Dormasa.Web.Controllers
 
             TempData[success ? "ProfileSuccess" : "ProfileError"] = message;
             return RedirectToAction(nameof(Index));
-        }
-
-        [HttpPost("/Settings/SendPasswordCode")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SendPasswordCode()
-        {
-            if (!TryGetUserId(out int userId))
-            {
-                return Unauthorized();
-            }
-
-            if (_emailVerificationService == null)
-            {
-                return Json(new { success = false, message = "Email verification service is unavailable.", cooldownSeconds = 0 });
-            }
-
-            SettingsViewModel? settings = await _settingsService.GetSettingsAsync(userId);
-            if (settings == null || string.IsNullOrWhiteSpace(settings.Email))
-            {
-                return Json(new { success = false, message = "Account email not found.", cooldownSeconds = 0 });
-            }
-
-            var (success, message, cooldownSeconds) = await _emailVerificationService.SendVerificationCodeAsync(
-                settings.Email,
-                "ChangePassword");
-
-            return Json(new
-            {
-                success,
-                message,
-                cooldownSeconds
-            });
         }
 
         [HttpPost("/Settings/UpdatePassword")]

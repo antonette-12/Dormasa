@@ -90,13 +90,11 @@ namespace Dormasa.Tests
         {
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
-            var emailService = new EmailVerificationService(db);
-            using var controller = new AccountController(authService, emailService);
+            using var controller = new AccountController(authService);
             var model = new LoginViewModel
             {
                 Email = "unknown.user@gmail.com",
-                Password = "WrongPassword123",
-                VerificationCode = "123456"
+                Password = "WrongPassword123"
             };
 
             IActionResult actionResult = await controller.Login(model);
@@ -106,11 +104,10 @@ namespace Dormasa.Tests
         }
 
         [Test]
-        public async Task LoginPost_ValidLandlordWithVerificationCode_RedirectsToLandlordDashboard()
+        public async Task LoginPost_ValidLandlord_RedirectsToLandlordDashboard()
         {
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
-            var emailService = new EmailVerificationService(db);
 
             db.Users.Add(new AppUser
             {
@@ -123,17 +120,11 @@ namespace Dormasa.Tests
             });
             await db.SaveChangesAsync();
 
-            var sendRes = await emailService.SendVerificationCodeAsync("mariachristinareyes8@gmail.com", "Login");
-            Assert.That(sendRes.Success, Is.True);
-
-            EmailVerificationCode savedCode = await db.EmailVerificationCodes.FirstAsync();
-
-            using var controller = new AccountController(authService, emailService);
+            using var controller = new AccountController(authService);
             var model = new LoginViewModel
             {
                 Email = "mariachristinareyes8@gmail.com",
                 Password = "Dormasa@123",
-                VerificationCode = savedCode.Code,
                 RememberMe = true
             };
 
@@ -143,40 +134,6 @@ namespace Dormasa.Tests
             var redirect = (RedirectToActionResult)actionResult;
             Assert.That(redirect.ControllerName, Is.EqualTo("Landlord"));
             Assert.That(redirect.ActionName, Is.EqualTo("Dashboard"));
-        }
-
-        [Test]
-        public async Task LoginPost_WrongVerificationCode_BlocksLoginAndAddsModelError()
-        {
-            using var db = CreateInMemoryContext();
-            var authService = new AuthService(db);
-            var emailService = new EmailVerificationService(db);
-
-            db.Users.Add(new AppUser
-            {
-                FullName = "Antonette Reyes",
-                Email = "reyesantonette556@gmail.com",
-                PasswordHash = authService.HashPassword("Dormasa@123"),
-                Role = "Student",
-                IsIdVerified = true,
-                AccountStatus = "Active"
-            });
-            await db.SaveChangesAsync();
-
-            await emailService.SendVerificationCodeAsync("reyesantonette556@gmail.com", "Login");
-
-            using var controller = new AccountController(authService, emailService);
-            var model = new LoginViewModel
-            {
-                Email = "reyesantonette556@gmail.com",
-                Password = "Dormasa@123",
-                VerificationCode = "000000"
-            };
-
-            IActionResult result = await controller.Login(model);
-
-            Assert.That(result, Is.InstanceOf<ViewResult>());
-            Assert.That(controller.ModelState.IsValid, Is.False);
         }
 
         [Test]
@@ -191,7 +148,6 @@ namespace Dormasa.Tests
                 Email = "frettymae.domingo@gmail.com",
                 MobileNumber = "0921 950 6605",
                 Password = "Dormasa@123",
-                VerificationCode = "123456",
                 AcceptTerms = true
             };
 
@@ -227,7 +183,6 @@ namespace Dormasa.Tests
                 Email = "  HAYTHAM.EZIO@gmail.com ",
                 MobileNumber = "0920 940 6604",
                 Password = "Dormasa@123",
-                VerificationCode = "123456",
                 AcceptTerms = true
             };
 
@@ -239,18 +194,12 @@ namespace Dormasa.Tests
         }
 
         [Test]
-        public async Task RegisterPost_ValidLandlordWithVerificationCode_RedirectsToVerifyIdentity()
+        public async Task RegisterPost_ValidLandlord_RedirectsToVerifyIdentity()
         {
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
-            var emailService = new EmailVerificationService(db);
 
-            var sendRes = await emailService.SendVerificationCodeAsync("jhunalyn.batumbakal@gmail.com", "Register");
-            Assert.That(sendRes.Success, Is.True);
-
-            EmailVerificationCode savedCode = await db.EmailVerificationCodes.FirstAsync();
-
-            using var controller = new AccountController(authService, emailService);
+            using var controller = new AccountController(authService);
             var model = new RegisterViewModel
             {
                 Role = "Landlord",
@@ -258,7 +207,6 @@ namespace Dormasa.Tests
                 Email = "jhunalyn.batumbakal@gmail.com",
                 MobileNumber = "0921 850 5505",
                 Password = "Dormasa@123",
-                VerificationCode = savedCode.Code,
                 AcceptTerms = true
             };
 
@@ -266,29 +214,6 @@ namespace Dormasa.Tests
 
             Assert.That(result, Is.InstanceOf<RedirectToActionResult>());
             Assert.That(await db.Users.CountAsync(), Is.EqualTo(1));
-        }
-
-        [Test]
-        public async Task EmailVerificationService_EnforcesCooldownAnd10MinuteExpiration()
-        {
-            using var db = CreateInMemoryContext();
-            var emailService = new EmailVerificationService(db);
-
-            var firstSend = await emailService.SendVerificationCodeAsync("malou.wang@gmail.com", "Register");
-            Assert.That(firstSend.Success, Is.True);
-            Assert.That(firstSend.CooldownSeconds, Is.EqualTo(60));
-
-            var immediateResend = await emailService.SendVerificationCodeAsync("malou.wang@gmail.com", "Register");
-            Assert.That(immediateResend.Success, Is.False);
-            Assert.That(immediateResend.CooldownSeconds, Is.GreaterThan(0));
-
-            EmailVerificationCode record = await db.EmailVerificationCodes.FirstAsync();
-            record.ExpiresAt = DateTime.UtcNow.AddMinutes(-1);
-            await db.SaveChangesAsync();
-
-            var expiredVerify = await emailService.VerifyCodeAsync("malou.wang@gmail.com", record.Code, "Register");
-            Assert.That(expiredVerify.Success, Is.False);
-            Assert.That(expiredVerify.ErrorMessage, Does.Contain("expired"));
         }
     }
 }

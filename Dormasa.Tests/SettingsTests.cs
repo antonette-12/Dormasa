@@ -158,40 +158,5 @@ namespace Dormasa.Tests
             Assert.That(success, Is.True);
             Assert.That(await _db.Users.AnyAsync(u => u.Id == _studentId), Is.False);
         }
-
-        [Test]
-        public async Task UpdatePasswordAsync_WithEmailVerificationService_RequiresValid6DigitCode()
-        {
-            var emailVerification = new EmailVerificationService(_db);
-            var gatedSettingsService = new SettingsService(_db, _authService, emailVerification);
-
-            var sendRes = await emailVerification.SendVerificationCodeAsync("haytham.ezio@gmail.com", "ChangePassword");
-            Assert.That(sendRes.Success, Is.True);
-
-            EmailVerificationCode savedCode = await _db.EmailVerificationCodes.FirstAsync();
-
-            var wrongCodeAttempt = await gatedSettingsService.UpdatePasswordAsync(_studentId, new ChangePasswordInputModel
-            {
-                CurrentPassword = "Dormasa@123",
-                NewPassword = "UpdatedPass88",
-                ConfirmNewPassword = "UpdatedPass88",
-                VerificationCode = "000000"
-            });
-
-            Assert.That(wrongCodeAttempt.Success, Is.False);
-
-            var validCodeAttempt = await gatedSettingsService.UpdatePasswordAsync(_studentId, new ChangePasswordInputModel
-            {
-                CurrentPassword = "Dormasa@123",
-                NewPassword = "UpdatedPass88",
-                ConfirmNewPassword = "UpdatedPass88",
-                VerificationCode = savedCode.Code
-            });
-
-            Assert.That(validCodeAttempt.Success, Is.True);
-
-            AppUser reloaded = await _db.Users.FirstAsync(u => u.Id == _studentId);
-            Assert.That(_authService.VerifyPassword("UpdatedPass88", reloaded.PasswordHash), Is.True);
-        }
     }
 }

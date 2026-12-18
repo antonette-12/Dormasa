@@ -36,9 +36,6 @@ namespace Dormasa.Web.ViewModels
 
         [Required(ErrorMessage = "Confirm your new password.")]
         public string ConfirmNewPassword { get; set; } = string.Empty;
-
-        [StringLength(6)]
-        public string VerificationCode { get; set; } = string.Empty;
     }
 
     public class SettingsViewModel

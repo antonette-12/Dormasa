@@ -22,7 +22,6 @@ namespace Dormasa.Web.Data
         public DbSet<UserNotification> Notifications { get; set; }
         public DbSet<ViewingBooking> ViewingBookings { get; set; }
         public DbSet<LandlordViewingSetting> LandlordViewingSettings { get; set; }
-        public DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -286,20 +285,6 @@ namespace Dormasa.Web.Data
                     .WithMany()
                     .HasForeignKey(s => s.LandlordId)
                     .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<EmailVerificationCode>(entity =>
-            {
-                entity.ToTable("EmailVerificationCodes", t =>
-                {
-                    t.HasCheckConstraint(
-                        "CK_EmailVerificationCodes_Purpose",
-                        "[Purpose] IN ('Login', 'Register')");
-                });
-
-                entity.HasIndex(e => new { e.Email, e.Purpose });
-                entity.Property(e => e.IsUsed).HasDefaultValue(false);
-                entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             });
         }
     }

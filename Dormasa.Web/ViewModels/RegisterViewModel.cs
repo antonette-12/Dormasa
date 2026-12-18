@@ -28,13 +28,6 @@ namespace Dormasa.Web.ViewModels
         [DataType(DataType.Password)]
         public string Password { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Email verification code is required.")]
-        [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit code sent to your email.")]
-        [Display(Name = "Email verification code")]
-        public string VerificationCode { get; set; } = string.Empty;
-
-        public bool CodeSent { get; set; }
-
         public bool AcceptTerms { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

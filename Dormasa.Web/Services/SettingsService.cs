@@ -19,16 +19,11 @@ namespace Dormasa.Web.Services
 
         private readonly ApplicationDbContext _db;
         private readonly IAuthService _authService;
-        private readonly IEmailVerificationService? _emailVerificationService;
 
-        public SettingsService(
-            ApplicationDbContext db,
-            IAuthService authService,
-            IEmailVerificationService? emailVerificationService = null)
+        public SettingsService(ApplicationDbContext db, IAuthService authService)
         {
             _db = db;
             _authService = authService;
-            _emailVerificationService = emailVerificationService;
         }
 
         public async Task<SettingsViewModel?> GetSettingsAsync(int userId)
@@ -267,20 +262,6 @@ namespace Dormasa.Web.Services
             if (!string.Equals(newPwd, input.ConfirmNewPassword, StringComparison.Ordinal))
             {
                 return (false, "New password and confirmation do not match.");
-            }
-
-            if (_emailVerificationService != null)
-            {
-                var (codeValid, codeError) = await _emailVerificationService.VerifyCodeAsync(
-                    user.Email,
-                    input.VerificationCode,
-                    "ChangePassword",
-                    consumeOnMatch: true);
-
-                if (!codeValid)
-                {
-                    return (false, codeError ?? "Enter a valid 6-digit email verification code to change your password.");
-                }
             }
 
             user.PasswordHash = _authService.HashPassword(newPwd);
