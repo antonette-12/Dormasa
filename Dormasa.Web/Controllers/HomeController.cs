@@ -17,7 +17,8 @@ namespace Dormasa.Web.Controllers
             _accommodationService = accommodationService;
         }
 
-        [HttpGet]
+        [HttpGet("/Home")]
+        [HttpGet("/Home/Index")]
         public async Task<IActionResult> Index([FromQuery] BrowseViewModel filter)
         {
             int? currentUserId = null;

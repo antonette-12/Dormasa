@@ -23,7 +23,8 @@ namespace Dormasa.Web.Controllers
             _env = env;
         }
 
-        [HttpGet]
+        [HttpGet("/Messages")]
+        [HttpGet("/Messages/Index")]
         public async Task<IActionResult> Index(int? id = null, string? q = null, bool unread = false, bool markRead = false)
         {
             string? userIdClaim = User?.FindFirstValue(ClaimTypes.NameIdentifier);
