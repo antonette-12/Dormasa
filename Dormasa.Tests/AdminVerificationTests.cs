@@ -26,90 +26,90 @@ namespace Dormasa.Tests
 
             DateTime now = DateTime.UtcNow;
 
-            var juan = new AppUser
+            var kyuzhel = new AppUser
             {
-                FullName = "Juan Diaz",
-                Email = "juan.d@school.edu",
-                MobileNumber = "0917 234 5678",
+                FullName = "Kyuzhel Manginday",
+                Email = "kyuzhel.manginday@gmail.com",
+                MobileNumber = "0917 910 6601",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
             };
 
-            var carlo = new AppUser
+            var dominador = new AppUser
             {
-                FullName = "Carlo Mendoza",
-                Email = "carlo@email.com",
-                MobileNumber = "0917 123 4567",
+                FullName = "Dominador Dimagiba",
+                Email = "dominador.dimagiba@gmail.com",
+                MobileNumber = "0918 520 2202",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = false
             };
 
-            var bea = new AppUser
+            var malou = new AppUser
             {
-                FullName = "Bea Soriano",
-                Email = "bea.s@school.edu",
-                MobileNumber = "0918 345 6789",
+                FullName = "Malou Wang",
+                Email = "malou.wang@gmail.com",
+                MobileNumber = "0918 920 6602",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
             };
 
-            var sofiaApproved = new AppUser
+            var frettyApproved = new AppUser
             {
-                FullName = "Sofia Reyes",
-                Email = "sofia.r@school.edu",
-                MobileNumber = "0917 555 0199",
+                FullName = "Fretty Mae Domingo",
+                Email = "frettymae.domingo@gmail.com",
+                MobileNumber = "0921 950 6605",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = true
             };
 
-            var dinoRejected = new AppUser
+            var keanuRejected = new AppUser
             {
-                FullName = "Dino Ramos",
-                Email = "dino.r@school.edu",
-                MobileNumber = "0917 777 1234",
+                FullName = "Keanu Reeves",
+                Email = "keanu.reeves@gmail.com",
+                MobileNumber = "0919 930 6603",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = false
             };
 
-            _db.Users.AddRange(juan, carlo, bea, sofiaApproved, dinoRejected);
+            _db.Users.AddRange(kyuzhel, dominador, malou, frettyApproved, keanuRejected);
             await _db.SaveChangesAsync();
 
-            _pendingStudentUserId = juan.Id;
+            _pendingStudentUserId = kyuzhel.Id;
 
             var v1 = new IdVerification
             {
-                UserId = juan.Id,
-                IdType = "Driver's license",
-                FrontFilePath = "seed/juan-front.jpg",
-                BackFilePath = "seed/juan-back.jpg",
-                SelfieFilePath = "seed/juan-selfie.jpg",
+                UserId = kyuzhel.Id,
+                IdType = "PhilSys National ID",
+                FrontFilePath = "verified/kyuzhel-front.jpg",
+                BackFilePath = "verified/kyuzhel-back.jpg",
+                SelfieFilePath = "verified/kyuzhel-selfie.jpg",
                 Status = "Pending",
                 SubmittedAt = now.AddHours(-2)
             };
 
             var v2 = new IdVerification
             {
-                UserId = carlo.Id,
-                IdType = "Passport",
-                FrontFilePath = "seed/carlo-front.jpg",
-                BackFilePath = "seed/carlo-back.jpg",
-                SelfieFilePath = "seed/carlo-selfie.jpg",
+                UserId = dominador.Id,
+                IdType = "Driver's license",
+                FrontFilePath = "verified/dominador-front.jpg",
+                BackFilePath = "verified/dominador-back.jpg",
+                SelfieFilePath = "verified/dominador-selfie.jpg",
                 Status = "Pending",
                 SubmittedAt = now.AddHours(-5)
             };
 
             var v3 = new IdVerification
             {
-                UserId = bea.Id,
-                IdType = "PhilSys National ID",
-                FrontFilePath = "seed/bea-front.jpg",
-                BackFilePath = "seed/bea-back.jpg",
-                SelfieFilePath = "seed/bea-selfie.jpg",
+                UserId = malou.Id,
+                IdType = "Passport",
+                FrontFilePath = "verified/malou-front.jpg",
+                BackFilePath = "verified/malou-back.jpg",
+                SelfieFilePath = "verified/malou-selfie.jpg",
                 Status = "Pending",
                 IsResubmitted = true,
                 SubmittedAt = now.AddHours(-26)
@@ -117,11 +117,11 @@ namespace Dormasa.Tests
 
             var approvedToday = new IdVerification
             {
-                UserId = sofiaApproved.Id,
-                IdType = "PhilSys National ID",
-                FrontFilePath = "seed/sofia-front.jpg",
-                BackFilePath = "seed/sofia-back.jpg",
-                SelfieFilePath = "seed/sofia-selfie.jpg",
+                UserId = frettyApproved.Id,
+                IdType = "Postal ID",
+                FrontFilePath = "verified/fretty-front.jpg",
+                BackFilePath = "verified/fretty-back.jpg",
+                SelfieFilePath = "verified/fretty-selfie.jpg",
                 Status = "Approved",
                 SubmittedAt = now.AddHours(-6),
                 ReviewedAt = now
@@ -129,11 +129,11 @@ namespace Dormasa.Tests
 
             var rejectedToday = new IdVerification
             {
-                UserId = dinoRejected.Id,
-                IdType = "UMID",
-                FrontFilePath = "seed/dino-front.jpg",
-                BackFilePath = "seed/dino-back.jpg",
-                SelfieFilePath = "seed/dino-selfie.jpg",
+                UserId = keanuRejected.Id,
+                IdType = "Driver's license",
+                FrontFilePath = "verified/keanu-front.jpg",
+                BackFilePath = "verified/keanu-back.jpg",
+                SelfieFilePath = "verified/keanu-selfie.jpg",
                 Status = "Rejected",
                 SubmittedAt = now.AddHours(-7),
                 ReviewedAt = now,
@@ -163,7 +163,7 @@ namespace Dormasa.Tests
             Assert.That(result.ApprovedTodayCount, Is.EqualTo(1));
             Assert.That(result.RejectedTodayCount, Is.EqualTo(1));
             Assert.That(result.Items.Count, Is.EqualTo(3));
-            Assert.That(result.Items[0].ApplicantShortName, Is.EqualTo("Juan D."));
+            Assert.That(result.Items[0].ApplicantShortName, Is.EqualTo("Kyuzhel M."));
             Assert.That(result.Items[2].IsResubmitted, Is.True);
         }
 
@@ -173,7 +173,7 @@ namespace Dormasa.Tests
             AdminVerificationQueueViewModel landlordOnly = await _adminService.GetVerificationQueueAsync(
                 status: "Pending",
                 role: "Landlord",
-                searchQuery: "Carlo");
+                searchQuery: "Dominador");
 
             Assert.That(landlordOnly.Items.Count, Is.EqualTo(1));
             Assert.That(landlordOnly.Items[0].VerificationId, Is.EqualTo(_pendingLandlordVerificationId));
@@ -186,11 +186,11 @@ namespace Dormasa.Tests
             AdminReviewVerificationViewModel? detail = await _adminService.GetVerificationDetailAsync(_pendingLandlordVerificationId);
 
             Assert.That(detail, Is.Not.Null);
-            Assert.That(detail!.ApplicantShortName, Is.EqualTo("Carlo M."));
-            Assert.That(detail.ApplicantFullName, Is.EqualTo("Carlo Mendoza"));
-            Assert.That(detail.Email, Is.EqualTo("carlo@email.com"));
-            Assert.That(detail.MobileNumber, Is.EqualTo("0917 123 4567"));
-            Assert.That(detail.IdType, Is.EqualTo("Passport"));
+            Assert.That(detail!.ApplicantShortName, Is.EqualTo("Dominador D."));
+            Assert.That(detail.ApplicantFullName, Is.EqualTo("Dominador Dimagiba"));
+            Assert.That(detail.Email, Is.EqualTo("dominador.dimagiba@gmail.com"));
+            Assert.That(detail.MobileNumber, Is.EqualTo("0918 520 2202"));
+            Assert.That(detail.IdType, Is.EqualTo("Driver's license"));
             Assert.That(detail.Role, Is.EqualTo("Landlord"));
         }
 

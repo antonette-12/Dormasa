@@ -87,7 +87,7 @@ namespace Dormasa.Web.Services
                     PartnerInitials = ComputeInitials(partnerName),
                     PartnerIsVerified = partnerVerified,
                     PartnerRoleLabel = roleLabel,
-                    AccommodationTitle = conv.Accommodation?.Title ?? "Accommodation",
+                    AccommodationTitle = conv.Accommodation?.Title ?? "Direct inquiry",
                     LastMessagePreview = lastMsg?.Content ?? "Start the conversation",
                     LastMessageTimeLabel = FormatTimeLabel(lastMsg),
                     UnreadCount = unreadCount
@@ -139,7 +139,7 @@ namespace Dormasa.Web.Services
                 ConversationSummaryItem? activeSummary = allSummaries
                     .FirstOrDefault(s => s.ConversationId == activeConv.Id);
 
-                vm.ActivePartnerName = activeSummary?.PartnerName ?? "Landlord";
+                vm.ActivePartnerName = activeSummary?.PartnerName ?? "User";
                 vm.ActivePartnerInitials = activeSummary?.PartnerInitials ?? "U";
                 vm.ActivePartnerRoleLabel = activeSummary?.PartnerRoleLabel ?? "Verified landlord";
                 vm.ActivePartnerIsVerified = activeSummary?.PartnerIsVerified ?? false;
@@ -164,6 +164,8 @@ namespace Dormasa.Web.Services
             }
 
             Conversation? conv = await _db.Conversations
+                .Include(c => c.Student)
+                .Include(c => c.Landlord)
                 .FirstOrDefaultAsync(c => c.Id == conversationId);
 
             if (conv == null || (conv.StudentId != senderId && conv.LandlordId != senderId))
@@ -189,13 +191,16 @@ namespace Dormasa.Web.Services
                 }
 
                 DateTime nowUtc = DateTime.UtcNow;
+                string timeLabel = DateTime.Now.ToString("h:mm tt");
+                string cleanContent = string.IsNullOrWhiteSpace(content) ? "Sent an image" : content.Trim();
+
                 var newMessage = new ChatMessage
                 {
                     ConversationId = conversationId,
                     SenderId = senderId,
-                    Content = string.IsNullOrWhiteSpace(content) ? "Sent an image" : content.Trim(),
+                    Content = cleanContent,
                     AttachmentUrl = attachmentUrl,
-                    DisplayTimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    DisplayTimeLabel = timeLabel,
                     IsRead = false,
                     SentAt = nowUtc
                 };
@@ -203,7 +208,33 @@ namespace Dormasa.Web.Services
                 _db.ChatMessages.Add(newMessage);
                 conv.LastMessageAt = nowUtc;
 
-                await dbSaveChangesAsync();
+                AppUser? sender = conv.StudentId == senderId ? conv.Student : conv.Landlord;
+                AppUser? recipient = conv.StudentId == senderId ? conv.Landlord : conv.Student;
+
+                if (recipient != null && recipient.NotifyNewMessages)
+                {
+                    string senderDisplay = sender?.FullName ?? "A user";
+                    string previewBody = cleanContent.Length > 90
+                        ? cleanContent[..90] + "..."
+                        : cleanContent;
+
+                    _db.Notifications.Add(new UserNotification
+                    {
+                        UserId = recipient.Id,
+                        Category = "Messages",
+                        IconType = "message",
+                        TimeGroup = "Today",
+                        Title = $"{senderDisplay} sent you a message",
+                        Body = previewBody,
+                        TimeLabel = timeLabel,
+                        ActionLabel = "Reply",
+                        ActionUrl = $"/Messages?id={conversationId}",
+                        IsRead = false,
+                        CreatedAt = nowUtc
+                    });
+                }
+
+                await _db.SaveChangesAsync();
 
                 if (tx != null)
                 {
@@ -232,7 +263,7 @@ namespace Dormasa.Web.Services
         public async Task<int?> GetOrCreateConversationAsync(int studentId, int accommodationId)
         {
             Accommodation? listing = await _db.Accommodations
-                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.IsActive);
+                .FirstOrDefaultAsync(a => a.Id == accommodationId && a.ListingStatus != "Draft");
 
             if (listing == null)
             {
@@ -254,6 +285,18 @@ namespace Dormasa.Web.Services
                 return null;
             }
 
+            Conversation? existingDirect = await _db.Conversations.FirstOrDefaultAsync(c =>
+                c.AccommodationId == null &&
+                c.StudentId == studentId &&
+                c.LandlordId == listing.LandlordId);
+
+            if (existingDirect != null)
+            {
+                existingDirect.AccommodationId = accommodationId;
+                await _db.SaveChangesAsync();
+                return existingDirect.Id;
+            }
+
             var conversation = new Conversation
             {
                 StudentId = studentId,
@@ -266,8 +309,6 @@ namespace Dormasa.Web.Services
             await _db.SaveChangesAsync();
             return conversation.Id;
         }
-
-        private Task<int> dbSaveChangesAsync() => _db.SaveChangesAsync();
 
         private static string FormatTimeLabel(ChatMessage? message)
         {

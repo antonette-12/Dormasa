@@ -23,27 +23,22 @@ namespace Dormasa.Tests
         [Test]
         public void HashPassword_EmptyInput_ThrowsArgumentException()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
 
-            // Act & Assert
             Assert.That(() => authService.HashPassword("   "), Throws.TypeOf<ArgumentException>());
         }
 
         [Test]
         public void VerifyPassword_ValidAndInvalidPasswords_ReturnsExpectedResult()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
             string hash = authService.HashPassword("Dormasa@123");
 
-            // Act
             bool validMatch = authService.VerifyPassword("Dormasa@123", hash);
             bool wrongMatch = authService.VerifyPassword("WrongPass!", hash);
 
-            // Assert
             Assert.That(validMatch, Is.True);
             Assert.That(wrongMatch, Is.False);
         }
@@ -51,13 +46,12 @@ namespace Dormasa.Tests
         [Test]
         public async Task AuthenticateAsync_ActiveUserWithCorrectPassword_ReturnsUser()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
             db.Users.Add(new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Antonette Reyes",
+                Email = "reyesantonette556@gmail.com",
                 PasswordHash = authService.HashPassword("Dormasa@123"),
                 Role = "Student",
                 IsIdVerified = true,
@@ -65,68 +59,63 @@ namespace Dormasa.Tests
             });
             await db.SaveChangesAsync();
 
-            // Act
-            AppUser? result = await authService.AuthenticateAsync("  STUDENT@school.edu ", "Dormasa@123");
+            AppUser? result = await authService.AuthenticateAsync("  REYESANTONETTE556@gmail.com ", "Dormasa@123");
 
-            // Assert
             Assert.That(result, Is.Not.Null);
-            Assert.That(result!.Email, Is.EqualTo("student@school.edu"));
+            Assert.That(result!.Email, Is.EqualTo("reyesantonette556@gmail.com"));
         }
 
         [Test]
         public async Task AuthenticateAsync_SuspendedAccount_ReturnsNull()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
             db.Users.Add(new AppUser
             {
-                FullName = "Suspended User",
-                Email = "blocked@school.edu",
+                FullName = "Keanu Reeves",
+                Email = "keanu.reeves@gmail.com",
                 PasswordHash = authService.HashPassword("Dormasa@123"),
                 Role = "Student",
                 AccountStatus = "Suspended"
             });
             await db.SaveChangesAsync();
 
-            // Act
-            AppUser? result = await authService.AuthenticateAsync("blocked@school.edu", "Dormasa@123");
+            AppUser? result = await authService.AuthenticateAsync("keanu.reeves@gmail.com", "Dormasa@123");
 
-            // Assert
             Assert.That(result, Is.Null);
         }
 
         [Test]
         public async Task LoginPost_InvalidCredentials_ReturnsViewWithError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
-            using var controller = new AccountController(authService);
+            var emailService = new EmailVerificationService(db);
+            using var controller = new AccountController(authService, emailService);
             var model = new LoginViewModel
             {
-                Email = "unknown@school.edu",
-                Password = "WrongPassword123"
+                Email = "unknown.user@gmail.com",
+                Password = "WrongPassword123",
+                VerificationCode = "123456"
             };
 
-            // Act
             IActionResult actionResult = await controller.Login(model);
 
-            // Assert
             Assert.That(actionResult, Is.InstanceOf<ViewResult>());
             Assert.That(controller.ModelState.IsValid, Is.False);
         }
 
         [Test]
-        public async Task LoginPost_ValidLandlordCredentials_RedirectsToLandlordDashboard()
+        public async Task LoginPost_ValidLandlordWithVerificationCode_RedirectsToLandlordDashboard()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
+            var emailService = new EmailVerificationService(db);
+
             db.Users.Add(new AppUser
             {
-                FullName = "Maria Santos",
-                Email = "landlord@dormasa.ph",
+                FullName = "Maria Christina Reyes",
+                Email = "mariachristinareyes8@gmail.com",
                 PasswordHash = authService.HashPassword("Dormasa@123"),
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -134,18 +123,22 @@ namespace Dormasa.Tests
             });
             await db.SaveChangesAsync();
 
-            using var controller = new AccountController(authService);
+            var sendRes = await emailService.SendVerificationCodeAsync("mariachristinareyes8@gmail.com", "Login");
+            Assert.That(sendRes.Success, Is.True);
+
+            EmailVerificationCode savedCode = await db.EmailVerificationCodes.FirstAsync();
+
+            using var controller = new AccountController(authService, emailService);
             var model = new LoginViewModel
             {
-                Email = "landlord@dormasa.ph",
+                Email = "mariachristinareyes8@gmail.com",
                 Password = "Dormasa@123",
+                VerificationCode = savedCode.Code,
                 RememberMe = true
             };
 
-            // Act
             IActionResult actionResult = await controller.Login(model);
 
-            // Assert
             Assert.That(actionResult, Is.InstanceOf<RedirectToActionResult>());
             var redirect = (RedirectToActionResult)actionResult;
             Assert.That(redirect.ControllerName, Is.EqualTo("Landlord"));
@@ -153,25 +146,57 @@ namespace Dormasa.Tests
         }
 
         [Test]
+        public async Task LoginPost_WrongVerificationCode_BlocksLoginAndAddsModelError()
+        {
+            using var db = CreateInMemoryContext();
+            var authService = new AuthService(db);
+            var emailService = new EmailVerificationService(db);
+
+            db.Users.Add(new AppUser
+            {
+                FullName = "Antonette Reyes",
+                Email = "reyesantonette556@gmail.com",
+                PasswordHash = authService.HashPassword("Dormasa@123"),
+                Role = "Student",
+                IsIdVerified = true,
+                AccountStatus = "Active"
+            });
+            await db.SaveChangesAsync();
+
+            await emailService.SendVerificationCodeAsync("reyesantonette556@gmail.com", "Login");
+
+            using var controller = new AccountController(authService, emailService);
+            var model = new LoginViewModel
+            {
+                Email = "reyesantonette556@gmail.com",
+                Password = "Dormasa@123",
+                VerificationCode = "000000"
+            };
+
+            IActionResult result = await controller.Login(model);
+
+            Assert.That(result, Is.InstanceOf<ViewResult>());
+            Assert.That(controller.ModelState.IsValid, Is.False);
+        }
+
+        [Test]
         public async Task RegisterAsync_NewValidStudent_CreatesHashedUnverifiedUser()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
             var model = new RegisterViewModel
             {
                 Role = "Student",
-                FullName = "Ana Reyes",
-                Email = "ana.reyes@school.edu",
-                MobileNumber = "0917 555 1234",
+                FullName = "Fretty Mae Domingo",
+                Email = "frettymae.domingo@gmail.com",
+                MobileNumber = "0921 950 6605",
                 Password = "Dormasa@123",
+                VerificationCode = "123456",
                 AcceptTerms = true
             };
 
-            // Act
             var (success, errorMessage, user) = await authService.RegisterAsync(model);
 
-            // Assert
             Assert.That(success, Is.True);
             Assert.That(errorMessage, Is.Null);
             Assert.That(user, Is.Not.Null);
@@ -183,13 +208,12 @@ namespace Dormasa.Tests
         [Test]
         public async Task RegisterAsync_DuplicateEmail_ReturnsFailureError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
             db.Users.Add(new AppUser
             {
-                FullName = "Existing Student",
-                Email = "student@school.edu",
+                FullName = "Haytham Ezio",
+                Email = "haytham.ezio@gmail.com",
                 PasswordHash = authService.HashPassword("Dormasa@123"),
                 Role = "Student",
                 AccountStatus = "Active"
@@ -199,45 +223,72 @@ namespace Dormasa.Tests
             var duplicateModel = new RegisterViewModel
             {
                 Role = "Student",
-                FullName = "Another Student",
-                Email = "  STUDENT@school.edu ",
-                MobileNumber = "0918 123 4567",
+                FullName = "Haytham Ezio",
+                Email = "  HAYTHAM.EZIO@gmail.com ",
+                MobileNumber = "0920 940 6604",
                 Password = "Dormasa@123",
+                VerificationCode = "123456",
                 AcceptTerms = true
             };
 
-            // Act
             var (success, errorMessage, user) = await authService.RegisterAsync(duplicateModel);
 
-            // Assert
             Assert.That(success, Is.False);
             Assert.That(user, Is.Null);
             Assert.That(errorMessage, Does.Contain("already exists"));
         }
 
         [Test]
-        public async Task RegisterPost_ValidLandlord_RedirectsToVerifyIdentity()
+        public async Task RegisterPost_ValidLandlordWithVerificationCode_RedirectsToVerifyIdentity()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var authService = new AuthService(db);
-            using var controller = new AccountController(authService);
+            var emailService = new EmailVerificationService(db);
+
+            var sendRes = await emailService.SendVerificationCodeAsync("jhunalyn.batumbakal@gmail.com", "Register");
+            Assert.That(sendRes.Success, Is.True);
+
+            EmailVerificationCode savedCode = await db.EmailVerificationCodes.FirstAsync();
+
+            using var controller = new AccountController(authService, emailService);
             var model = new RegisterViewModel
             {
                 Role = "Landlord",
-                FullName = "Carlo Mendoza",
-                Email = "carlo.landlord@dormasa.ph",
-                MobileNumber = "0917 888 9999",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
+                MobileNumber = "0921 850 5505",
                 Password = "Dormasa@123",
+                VerificationCode = savedCode.Code,
                 AcceptTerms = true
             };
 
-            // Act
             IActionResult result = await controller.Register(model);
 
-            // Assert
             Assert.That(result, Is.InstanceOf<RedirectToActionResult>());
             Assert.That(await db.Users.CountAsync(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task EmailVerificationService_EnforcesCooldownAnd10MinuteExpiration()
+        {
+            using var db = CreateInMemoryContext();
+            var emailService = new EmailVerificationService(db);
+
+            var firstSend = await emailService.SendVerificationCodeAsync("malou.wang@gmail.com", "Register");
+            Assert.That(firstSend.Success, Is.True);
+            Assert.That(firstSend.CooldownSeconds, Is.EqualTo(60));
+
+            var immediateResend = await emailService.SendVerificationCodeAsync("malou.wang@gmail.com", "Register");
+            Assert.That(immediateResend.Success, Is.False);
+            Assert.That(immediateResend.CooldownSeconds, Is.GreaterThan(0));
+
+            EmailVerificationCode record = await db.EmailVerificationCodes.FirstAsync();
+            record.ExpiresAt = DateTime.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync();
+
+            var expiredVerify = await emailService.VerifyCodeAsync("malou.wang@gmail.com", record.Code, "Register");
+            Assert.That(expiredVerify.Success, Is.False);
+            Assert.That(expiredVerify.ErrorMessage, Does.Contain("expired"));
         }
     }
 }

@@ -41,9 +41,9 @@ namespace Dormasa.Tests
 
             var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "juan@school.edu",
-                MobileNumber = "0917 123 4567",
+                FullName = "Haytham Ezio",
+                Email = "haytham.ezio@gmail.com",
+                MobileNumber = "0920 940 6604",
                 PasswordHash = _authService.HashPassword("Dormasa@123"),
                 Role = "Student",
                 IsIdVerified = true,
@@ -73,10 +73,10 @@ namespace Dormasa.Tests
             SettingsViewModel? vm = await _settingsService.GetSettingsAsync(_studentId);
 
             Assert.That(vm, Is.Not.Null);
-            Assert.That(vm!.Initials, Is.EqualTo("JD"));
+            Assert.That(vm!.Initials, Is.EqualTo("HE"));
             Assert.That(vm.PreferredUniversityId, Is.EqualTo(_pupId));
             Assert.That(vm.IsIdVerified, Is.True);
-            Assert.That(vm.VerifiedIdType, Is.EqualTo("Driver's license"));
+            Assert.That(vm.VerifiedIdType, Is.EqualTo("Valid ID"));
         }
 
         [Test]
@@ -84,8 +84,8 @@ namespace Dormasa.Tests
         {
             var input = new UpdateProfileInputModel
             {
-                FullName = "Juan Miguel Dela Cruz",
-                Email = "juan@school.edu",
+                FullName = "Haytham Kenway Ezio",
+                Email = "haytham.ezio@gmail.com",
                 MobileNumber = "0917 999 8888",
                 PreferredUniversityId = _pupId
             };
@@ -157,6 +157,41 @@ namespace Dormasa.Tests
 
             Assert.That(success, Is.True);
             Assert.That(await _db.Users.AnyAsync(u => u.Id == _studentId), Is.False);
+        }
+
+        [Test]
+        public async Task UpdatePasswordAsync_WithEmailVerificationService_RequiresValid6DigitCode()
+        {
+            var emailVerification = new EmailVerificationService(_db);
+            var gatedSettingsService = new SettingsService(_db, _authService, emailVerification);
+
+            var sendRes = await emailVerification.SendVerificationCodeAsync("haytham.ezio@gmail.com", "ChangePassword");
+            Assert.That(sendRes.Success, Is.True);
+
+            EmailVerificationCode savedCode = await _db.EmailVerificationCodes.FirstAsync();
+
+            var wrongCodeAttempt = await gatedSettingsService.UpdatePasswordAsync(_studentId, new ChangePasswordInputModel
+            {
+                CurrentPassword = "Dormasa@123",
+                NewPassword = "UpdatedPass88",
+                ConfirmNewPassword = "UpdatedPass88",
+                VerificationCode = "000000"
+            });
+
+            Assert.That(wrongCodeAttempt.Success, Is.False);
+
+            var validCodeAttempt = await gatedSettingsService.UpdatePasswordAsync(_studentId, new ChangePasswordInputModel
+            {
+                CurrentPassword = "Dormasa@123",
+                NewPassword = "UpdatedPass88",
+                ConfirmNewPassword = "UpdatedPass88",
+                VerificationCode = savedCode.Code
+            });
+
+            Assert.That(validCodeAttempt.Success, Is.True);
+
+            AppUser reloaded = await _db.Users.FirstAsync(u => u.Id == _studentId);
+            Assert.That(_authService.VerifyPassword("UpdatedPass88", reloaded.PasswordHash), Is.True);
         }
     }
 }

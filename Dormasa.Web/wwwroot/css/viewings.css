@@ -1,0 +1,1197 @@
+.viewings-page-wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 0 56px;
+}
+
+.viewings-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: #5A6270;
+    margin-bottom: 10px;
+}
+
+.viewings-breadcrumb a {
+    color: #121D33;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.viewings-page-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #121D33;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+}
+
+.viewings-page-subtitle {
+    font-size: 0.94rem;
+    color: #5A6270;
+    margin: 0 0 22px;
+}
+
+.viewings-filter-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.viewing-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #C8CFD9;
+    color: #121D33;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.viewing-filter-pill:hover {
+    border-color: #121D33;
+    color: #121D33;
+}
+
+.viewing-filter-pill.is-active {
+    background: #121D33;
+    border-color: #121D33;
+    color: #FFFFFF;
+}
+
+.viewing-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.viewing-status-confirmed {
+    background: #E8F8EE;
+    color: #157F3D;
+}
+
+.viewing-status-pending {
+    background: #FEF3DB;
+    color: #8F5608;
+}
+
+.viewing-status-completed {
+    background: #E9EDF3;
+    color: #1E293B;
+}
+
+.viewing-status-cancelled {
+    background: #FEECEB;
+    color: #B42318;
+}
+
+
+.book-viewing-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.88fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.book-steps-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.book-step-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 24px 26px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.book-step-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.book-step-number {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #F3A21E;
+    color: #121D33;
+    font-size: 0.84rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.book-step-title {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0 0 2px;
+}
+
+.book-step-sub {
+    font-size: 0.83rem;
+    color: #5A6270;
+    margin: 0;
+}
+
+.cal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 410px;
+    margin-bottom: 14px;
+}
+
+.cal-month-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #121D33;
+}
+
+.cal-nav-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid #C8CFD9;
+    background: #FFFFFF;
+    color: #121D33;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cal-nav-btn:hover:not(:disabled) {
+    border-color: #121D33;
+    background: #F8FAFC;
+}
+
+.cal-nav-btn:disabled {
+    border-color: #E5E7EB;
+    color: #B4BCC8;
+    cursor: not-allowed;
+}
+
+.cal-weekdays-grid,
+.cal-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    max-width: 410px;
+}
+
+.cal-weekdays-grid {
+    margin-bottom: 8px;
+}
+
+.cal-weekday-cell {
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #64748B;
+}
+
+.cal-day-empty {
+    height: 44px;
+}
+
+.cal-day-btn {
+    height: 44px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s ease;
+}
+
+.cal-day-btn.is-available {
+    background: #FFFFFF;
+    border: 1px solid #C8CFD9;
+    color: #121D33;
+    cursor: pointer;
+}
+
+.cal-day-btn.is-available:hover {
+    border-color: #121D33;
+    background: #F8FAFC;
+}
+
+.cal-day-btn.is-selected {
+    background: #121D33;
+    border: 1px solid #121D33;
+    color: #FFFFFF;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.cal-day-btn.is-unavailable {
+    background: #F0F2F5;
+    border: 1px solid transparent;
+    color: #8D95A2;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.cal-legend-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 16px;
+    font-size: 0.77rem;
+    color: #5A6270;
+}
+
+.cal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cal-swatch {
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+}
+
+.cal-swatch-selected {
+    background: #121D33;
+}
+
+.cal-swatch-available {
+    background: #FFFFFF;
+    border: 1px solid #B8C1CE;
+}
+
+.cal-swatch-unavailable {
+    background: #ECEFF3;
+    color: #8D95A2;
+    text-decoration: line-through;
+    font-weight: 700;
+}
+
+/* Time Slot Pills */
+.time-slots-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.time-slot-pill {
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid #C8CFD9;
+    color: #121D33;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.time-slot-pill:hover:not(:disabled) {
+    border-color: #121D33;
+}
+
+.time-slot-pill.is-selected {
+    background: #121D33;
+    border-color: #121D33;
+    color: #FFFFFF;
+}
+
+.time-slot-pill.is-taken {
+    background: #F1F3F6;
+    border-color: #E2E6EC;
+    color: #8D95A2;
+    cursor: not-allowed;
+}
+
+.time-slot-pill.is-taken .slot-strike {
+    text-decoration: line-through;
+}
+
+.time-slot-pill.is-taken .slot-taken-tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Visitor Stepper & Note */
+.visitor-stepper-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.visitor-step-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid #C8CFD9;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.visitor-step-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.visitor-count-num {
+    min-width: 20px;
+    text-align: center;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #121D33;
+}
+
+.visitor-hint-text {
+    font-size: 0.82rem;
+    color: #5A6270;
+}
+
+.book-note-label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #121D33;
+    margin-bottom: 7px;
+}
+
+.book-note-textarea {
+    width: 100%;
+    min-height: 86px;
+    border-radius: 12px;
+    border: 1px solid #CFD6E0;
+    padding: 11px 14px;
+    font-size: 0.86rem;
+    color: #121D33;
+    resize: vertical;
+}
+
+.book-note-textarea:focus {
+    outline: none;
+    border-color: #121D33;
+}
+
+.book-summary-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.05);
+    position: sticky;
+    top: 24px;
+}
+
+.book-summary-heading {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0 0 16px;
+}
+
+.book-listing-mini {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #ECEEF2;
+    margin-bottom: 16px;
+}
+
+.book-listing-thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    background: #D5D8DD;
+    color: #6B7280;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.book-listing-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.book-listing-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0 0 2px;
+}
+
+.book-listing-meta {
+    font-size: 0.78rem;
+    color: #5A6270;
+    line-height: 1.35;
+}
+
+.book-summary-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 18px;
+}
+
+.book-summary-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    font-size: 0.87rem;
+    color: #121D33;
+}
+
+.book-summary-icon {
+    color: #475569;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.summary-sub-caption {
+    font-size: 0.77rem;
+    color: #64748B;
+    font-weight: 500;
+}
+
+.book-verified-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #E8F8EE;
+    color: #157F3D;
+    font-size: 0.81rem;
+    font-weight: 700;
+    padding: 10px 13px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.btn-request-viewing {
+    width: 100%;
+    border: none;
+    border-radius: 11px;
+    background: #121D33;
+    color: #FFFFFF;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-request-viewing:hover {
+    background: #1B2B4B;
+}
+
+.book-confirm-note {
+    font-size: 0.75rem;
+    color: #64748B;
+    text-align: center;
+    line-height: 1.45;
+    margin: 12px 0 14px;
+}
+
+.book-safety-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    background: #FDF2DC;
+    color: #4A3408;
+    border-radius: 11px;
+    padding: 12px 13px;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.student-viewings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.viewings-section-heading {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 26px 0 12px;
+}
+
+.student-viewing-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.student-viewing-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+}
+
+.viewing-date-badge {
+    width: 56px;
+    min-height: 64px;
+    border-radius: 12px;
+    background: #121D33;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 4px;
+    flex-shrink: 0;
+}
+
+.viewing-date-month {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #F3A21E;
+    letter-spacing: 0.05em;
+    line-height: 1.1;
+}
+
+.viewing-date-day {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.15;
+}
+
+.viewing-date-dow {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #CBD5E1;
+    line-height: 1.1;
+}
+
+.viewing-card-thumb {
+    width: 62px;
+    height: 62px;
+    border-radius: 12px;
+    background: #D5D8DD;
+    color: #6B7280;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.viewing-card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.viewing-card-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 4px;
+}
+
+.viewing-card-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0;
+    text-decoration: none;
+}
+
+.viewing-card-title:hover {
+    text-decoration: underline;
+}
+
+.viewing-time-visitors-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #121D33;
+    margin-bottom: 3px;
+}
+
+.viewing-sub-meta {
+    font-size: 0.8rem;
+    color: #5A6270;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.viewing-verified-inline {
+    color: #121D33;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.viewing-id-reminder {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: #5A6270;
+    margin-top: 3px;
+}
+
+.student-viewing-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.btn-viewing-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid #BFC7D4;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.btn-viewing-outline:hover {
+    border-color: #121D33;
+    background: #F8FAFC;
+    color: #121D33;
+}
+
+.btn-viewing-navy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid #121D33;
+    background: #121D33;
+    color: #FFFFFF;
+    font-size: 0.83rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.btn-viewing-navy:hover {
+    background: #1D2D4F;
+    color: #FFFFFF;
+}
+
+.btn-viewing-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 15px;
+    border-radius: 10px;
+    border: 1px solid #D97A6E;
+    background: #FFFFFF;
+    color: #B43425;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.btn-viewing-cancel:hover {
+    background: #FEF2F2;
+    border-color: #B43425;
+}
+
+.bookings-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.bookings-kpi-card {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 18px 22px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.bookings-kpi-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #5A6270;
+    margin-bottom: 4px;
+}
+
+.bookings-kpi-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #121D33;
+    line-height: 1.15;
+    margin-bottom: 3px;
+}
+
+.bookings-kpi-sub {
+    font-size: 0.77rem;
+    color: #64748B;
+}
+
+.landlord-bookings-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(315px, 0.9fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.landlord-sidebar-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.viewing-calendar-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 20px 20px 18px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.btn-cal-today {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid #C4CAD4;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.btn-cal-today:hover {
+    border-color: #121D33;
+    background: #F8FAFC;
+}
+
+.landlord-cal-weekdays {
+    margin-bottom: 4px;
+}
+
+.landlord-cal-grid {
+    gap: 5px;
+}
+
+.landlord-cal-day {
+    height: 42px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: all 0.14s ease;
+}
+
+.landlord-cal-day:hover {
+    border-color: #121D33;
+    background: #F8FAFC;
+}
+
+.landlord-cal-day.is-today {
+    border-color: #121D33;
+    border-width: 1.5px;
+}
+
+.landlord-cal-day.is-blocked {
+    background: #F1F5F9;
+    color: #94A3B8;
+    border-color: #E2E8F0;
+}
+
+.landlord-cal-day.is-selected {
+    background: #121D33;
+    border-color: #121D33;
+    color: #FFFFFF;
+}
+
+.landlord-cal-dots-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 6px;
+}
+
+.landlord-cal-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.landlord-cal-dot.is-confirmed {
+    background: #18794E;
+}
+
+.landlord-cal-day.is-selected .landlord-cal-dot.is-confirmed {
+    background: #4ADE80;
+}
+
+.landlord-cal-dot.is-pending {
+    background: #F3A21E;
+}
+
+.landlord-cal-dot.is-blocked {
+    background: #94A3B8;
+}
+
+.landlord-cal-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #ECEEF2;
+    font-size: 0.74rem;
+    color: #5A6270;
+    font-weight: 600;
+}
+
+.landlord-cal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.landlord-cal-agenda {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #ECEEF2;
+}
+
+.landlord-cal-agenda-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #121D33;
+    margin-bottom: 9px;
+}
+
+.landlord-cal-count-pill {
+    background: #EEF1F6;
+    color: #121D33;
+    font-size: 0.73rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.landlord-cal-agenda-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.landlord-cal-agenda-item {
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: #F8FAFC;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.landlord-cal-agenda-item:hover {
+    border-color: #121D33;
+    background: #FFFFFF;
+}
+
+.landlord-cal-agenda-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.landlord-cal-agenda-time {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #121D33;
+}
+
+.landlord-cal-agenda-sub {
+    font-size: 0.76rem;
+    color: #475569;
+    line-height: 1.35;
+}
+
+.landlord-cal-empty {
+    font-size: 0.78rem;
+    color: #64748B;
+    background: #F8FAFC;
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+}
+
+.landlord-booking-card.is-calendar-highlighted {
+    outline: 2px solid #F3A21E;
+    box-shadow: 0 4px 16px rgba(243, 162, 30, 0.2);
+}
+
+.landlord-group-heading {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 6px 0 12px;
+}
+
+.landlord-booking-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.landlord-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+.landlord-student-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.landlord-student-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #121D33;
+    color: #FFFFFF;
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.landlord-student-name {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #121D33;
+    line-height: 1.2;
+}
+
+.landlord-student-verified {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #121D33;
+}
+
+.landlord-booking-specs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.83rem;
+    color: #1E293B;
+    margin-bottom: 13px;
+}
+
+.landlord-spec-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.landlord-note-box {
+    background: #ECECE9;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+}
+
+.landlord-note-caption {
+    font-size: 0.73rem;
+    color: #5A6270;
+    margin-bottom: 2px;
+}
+
+.landlord-note-body {
+    font-size: 0.84rem;
+    color: #121D33;
+}
+
+.landlord-card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.viewing-hours-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+.viewing-hours-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #121D33;
+    margin: 0 0 4px;
+}
+
+.viewing-hours-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin: 0 0 16px;
+}
+
+.viewing-hours-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 0.83rem;
+}
+
+.viewing-hours-key {
+    color: #5A6270;
+}
+
+.viewing-hours-val {
+    color: #121D33;
+    font-weight: 800;
+    text-align: right;
+}
+
+.viewing-hours-divider {
+    border: 0;
+    border-top: 1px solid #ECEEF2;
+    margin: 8px 0;
+}
+
+.btn-hours-full {
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid #BFC7D4;
+    background: #FFFFFF;
+    color: #121D33;
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.btn-hours-full:hover {
+    border-color: #121D33;
+    background: #F8FAFC;
+}
+
+.viewings-empty-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    padding: 40px 24px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(18, 29, 51, 0.04);
+}
+
+@media (max-width: 900px) {
+    .book-viewing-grid,
+    .landlord-bookings-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .bookings-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .student-viewing-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

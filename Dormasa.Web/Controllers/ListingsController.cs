@@ -58,6 +58,12 @@ namespace Dormasa.Web.Controllers
                 return NotFound();
             }
 
+            if (!viewModel.IsReviewerVerified)
+            {
+                TempData["RentError"] = "Please verify your ID before writing a review or leaving a rating.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             return View(viewModel);
         }
 

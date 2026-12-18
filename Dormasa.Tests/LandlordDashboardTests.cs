@@ -18,22 +18,22 @@ namespace Dormasa.Tests
             return new ApplicationDbContext(options);
         }
 
-        private static async Task<(AppUser Ana, Accommodation ActiveListing, Accommodation DraftListing, RentalRequest Request)> SeedLandlordPortfolioAsync(ApplicationDbContext db)
+        private static async Task<(AppUser Landlord, Accommodation ActiveListing, Accommodation DraftListing, RentalRequest Request)> SeedLandlordPortfolioAsync(ApplicationDbContext db)
         {
-            var ana = new AppUser
+            var landlord = new AppUser
             {
-                FullName = "Ana R.",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Landlord",
                 IsIdVerified = true,
                 AccountStatus = "Active"
             };
 
-            var juan = new AppUser
+            var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Fretty Mae Domingo",
+                Email = "frettymae.domingo@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 IsIdVerified = true,
@@ -47,44 +47,44 @@ namespace Dormasa.Tests
                 Area = "Sta. Mesa, Manila"
             };
 
-            db.Users.AddRange(ana, juan);
+            db.Users.AddRange(landlord, student);
             db.Universities.Add(pup);
             await db.SaveChangesAsync();
 
-            var activeDorm = new Accommodation
+            var activeListing = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4500m,
+                LandlordId = landlord.Id,
+                Title = "Studio Type Apartment",
+                AccommodationType = "Apartment",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 7500m,
                 DistanceMeters = 250,
-                Address = "Teresa St.",
+                Address = "1920 Road 5, Sta. Mesa",
                 AverageRating = 4.8m,
-                ReviewCount = 52,
+                ReviewCount = 12,
                 AvailableSlots = 1,
-                TotalSlots = 12,
+                TotalSlots = 4,
                 ListingStatus = "Active",
                 IsActive = true
             };
 
-            var fullAnnex = new Accommodation
+            var fullListing = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Sampaguita Annex",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4200m,
-                DistanceMeters = 300,
-                Address = "Teresa Ext.",
+                LandlordId = landlord.Id,
+                Title = "Solo Dorm Room",
+                AccommodationType = "Condo unit",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 2967m,
+                DistanceMeters = 299,
+                Address = "Teresa St., Sta. Mesa",
                 AverageRating = 4.5m,
-                ReviewCount = 14,
+                ReviewCount = 8,
                 AvailableSlots = 0,
-                TotalSlots = 8,
+                TotalSlots = 4,
                 ListingStatus = "Full",
                 IsActive = false
             };
@@ -92,8 +92,8 @@ namespace Dormasa.Tests
             var draftStudio = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Narra Studio",
+                LandlordId = landlord.Id,
+                Title = "Pureza Apartment Draft",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
                 RoomType = "Private",
@@ -108,13 +108,13 @@ namespace Dormasa.Tests
                 IsActive = false
             };
 
-            db.Accommodations.AddRange(activeDorm, fullAnnex, draftStudio);
+            db.Accommodations.AddRange(activeListing, fullListing, draftStudio);
             await db.SaveChangesAsync();
 
             var request = new RentalRequest
             {
-                AccommodationId = activeDorm.Id,
-                StudentId = juan.Id,
+                AccommodationId = activeListing.Id,
+                StudentId = student.Id,
                 MoveInLabel = "Jan 2027",
                 Status = "Pending"
             };
@@ -122,34 +122,31 @@ namespace Dormasa.Tests
 
             var conv = new Conversation
             {
-                StudentId = juan.Id,
-                LandlordId = ana.Id,
-                AccommodationId = activeDorm.Id
+                StudentId = student.Id,
+                LandlordId = landlord.Id,
+                AccommodationId = activeListing.Id
             };
             db.Conversations.Add(conv);
             await db.SaveChangesAsync();
 
             db.ChatMessages.AddRange(
-                new ChatMessage { ConversationId = conv.Id, SenderId = juan.Id, Content = "Msg 1", IsRead = false },
-                new ChatMessage { ConversationId = conv.Id, SenderId = juan.Id, Content = "Msg 2", IsRead = false });
+                new ChatMessage { ConversationId = conv.Id, SenderId = student.Id, Content = "Msg 1", IsRead = false },
+                new ChatMessage { ConversationId = conv.Id, SenderId = student.Id, Content = "Msg 2", IsRead = false });
 
             await db.SaveChangesAsync();
-            return (ana, activeDorm, draftStudio, request);
+            return (landlord, activeListing, draftStudio, request);
         }
 
         [Test]
         public async Task GetDashboardAsync_ComputesKpisAndAverageRatingCorrectly()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (ana, _, _, _) = await SeedLandlordPortfolioAsync(db);
+            var (landlord, _, _, _) = await SeedLandlordPortfolioAsync(db);
             var service = new LandlordService(db);
 
-            // Act
-            LandlordDashboardViewModel vm = await service.GetDashboardAsync(ana.Id);
+            LandlordDashboardViewModel vm = await service.GetDashboardAsync(landlord.Id);
 
-            // Assert
-            Assert.That(vm.FirstName, Is.EqualTo("Ana"));
+            Assert.That(vm.FirstName, Is.EqualTo("Jhunalyn"));
             Assert.That(vm.ActiveListingsCount, Is.EqualTo(2));
             Assert.That(vm.OpenRequestsCount, Is.EqualTo(1));
             Assert.That(vm.UnreadMessagesCount, Is.EqualTo(2));
@@ -160,55 +157,46 @@ namespace Dormasa.Tests
         [Test]
         public async Task ApproveRequestAsync_LastAvailableSlot_MarksRequestApprovedAndListingFull()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (ana, activeDorm, _, request) = await SeedLandlordPortfolioAsync(db);
+            var (landlord, activeListing, _, request) = await SeedLandlordPortfolioAsync(db);
             var service = new LandlordService(db);
 
-            // Act
-            var result = await service.ApproveRequestAsync(ana.Id, request.Id);
+            var result = await service.ApproveRequestAsync(landlord.Id, request.Id);
             RentalRequest updatedReq = await db.RentalRequests.FirstAsync(r => r.Id == request.Id);
-            Accommodation updatedDorm = await db.Accommodations.FirstAsync(a => a.Id == activeDorm.Id);
+            Accommodation updatedListing = await db.Accommodations.FirstAsync(a => a.Id == activeListing.Id);
 
-            // Assert
             Assert.That(result.Success, Is.True);
             Assert.That(updatedReq.Status, Is.EqualTo("Approved"));
-            Assert.That(updatedDorm.AvailableSlots, Is.EqualTo(0));
-            Assert.That(updatedDorm.ListingStatus, Is.EqualTo("Full"));
-            Assert.That(updatedDorm.IsActive, Is.False);
+            Assert.That(updatedListing.AvailableSlots, Is.EqualTo(0));
+            Assert.That(updatedListing.ListingStatus, Is.EqualTo("Full"));
+            Assert.That(updatedListing.IsActive, Is.False);
         }
 
         [Test]
         public async Task DeclineRequestAsync_ValidPendingRequest_MarksDeclinedWithoutChangingSlots()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (ana, activeDorm, _, request) = await SeedLandlordPortfolioAsync(db);
+            var (landlord, activeListing, _, request) = await SeedLandlordPortfolioAsync(db);
             var service = new LandlordService(db);
 
-            // Act
-            var result = await service.DeclineRequestAsync(ana.Id, request.Id);
+            var result = await service.DeclineRequestAsync(landlord.Id, request.Id);
             RentalRequest updatedReq = await db.RentalRequests.FirstAsync(r => r.Id == request.Id);
-            Accommodation updatedDorm = await db.Accommodations.FirstAsync(a => a.Id == activeDorm.Id);
+            Accommodation updatedListing = await db.Accommodations.FirstAsync(a => a.Id == activeListing.Id);
 
-            // Assert
             Assert.That(result.Success, Is.True);
             Assert.That(updatedReq.Status, Is.EqualTo("Declined"));
-            Assert.That(updatedDorm.AvailableSlots, Is.EqualTo(1));
+            Assert.That(updatedListing.AvailableSlots, Is.EqualTo(1));
         }
 
         [Test]
         public async Task DeleteListingAsync_OwnedDraftListing_RemovesListingFromDatabase()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (ana, _, draftStudio, _) = await SeedLandlordPortfolioAsync(db);
+            var (landlord, _, draftStudio, _) = await SeedLandlordPortfolioAsync(db);
             var service = new LandlordService(db);
 
-            // Act
-            bool deleted = await service.DeleteListingAsync(ana.Id, draftStudio.Id);
+            bool deleted = await service.DeleteListingAsync(landlord.Id, draftStudio.Id);
 
-            // Assert
             Assert.That(deleted, Is.True);
             Assert.That(await db.Accommodations.CountAsync(), Is.EqualTo(2));
         }

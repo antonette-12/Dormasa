@@ -19,11 +19,16 @@ namespace Dormasa.Web.Services
 
         private readonly ApplicationDbContext _db;
         private readonly IAuthService _authService;
+        private readonly IEmailVerificationService? _emailVerificationService;
 
-        public SettingsService(ApplicationDbContext db, IAuthService authService)
+        public SettingsService(
+            ApplicationDbContext db,
+            IAuthService authService,
+            IEmailVerificationService? emailVerificationService = null)
         {
             _db = db;
             _authService = authService;
+            _emailVerificationService = emailVerificationService;
         }
 
         public async Task<SettingsViewModel?> GetSettingsAsync(int userId)
@@ -57,8 +62,8 @@ namespace Dormasa.Web.Services
                 .FirstOrDefaultAsync();
 
             string verificationStatus;
-            string verifiedIdType = "Driver's license";
-            string approvedDateLabel = "Dec 3, 2026";
+            string verifiedIdType = "Valid ID";
+            string approvedDateLabel = user.CreatedAt.ToLocalTime().ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
             string? rejectionReason = null;
 
             if (user.IsIdVerified)
@@ -264,6 +269,20 @@ namespace Dormasa.Web.Services
                 return (false, "New password and confirmation do not match.");
             }
 
+            if (_emailVerificationService != null)
+            {
+                var (codeValid, codeError) = await _emailVerificationService.VerifyCodeAsync(
+                    user.Email,
+                    input.VerificationCode,
+                    "ChangePassword",
+                    consumeOnMatch: true);
+
+                if (!codeValid)
+                {
+                    return (false, codeError ?? "Enter a valid 6-digit email verification code to change your password.");
+                }
+            }
+
             user.PasswordHash = _authService.HashPassword(newPwd);
             await _db.SaveChangesAsync();
 
@@ -315,7 +334,7 @@ namespace Dormasa.Web.Services
                     .Where(c =>
                         c.StudentId == userId ||
                         c.LandlordId == userId ||
-                        ownedAccommodationIds.Contains(c.AccommodationId))
+                        (c.AccommodationId.HasValue && ownedAccommodationIds.Contains(c.AccommodationId.Value)))
                     .ToListAsync();
 
                 List<int> linkedConvIds = linkedConversations.Select(c => c.Id).ToList();
@@ -341,6 +360,15 @@ namespace Dormasa.Web.Services
                 if (linkedRequests.Count > 0)
                 {
                     _db.RentalRequests.RemoveRange(linkedRequests);
+                }
+
+                List<ViewingBooking> linkedViewings = await _db.ViewingBookings
+                    .Where(v => v.StudentId == userId || v.LandlordId == userId || ownedAccommodationIds.Contains(v.AccommodationId))
+                    .ToListAsync();
+
+                if (linkedViewings.Count > 0)
+                {
+                    _db.ViewingBookings.RemoveRange(linkedViewings);
                 }
 
                 if (ownedAccommodationIds.Count > 0)

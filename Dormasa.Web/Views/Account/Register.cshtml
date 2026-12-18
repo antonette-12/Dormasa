@@ -47,7 +47,11 @@
                     </ol>
                 </div>
 
-                <div aria-hidden="true"></div>
+                <footer>
+                    <p class="hero-etymology">
+                        Dormasa comes from <strong>dorm para sa masa</strong>: a place for everyone.
+                    </p>
+                </footer>
             </aside>
 
             <section class="col-12 col-lg-6 auth-panel">
@@ -57,7 +61,7 @@
                         <p class="login-subtitle mb-3">Tell us who you are and we'll get you set up.</p>
                     </header>
 
-                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var globalErrors) && globalErrors.Errors.Count > 0)
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var globalErrors) && globalErrors != null && globalErrors.Errors.Count > 0)
                     {
                         <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
                             @foreach (var err in globalErrors.Errors)
@@ -68,6 +72,8 @@
                     }
 
                     <form asp-controller="Account" asp-action="Register" method="post" novalidate>
+                        <input type="hidden" asp-for="CodeSent" id="codeSentFlagInput" />
+
                         <div class="mb-3">
                             <span class="form-label auth-label d-block">I am a</span>
                             <div class="role-grid">
@@ -114,7 +120,7 @@
                             <input asp-for="FullName"
                                    type="text"
                                    class="form-control auth-input"
-                                   placeholder="Juan Dela Cruz"
+                                   placeholder="Enter your full name"
                                    autocomplete="name"
                                    required />
                             <span asp-validation-for="FullName" class="text-danger small d-block mt-1"></span>
@@ -125,7 +131,7 @@
                             <input asp-for="Email"
                                    type="email"
                                    class="form-control auth-input"
-                                   placeholder="name@school.edu"
+                                   placeholder="Enter email address"
                                    autocomplete="email"
                                    required />
                             <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
@@ -152,6 +158,47 @@
                                    autocomplete="new-password"
                                    required />
                             <span asp-validation-for="Password" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="VerificationCode" class="form-label auth-label">Email verification code</label>
+                            <div class="verification-code-row">
+                                <input asp-for="VerificationCode"
+                                       type="text"
+                                       id="verificationCodeInput"
+                                       inputmode="numeric"
+                                       maxlength="6"
+                                       class="form-control auth-input verification-code-input"
+                                       placeholder="Enter code"
+                                       autocomplete="one-time-code"
+                                       required />
+                                <button type="button"
+                                        id="sendVerificationCodeBtn"
+                                        data-purpose="Register"
+                                        class="btn-send-code">
+                                    <svg id="sendCodeClockIcon" class="d-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 15 14"></polyline>
+                                    </svg>
+                                    <span id="sendCodeBtnLabel">@(Model.CodeSent ? "Resend code" : "Send code")</span>
+                                </button>
+                            </div>
+
+                            <div id="codeSentFeedbackBox" class="code-sent-feedback @(Model.CodeSent ? "" : "d-none")">
+                                <div class="code-sent-status">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                    </svg>
+                                    <span>Code sent. Check your email inbox.</span>
+                                </div>
+                                <div class="code-sent-hint">
+                                    We sent a 6-digit code to your email. It expires in 10 minutes. Didn't get it? Check your spam folder.
+                                </div>
+                            </div>
+
+                            <span id="codeClientErrorText" class="text-danger small d-none d-block mt-1"></span>
+                            <span asp-validation-for="VerificationCode" class="text-danger small d-block mt-1"></span>
                         </div>
 
                         <div class="my-3">

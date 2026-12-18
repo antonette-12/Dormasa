@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const saveDraftBtn = document.getElementById("saveDraftBtn");
     const submitActionInput = document.getElementById("submitActionInput");
 
-    let lastSharedBeds = bedsInput && bedsInput.value ? bedsInput.value : "4";
+    let lastSharedBeds = bedsInput && bedsInput.value ? bedsInput.value : "";
 
     function getSelectedRadioValue(groupName) {
         const checked = form.querySelector("input[type='radio'][name='" + groupName + "']:checked");
@@ -74,9 +74,9 @@ document.addEventListener("DOMContentLoaded", function () {
             bedsInput.disabled = false;
             bedsInput.readOnly = false;
             bedsInput.classList.remove("is-locked");
-            bedsInput.placeholder = "e.g. 4";
-            if (!bedsInput.value) {
-                bedsInput.value = lastSharedBeds || "4";
+            bedsInput.placeholder = "Enter beds per room";
+            if (!bedsInput.value && lastSharedBeds) {
+                bedsInput.value = lastSharedBeds;
             }
             if (bedsLockBadge) {
                 bedsLockBadge.classList.add("d-none");
@@ -457,16 +457,16 @@ document.addEventListener("DOMContentLoaded", function () {
     function evaluateReadiness() {
         const titleOk = Boolean(titleInput && titleInput.value.trim().length > 0);
         const isPrivateRoom = getSelectedRadioValue("RoomType") === "Private";
-        const bedsVal = parseInt(bedsInput ? bedsInput.value : "1", 10);
+        const bedsVal = parseInt(bedsInput ? bedsInput.value : "", 10);
         const basicsReady = titleOk && (isPrivateRoom || (!isNaN(bedsVal) && bedsVal >= 1));
 
         const addrText = addressInput ? addressInput.value.trim() : "";
         const distVal = parseInt(distanceInput ? distanceInput.value : "0", 10);
         const locationReady = addrText.length > 0 && !isNaN(distVal) && distVal >= 0;
 
-        const rentVal = parseFloat(rentInput ? rentInput.value : "0");
-        const totalSlots = parseInt(totalSlotsInput ? totalSlotsInput.value : "0", 10);
-        const availSlots = parseInt(availSlotsInput ? availSlotsInput.value : "0", 10);
+        const rentVal = parseFloat(rentInput ? rentInput.value : "");
+        const totalSlots = parseInt(totalSlotsInput ? totalSlotsInput.value : "", 10);
+        const availSlots = parseInt(availSlotsInput ? availSlotsInput.value : "", 10);
         const priceReady = !isNaN(rentVal) && rentVal > 0 &&
             !isNaN(totalSlots) && totalSlots >= 1 &&
             !isNaN(availSlots) && availSlots >= 0 && availSlots <= totalSlots;
@@ -492,7 +492,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const descReady = descTrimLen > 0;
 
-        setChecklistItem("basics", basicsReady, "Add a listing title");
+        const basicsHint = !titleOk
+            ? "Add a listing title"
+            : "Set beds per room";
+
+        setChecklistItem("basics", basicsReady, basicsHint);
         setChecklistItem("location", locationReady, "Add your street address");
         setChecklistItem("price", priceReady, "Set rent and valid slots");
         setChecklistItem("photos", photosReady, totalPhotoCount + " of 3 added");

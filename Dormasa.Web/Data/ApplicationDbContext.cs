@@ -20,6 +20,9 @@ namespace Dormasa.Web.Data
         public DbSet<TenantReview> TenantReviews { get; set; }
         public DbSet<RentalRequest> RentalRequests { get; set; }
         public DbSet<UserNotification> Notifications { get; set; }
+        public DbSet<ViewingBooking> ViewingBookings { get; set; }
+        public DbSet<LandlordViewingSetting> LandlordViewingSettings { get; set; }
+        public DbSet<EmailVerificationCode> EmailVerificationCodes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -148,6 +151,7 @@ namespace Dormasa.Web.Data
                 entity.HasOne(c => c.Accommodation)
                     .WithMany()
                     .HasForeignKey(c => c.AccommodationId)
+                    .IsRequired(false)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -225,6 +229,77 @@ namespace Dormasa.Web.Data
                     .WithMany()
                     .HasForeignKey(n => n.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ViewingBooking>(entity =>
+            {
+                entity.ToTable("ViewingBookings", t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_ViewingBookings_Status",
+                        "[Status] IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Declined')");
+                    t.HasCheckConstraint(
+                        "CK_ViewingBookings_Visitors",
+                        "[VisitorCount] >= 1 AND [VisitorCount] <= 3");
+                });
+
+                entity.Property(v => v.VisitorCount).HasDefaultValue(1);
+                entity.Property(v => v.Status).HasDefaultValue("Pending");
+                entity.Property(v => v.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+
+                entity.HasOne(v => v.Accommodation)
+                    .WithMany()
+                    .HasForeignKey(v => v.AccommodationId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(v => v.Student)
+                    .WithMany()
+                    .HasForeignKey(v => v.StudentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(v => v.Landlord)
+                    .WithMany()
+                    .HasForeignKey(v => v.LandlordId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<LandlordViewingSetting>(entity =>
+            {
+                entity.ToTable("LandlordViewingSettings", t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_LandlordViewingSettings_Hours",
+                        "[StartHour] >= 6 AND [EndHour] <= 21 AND [StartHour] < [EndHour]");
+                    t.HasCheckConstraint(
+                        "CK_LandlordViewingSettings_Slots",
+                        "[SlotsPerHour] >= 1 AND [SlotsPerHour] <= 5");
+                });
+
+                entity.HasIndex(s => s.LandlordId).IsUnique();
+                entity.Property(s => s.StartHour).HasDefaultValue(9);
+                entity.Property(s => s.EndHour).HasDefaultValue(17);
+                entity.Property(s => s.IsSundayOpen).HasDefaultValue(false);
+                entity.Property(s => s.VisitLengthMinutes).HasDefaultValue(30);
+                entity.Property(s => s.SlotsPerHour).HasDefaultValue(1);
+
+                entity.HasOne(s => s.Landlord)
+                    .WithMany()
+                    .HasForeignKey(s => s.LandlordId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<EmailVerificationCode>(entity =>
+            {
+                entity.ToTable("EmailVerificationCodes", t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_EmailVerificationCodes_Purpose",
+                        "[Purpose] IN ('Login', 'Register')");
+                });
+
+                entity.HasIndex(e => new { e.Email, e.Purpose });
+                entity.Property(e => e.IsUsed).HasDefaultValue(false);
+                entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             });
         }
     }

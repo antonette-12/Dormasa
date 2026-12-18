@@ -1,0 +1,460 @@
+@model Dormasa.Web.ViewModels.StudentViewingsViewModel
+@{
+    ViewData["Title"] = "My viewings";
+    string tab = Model.SelectedTab;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/viewings.css" asp-append-version="true" />
+}
+
+<div class="viewings-page-wrap">
+    <header>
+        <h1 class="viewings-page-title">My viewings</h1>
+        <p class="viewings-page-subtitle">Places you've asked to see, and when.</p>
+    </header>
+
+    @if (TempData["ViewingSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mb-3" role="alert">@okMsg</div>
+    }
+    @if (TempData["ViewingError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@errMsg</div>
+    }
+
+    <nav class="viewings-filter-pills" aria-label="Filter viewings by status">
+        <a asp-controller="Viewings"
+           asp-action="Index"
+           asp-route-tab="Upcoming"
+           class="viewing-filter-pill @(tab == "Upcoming" ? "is-active" : "")">
+            @if (tab == "Upcoming")
+            {
+                <span aria-hidden="true">&#10003;</span>
+            }
+            <span>Upcoming (@Model.UpcomingCount)</span>
+        </a>
+
+        <a asp-controller="Viewings"
+           asp-action="Index"
+           asp-route-tab="Past"
+           class="viewing-filter-pill @(tab == "Past" ? "is-active" : "")">
+            @if (tab == "Past")
+            {
+                <span aria-hidden="true">&#10003;</span>
+            }
+            <span>Past (@Model.PastCount)</span>
+        </a>
+
+        <a asp-controller="Viewings"
+           asp-action="Index"
+           asp-route-tab="Cancelled"
+           class="viewing-filter-pill @(tab == "Cancelled" ? "is-active" : "")">
+            @if (tab == "Cancelled")
+            {
+                <span aria-hidden="true">&#10003;</span>
+            }
+            <span>Cancelled (@Model.CancelledCount)</span>
+        </a>
+    </nav>
+
+    @if (tab == "Upcoming")
+    {
+        if (Model.UpcomingItems.Count == 0 && Model.PastItems.Count == 0)
+        {
+            <section class="viewings-empty-card">
+                <h2 class="h5 fw-bold text-dark mb-2">No viewings scheduled yet</h2>
+                <p class="text-muted small mb-3">
+                    Open any listing and click <strong>Book a viewing</strong> to pick a date and time with the landlord.
+                </p>
+                <a asp-controller="Home" asp-action="Index" class="btn-viewing-navy">
+                    Browse places
+                </a>
+            </section>
+        }
+        else
+        {
+            @if (Model.UpcomingItems.Count == 0)
+            {
+                <section class="viewings-empty-card mb-3">
+                    <div class="fw-bold text-dark mb-1">No upcoming viewings</div>
+                    <div class="text-muted small">Any new viewing requests you send will appear here.</div>
+                </section>
+            }
+            else
+            {
+                <div class="student-viewings-stack">
+                    @foreach (var item in Model.UpcomingItems)
+                    {
+                        <article class="student-viewing-card">
+                            <div class="student-viewing-left">
+                                <div class="viewing-date-badge" aria-label="@item.MonthAbbr @item.DayNumber @item.DayOfWeekShort">
+                                    <span class="viewing-date-month">@item.MonthAbbr</span>
+                                    <span class="viewing-date-day">@item.DayNumber</span>
+                                    <span class="viewing-date-dow">@item.DayOfWeekShort</span>
+                                </div>
+
+                                <div class="viewing-card-thumb">
+                                    @if (!string.IsNullOrWhiteSpace(item.CoverPhotoUrl))
+                                    {
+                                        <img src="@item.CoverPhotoUrl" alt="@item.AccommodationTitle" />
+                                    }
+                                    else
+                                    {
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                            <polyline points="21 15 16 10 5 21"></polyline>
+                                        </svg>
+                                    }
+                                </div>
+
+                                <div>
+                                    <div class="viewing-card-title-row">
+                                        <a asp-controller="Listings"
+                                           asp-action="Details"
+                                           asp-route-id="@item.AccommodationId"
+                                           class="viewing-card-title">
+                                            @item.AccommodationTitle
+                                        </a>
+
+                                        @if (item.Status == "Confirmed")
+                                        {
+                                            <span class="viewing-status-badge viewing-status-confirmed">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                    <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                                </svg>
+                                                <span>Confirmed</span>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="viewing-status-badge viewing-status-pending">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                    <polyline points="12 6 12 12 15 14"></polyline>
+                                                </svg>
+                                                <span>Pending</span>
+                                            </span>
+                                        }
+                                    </div>
+
+                                    <div class="viewing-time-visitors-line">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 15 14"></polyline>
+                                        </svg>
+                                        <span>@item.TimeSlot &middot; @item.VisitorLabel</span>
+                                    </div>
+
+                                    @if (item.Status == "Confirmed")
+                                    {
+                                        <div class="viewing-sub-meta">
+                                            <span>With @item.LandlordShortName</span>
+                                            @if (item.IsLandlordVerified)
+                                            {
+                                                <span class="viewing-verified-inline">&middot; &#10003; Verified landlord</span>
+                                            }
+                                        </div>
+                                        <div class="viewing-id-reminder">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                                <path d="M9 12l2 2 4-4"></path>
+                                            </svg>
+                                            <span>Bring a valid ID.</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="viewing-sub-meta">
+                                            Waiting for @item.LandlordShortName to confirm
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="student-viewing-actions">
+                                <form asp-controller="Viewings" asp-action="Message" method="post" class="m-0">
+                                    <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                    <button type="submit" class="btn-viewing-outline">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                        </svg>
+                                        <span>Message</span>
+                                    </button>
+                                </form>
+
+                                @if (item.Status == "Confirmed")
+                                {
+                                    <a asp-controller="Viewings"
+                                       asp-action="Book"
+                                       asp-route-id="@item.AccommodationId"
+                                       asp-route-rescheduleId="@item.BookingId"
+                                       class="btn-viewing-outline">
+                                        Reschedule
+                                    </a>
+
+                                    <form asp-controller="Viewings" asp-action="Cancel" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <input type="hidden" name="tab" value="Upcoming" />
+                                        <button type="submit" class="btn-viewing-cancel">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-controller="Viewings" asp-action="Cancel" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <input type="hidden" name="tab" value="Upcoming" />
+                                        <button type="submit" class="btn-viewing-cancel">Cancel request</button>
+                                    </form>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+
+            @if (Model.PastItems.Count > 0)
+            {
+                <h2 class="viewings-section-heading">Past viewings</h2>
+                <div class="student-viewings-stack">
+                    @foreach (var past in Model.PastItems)
+                    {
+                        <article class="student-viewing-card">
+                            <div class="student-viewing-left">
+                                <div class="viewing-date-badge">
+                                    <span class="viewing-date-month">@past.MonthAbbr</span>
+                                    <span class="viewing-date-day">@past.DayNumber</span>
+                                    <span class="viewing-date-dow">@past.DayOfWeekShort</span>
+                                </div>
+
+                                <div class="viewing-card-thumb">
+                                    @if (!string.IsNullOrWhiteSpace(past.CoverPhotoUrl))
+                                    {
+                                        <img src="@past.CoverPhotoUrl" alt="@past.AccommodationTitle" />
+                                    }
+                                    else
+                                    {
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                            <polyline points="21 15 16 10 5 21"></polyline>
+                                        </svg>
+                                    }
+                                </div>
+
+                                <div>
+                                    <div class="viewing-card-title-row">
+                                        <a asp-controller="Listings"
+                                           asp-action="Details"
+                                           asp-route-id="@past.AccommodationId"
+                                           class="viewing-card-title">
+                                            @past.AccommodationTitle
+                                        </a>
+                                        <span class="viewing-status-badge viewing-status-completed">
+                                            <span>&#10003;</span>
+                                            <span>Completed</span>
+                                        </span>
+                                    </div>
+
+                                    <div class="viewing-time-visitors-line">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 15 14"></polyline>
+                                        </svg>
+                                        <span>@past.TimeSlot &middot; @past.VisitorLabel</span>
+                                    </div>
+
+                                    <div class="viewing-sub-meta">You visited this place</div>
+                                </div>
+                            </div>
+
+                            <div class="student-viewing-actions">
+                                <form asp-controller="Listings"
+                                      asp-action="RequestToRent"
+                                      asp-route-id="@past.AccommodationId"
+                                      method="post"
+                                      class="m-0">
+                                    <button type="submit" class="btn-viewing-navy">Request to rent</button>
+                                </form>
+
+                                <a asp-controller="Listings"
+                                   asp-action="Details"
+                                   asp-route-id="@past.AccommodationId"
+                                   class="btn-viewing-outline">
+                                    View listing
+                                </a>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        }
+    }
+    else if (tab == "Past")
+    {
+        if (Model.PastItems.Count == 0)
+        {
+            <section class="viewings-empty-card">
+                <div class="fw-bold text-dark mb-1">No past viewings yet</div>
+                <div class="text-muted small">Completed property visits will appear here.</div>
+            </section>
+        }
+        else
+        {
+            <div class="student-viewings-stack">
+                @foreach (var past in Model.PastItems)
+                {
+                    <article class="student-viewing-card">
+                        <div class="student-viewing-left">
+                            <div class="viewing-date-badge">
+                                <span class="viewing-date-month">@past.MonthAbbr</span>
+                                <span class="viewing-date-day">@past.DayNumber</span>
+                                <span class="viewing-date-dow">@past.DayOfWeekShort</span>
+                            </div>
+
+                            <div class="viewing-card-thumb">
+                                @if (!string.IsNullOrWhiteSpace(past.CoverPhotoUrl))
+                                {
+                                    <img src="@past.CoverPhotoUrl" alt="@past.AccommodationTitle" />
+                                }
+                                else
+                                {
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                }
+                            </div>
+
+                            <div>
+                                <div class="viewing-card-title-row">
+                                    <a asp-controller="Listings"
+                                       asp-action="Details"
+                                       asp-route-id="@past.AccommodationId"
+                                       class="viewing-card-title">
+                                        @past.AccommodationTitle
+                                    </a>
+                                    <span class="viewing-status-badge viewing-status-completed">
+                                        <span>&#10003;</span>
+                                        <span>Completed</span>
+                                    </span>
+                                </div>
+
+                                <div class="viewing-time-visitors-line">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <polyline points="12 6 12 12 15 14"></polyline>
+                                    </svg>
+                                    <span>@past.TimeSlot &middot; @past.VisitorLabel</span>
+                                </div>
+
+                                <div class="viewing-sub-meta">You visited this place</div>
+                            </div>
+                        </div>
+
+                        <div class="student-viewing-actions">
+                            <form asp-controller="Listings"
+                                  asp-action="RequestToRent"
+                                  asp-route-id="@past.AccommodationId"
+                                  method="post"
+                                  class="m-0">
+                                <button type="submit" class="btn-viewing-navy">Request to rent</button>
+                            </form>
+
+                            <a asp-controller="Listings"
+                               asp-action="Details"
+                               asp-route-id="@past.AccommodationId"
+                               class="btn-viewing-outline">
+                                View listing
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        if (Model.CancelledItems.Count == 0)
+        {
+            <section class="viewings-empty-card">
+                <div class="fw-bold text-dark mb-1">No cancelled viewings</div>
+                <div class="text-muted small">Cancelled or declined viewing requests will appear here.</div>
+            </section>
+        }
+        else
+        {
+            <div class="student-viewings-stack">
+                @foreach (var item in Model.CancelledItems)
+                {
+                    <article class="student-viewing-card">
+                        <div class="student-viewing-left">
+                            <div class="viewing-date-badge">
+                                <span class="viewing-date-month">@item.MonthAbbr</span>
+                                <span class="viewing-date-day">@item.DayNumber</span>
+                                <span class="viewing-date-dow">@item.DayOfWeekShort</span>
+                            </div>
+
+                            <div class="viewing-card-thumb">
+                                @if (!string.IsNullOrWhiteSpace(item.CoverPhotoUrl))
+                                {
+                                    <img src="@item.CoverPhotoUrl" alt="@item.AccommodationTitle" />
+                                }
+                                else
+                                {
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                }
+                            </div>
+
+                            <div>
+                                <div class="viewing-card-title-row">
+                                    <a asp-controller="Listings"
+                                       asp-action="Details"
+                                       asp-route-id="@item.AccommodationId"
+                                       class="viewing-card-title">
+                                        @item.AccommodationTitle
+                                    </a>
+                                    <span class="viewing-status-badge viewing-status-cancelled">
+                                        <span>&times;</span>
+                                        <span>@item.Status</span>
+                                    </span>
+                                </div>
+
+                                <div class="viewing-time-visitors-line">
+                                    <span>@item.TimeSlot &middot; @item.VisitorLabel</span>
+                                </div>
+
+                                <div class="viewing-sub-meta">
+                                    @(item.Status == "Declined" ? $"Declined by {item.LandlordShortName}" : "Cancelled")
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="student-viewing-actions">
+                            <a asp-controller="Viewings"
+                               asp-action="Book"
+                               asp-route-id="@item.AccommodationId"
+                               class="btn-viewing-navy">
+                                Book another time
+                            </a>
+
+                            <a asp-controller="Listings"
+                               asp-action="Details"
+                               asp-route-id="@item.AccommodationId"
+                               class="btn-viewing-outline">
+                                View listing
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+</div>

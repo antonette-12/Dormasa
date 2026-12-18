@@ -7,7 +7,7 @@ namespace Dormasa.Web.ViewModels
         public int RequestId { get; set; }
         public int StudentId { get; set; }
         public string StudentPublicName { get; set; } = string.Empty;
-        public string StudentInitials { get; set; } = "JD";
+        public string StudentInitials { get; set; } = string.Empty;
         public bool StudentIsVerified { get; set; }
         public int AccommodationId { get; set; }
         public string AccommodationTitle { get; set; } = string.Empty;
@@ -16,7 +16,8 @@ namespace Dormasa.Web.ViewModels
 
     public class LandlordDashboardViewModel
     {
-        public string FirstName { get; set; } = "Ana";
+        public string FirstName { get; set; } = string.Empty;
+        public bool IsLandlordVerified { get; set; } = true;
         public int ActiveListingsCount { get; set; }
         public int OpenRequestsCount { get; set; }
         public int UnreadMessagesCount { get; set; }

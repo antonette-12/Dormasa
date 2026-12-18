@@ -4,13 +4,18 @@
 @inject ILandlordService LandlordNavService
 @inject IAdminService AdminNavService
 @inject INotificationService NotificationNavService
+@inject IViewingService ViewingNavService
 @{
     string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
     bool isAdmin = User.IsInRole("Admin");
     bool isLandlord = User.IsInRole("Landlord");
-    bool isBrowseActive = currentController == "Home" || currentController == "Listings";
+    bool isBrowseActive = currentController == "Home" ||
+        currentController == "Listings" ||
+        (currentController == "Viewings" && currentAction == "Book");
+    bool isStudentViewingsActive = currentController == "Viewings" && currentAction == "Index";
+    bool isLandlordBookingsActive = currentController == "Viewings" && currentAction == "Bookings";
     bool isAdminQueueActive = currentController == "Admin" &&
         (currentAction == "VerificationQueue" || currentAction == "ReviewVerification");
     bool isAdminListingsActive = currentController == "Admin" &&
@@ -23,6 +28,7 @@
     string? navPhotoUrl = User.FindFirst("ProfilePhotoUrl")?.Value;
 
     int navUnreadCount = 0;
+    int navPendingBookings = 0;
     int navPendingVerifications = 0;
     NotificationBellViewModel bellSummary = new();
 
@@ -37,6 +43,7 @@
         else if (isLandlord)
         {
             navUnreadCount = await LandlordNavService.GetUnreadMessageCountAsync(navUserId);
+            navPendingBookings = await ViewingNavService.GetPendingCountForLandlordAsync(navUserId);
         }
     }
 }
@@ -111,6 +118,17 @@
                                class="dormasa-nav-link @(currentController == "Landlord" && currentAction == "Dashboard" ? "is-active" : "")">
                                 Dashboard
                             </a>
+                            <a asp-controller="Viewings"
+                               asp-action="Bookings"
+                               class="dormasa-nav-link d-inline-flex align-items-center gap-2 @(isLandlordBookingsActive ? "is-active" : "")">
+                                <span>Bookings</span>
+                                @if (navPendingBookings > 0)
+                                {
+                                    <span style="background: #F3A21E; color: #121D33; font-size: 0.72rem; font-weight: 800; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;">
+                                        @navPendingBookings
+                                    </span>
+                                }
+                            </a>
                             <a asp-controller="Landlord"
                                asp-action="PostListing"
                                asp-route-id=""
@@ -153,6 +171,11 @@
                                id="navCompareLink"
                                class="dormasa-nav-link @(currentController == "Compare" ? "is-active" : "")">
                                 Compare
+                            </a>
+                            <a asp-controller="Viewings"
+                               asp-action="Index"
+                               class="dormasa-nav-link @(isStudentViewingsActive ? "is-active" : "")">
+                                Viewings
                             </a>
                             <a asp-controller="Messages"
                                asp-action="Index"

@@ -68,6 +68,7 @@ namespace Dormasa.Web.Controllers
             {
                 PostListingViewModel? meta = await _landlordService.GetPostListingModelAsync(landlordId);
                 model.Universities = meta?.Universities ?? new();
+                model.IsLandlordVerified = meta?.IsLandlordVerified ?? true;
                 ModelState.AddModelError(string.Empty, errorMessage ?? "Unable to save listing.");
                 return View(model);
             }
@@ -134,7 +135,11 @@ namespace Dormasa.Web.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            await _landlordService.ToggleDraftStatusAsync(landlordId, id);
+            bool toggled = await _landlordService.ToggleDraftStatusAsync(landlordId, id);
+            if (!toggled)
+            {
+                TempData["DashboardError"] = "Please verify your ID before publishing a listing.";
+            }
             return RedirectToAction(nameof(Dashboard));
         }
 

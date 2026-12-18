@@ -50,8 +50,8 @@ namespace Dormasa.Tests
 
             var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Antonette Reyes",
+                Email = "reyesantonette556@gmail.com",
                 PasswordHash = passHash,
                 Role = "Student",
                 IsIdVerified = true,
@@ -60,8 +60,8 @@ namespace Dormasa.Tests
 
             var landlord = new AppUser
             {
-                FullName = "Ana Reyes",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = passHash,
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -70,8 +70,8 @@ namespace Dormasa.Tests
 
             var pendingStudent = new AppUser
             {
-                FullName = "Bea Soriano",
-                Email = "bea.s@school.edu",
+                FullName = "Kyuzhel Manginday",
+                Email = "kyuzhel.manginday@gmail.com",
                 PasswordHash = passHash,
                 Role = "Student",
                 IsIdVerified = false,
@@ -80,8 +80,8 @@ namespace Dormasa.Tests
 
             var suspendedStudent = new AppUser
             {
-                FullName = "Mark Tolentino",
-                Email = "mark@school.edu",
+                FullName = "Keanu Reeves",
+                Email = "keanu.reeves@gmail.com",
                 PasswordHash = passHash,
                 Role = "Student",
                 IsIdVerified = true,
@@ -102,9 +102,9 @@ namespace Dormasa.Tests
             {
                 UserId = pendingStudent.Id,
                 IdType = "PhilSys National ID",
-                FrontFilePath = "seed/f.jpg",
-                BackFilePath = "seed/b.jpg",
-                SelfieFilePath = "seed/s.jpg",
+                FrontFilePath = "verified/f.jpg",
+                BackFilePath = "verified/b.jpg",
+                SelfieFilePath = "verified/s.jpg",
                 Status = "Pending",
                 IsResubmitted = true,
                 SubmittedAt = DateTime.UtcNow.AddHours(-3)
@@ -114,15 +114,15 @@ namespace Dormasa.Tests
             {
                 UniversityId = campus.Id,
                 LandlordId = landlord.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4500m,
+                Title = "Studio Type Apartment",
+                AccommodationType = "Apartment",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 7500m,
                 DistanceMeters = 250,
-                Address = "Teresa St., Sta. Mesa",
-                AvailableSlots = 3,
-                TotalSlots = 12,
+                Address = "1920 Road 5, Sta. Mesa, Manila",
+                AvailableSlots = 2,
+                TotalSlots = 4,
                 ListingStatus = "Active",
                 IsActive = true
             };
@@ -149,14 +149,14 @@ namespace Dormasa.Tests
             Assert.That(vm.SuspendedCount, Is.EqualTo(1));
             Assert.That(vm.VerifiedCount, Is.EqualTo(3));
 
-            AdminUserRowViewModel anaRow = vm.Items.First(i => i.Email == "ana.r@dormasa.ph");
-            AdminUserRowViewModel beaRow = vm.Items.First(i => i.Email == "bea.s@school.edu");
-            AdminUserRowViewModel markRow = vm.Items.First(i => i.Email == "mark@school.edu");
+            AdminUserRowViewModel landlordRow = vm.Items.First(i => i.Email == "jhunalyn.batumbakal@gmail.com");
+            AdminUserRowViewModel pendingRow = vm.Items.First(i => i.Email == "kyuzhel.manginday@gmail.com");
+            AdminUserRowViewModel suspendedRow = vm.Items.First(i => i.Email == "keanu.reeves@gmail.com");
 
-            Assert.That(anaRow.ActivityLabel, Is.EqualTo("1 listing"));
-            Assert.That(beaRow.VerificationStatus, Is.EqualTo("Pending"));
-            Assert.That(beaRow.ActivityLabel, Is.EqualTo("Resubmitted ID"));
-            Assert.That(markRow.ActivityLabel, Is.EqualTo("2 reports against them"));
+            Assert.That(landlordRow.ActivityLabel, Is.EqualTo("1 listing"));
+            Assert.That(pendingRow.VerificationStatus, Is.EqualTo("Pending"));
+            Assert.That(pendingRow.ActivityLabel, Is.EqualTo("Resubmitted ID"));
+            Assert.That(suspendedRow.ActivityLabel, Is.EqualTo("2 reports against them"));
         }
 
         [Test]
@@ -165,10 +165,10 @@ namespace Dormasa.Tests
             AdminUsersViewModel pendingOnly = await _adminService.GetAdminUsersAsync(
                 tab: "Students",
                 verification: "Pending",
-                searchQuery: "bea.s@school.edu");
+                searchQuery: "kyuzhel.manginday@gmail.com");
 
             Assert.That(pendingOnly.Items.Count, Is.EqualTo(1));
-            Assert.That(pendingOnly.Items[0].ShortName, Is.EqualTo("Bea S."));
+            Assert.That(pendingOnly.Items[0].ShortName, Is.EqualTo("Kyuzhel M."));
         }
 
         [Test]
@@ -187,7 +187,7 @@ namespace Dormasa.Tests
 
             Assert.That(suspendOk, Is.True);
 
-            AppUser? loginAttempt = await _authService.AuthenticateAsync("ana.r@dormasa.ph", "Dormasa@123");
+            AppUser? loginAttempt = await _authService.AuthenticateAsync("jhunalyn.batumbakal@gmail.com", "Dormasa@123");
             Assert.That(loginAttempt, Is.Null);
 
             Accommodation pausedListing = await _db.Accommodations.FirstAsync(a => a.Id == _listingId);
@@ -203,15 +203,15 @@ namespace Dormasa.Tests
             var (restoreOk, _) = await _adminService.RestoreUserAsync(_landlordId);
             Assert.That(restoreOk, Is.True);
 
-            AppUser? loginAfterRestore = await _authService.AuthenticateAsync("ana.r@dormasa.ph", "Dormasa@123");
+            AppUser? loginAfterRestore = await _authService.AuthenticateAsync("jhunalyn.batumbakal@gmail.com", "Dormasa@123");
             Assert.That(loginAfterRestore, Is.Not.Null);
 
             Accommodation resumedListing = await _db.Accommodations.FirstAsync(a => a.Id == _listingId);
             Assert.That(resumedListing.ListingStatus, Is.EqualTo("Active"));
             Assert.That(resumedListing.IsActive, Is.True);
 
-            var (restoreMarkOk, _) = await _adminService.RestoreUserAsync(_suspendedStudentId);
-            Assert.That(restoreMarkOk, Is.True);
+            var (restoreStudentOk, _) = await _adminService.RestoreUserAsync(_suspendedStudentId);
+            Assert.That(restoreStudentOk, Is.True);
         }
     }
 }

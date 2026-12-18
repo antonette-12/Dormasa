@@ -22,8 +22,8 @@ namespace Dormasa.Tests
         {
             var landlord = new AppUser
             {
-                FullName = "Maria Santos",
-                Email = "landlord@dormasa.ph",
+                FullName = "Magtanggol Gatdula",
+                Email = "magtanggol.gatdula@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -46,7 +46,7 @@ namespace Dormasa.Tests
                 {
                     UniversityId = pup.Id,
                     LandlordId = landlord.Id,
-                    Title = "Mabini Bedspaces",
+                    Title = "Sta. Mesa Bedspace",
                     AccommodationType = "Bedspace",
                     DormType = "Male-only",
                     RoomType = "Shared",
@@ -54,14 +54,14 @@ namespace Dormasa.Tests
                     DistanceMeters = 400,
                     Address = "Mabini St.",
                     AverageRating = 4.6m,
-                    ReviewCount = 38,
+                    ReviewCount = 10,
                     IsTopRated = true
                 },
                 new Accommodation
                 {
                     UniversityId = pup.Id,
                     LandlordId = landlord.Id,
-                    Title = "Sampaguita Dorm",
+                    Title = "Teresa Condo Unit",
                     AccommodationType = "Condo unit",
                     DormType = "Female-only",
                     RoomType = "Shared",
@@ -69,14 +69,14 @@ namespace Dormasa.Tests
                     DistanceMeters = 250,
                     Address = "Teresa St.",
                     AverageRating = 4.8m,
-                    ReviewCount = 52,
+                    ReviewCount = 12,
                     IsTopRated = true
                 },
                 new Accommodation
                 {
                     UniversityId = pup.Id,
                     LandlordId = landlord.Id,
-                    Title = "Narra Apartments",
+                    Title = "Pureza Apartment",
                     AccommodationType = "Apartment",
                     DormType = "Co-ed",
                     RoomType = "Private",
@@ -84,21 +84,21 @@ namespace Dormasa.Tests
                     DistanceMeters = 600,
                     Address = "Pureza St.",
                     AverageRating = 4.4m,
-                    ReviewCount = 19
+                    ReviewCount = 8
                 },
                 new Accommodation
                 {
                     UniversityId = pup.Id,
                     LandlordId = landlord.Id,
-                    Title = "Rizal Bedspace",
+                    Title = "Altura Bedspace",
                     AccommodationType = "Bedspace",
                     DormType = "Female-only",
                     RoomType = "Shared",
                     MonthlyRent = 3200m,
                     DistanceMeters = 1100,
-                    Address = "Old Sta. Mesa",
+                    Address = "Altura St.",
                     AverageRating = 3.9m,
-                    ReviewCount = 11
+                    ReviewCount = 5
                 });
 
             await db.SaveChangesAsync();
@@ -134,7 +134,7 @@ namespace Dormasa.Tests
             BrowseViewModel result = await service.GetBrowseDataAsync(filter);
 
             Assert.That(result.Listings.Count, Is.EqualTo(2));
-            Assert.That(result.Listings.Select(l => l.Title), Is.EquivalentTo(new[] { "Mabini Bedspaces", "Sampaguita Dorm" }));
+            Assert.That(result.Listings.Select(l => l.Title), Is.EquivalentTo(new[] { "Sta. Mesa Bedspace", "Teresa Condo Unit" }));
         }
 
         [Test]

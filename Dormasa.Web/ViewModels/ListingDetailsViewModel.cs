@@ -10,8 +10,10 @@ namespace Dormasa.Web.ViewModels
         public string ReviewSort { get; set; } = "Newest";
         public Dictionary<int, int> StarCounts { get; set; } = new();
         public bool IsSaved { get; set; }
+        public bool IsCurrentUserVerified { get; set; }
         public bool HasPendingRentRequest { get; set; }
-        public string LandlordInitials { get; set; } = "AR";
+        public bool HasApprovedRentRequest { get; set; }
+        public string LandlordInitials { get; set; } = string.Empty;
 
         public double GetStarPercentage(int star)
         {

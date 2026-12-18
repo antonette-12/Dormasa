@@ -104,7 +104,8 @@
                 var acc = item.Listing;
                 string? coverUrl = (acc.PhotoUrlsCsv ?? string.Empty)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .FirstOrDefault(u => u.StartsWith('/') || u.StartsWith("http", StringComparison.OrdinalIgnoreCase));
+                    .FirstOrDefault(u => u.StartsWith('/') || u.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    ?? acc.ImageUrl;
 
                 string slotWord = acc.AvailableSlots == 1 ? "slot" : "slots";
 

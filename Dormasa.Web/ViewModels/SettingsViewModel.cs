@@ -36,12 +36,15 @@ namespace Dormasa.Web.ViewModels
 
         [Required(ErrorMessage = "Confirm your new password.")]
         public string ConfirmNewPassword { get; set; } = string.Empty;
+
+        [StringLength(6)]
+        public string VerificationCode { get; set; } = string.Empty;
     }
 
     public class SettingsViewModel
     {
         public int UserId { get; set; }
-        public string Initials { get; set; } = "JD";
+        public string Initials { get; set; } = string.Empty;
         public string? ProfilePhotoUrl { get; set; }
         public string Role { get; set; } = "Student";
 
@@ -53,8 +56,8 @@ namespace Dormasa.Web.ViewModels
 
         public bool IsIdVerified { get; set; }
         public string VerificationStatus { get; set; } = "None";
-        public string VerifiedIdType { get; set; } = "Driver's license";
-        public string ApprovedDateLabel { get; set; } = "Dec 3, 2026";
+        public string VerifiedIdType { get; set; } = "Valid ID";
+        public string ApprovedDateLabel { get; set; } = string.Empty;
         public string? RejectionReason { get; set; }
 
         public bool NotifyNewMessages { get; set; } = true;

@@ -12,15 +12,18 @@ namespace Dormasa.Web.Controllers
     public class AccountController : Controller
     {
         private readonly IAuthService _authService;
+        private readonly IEmailVerificationService? _emailVerificationService;
         private readonly IVerificationService? _verificationService;
         private readonly IWebHostEnvironment? _env;
 
         public AccountController(
             IAuthService authService,
+            IEmailVerificationService? emailVerificationService = null,
             IVerificationService? verificationService = null,
             IWebHostEnvironment? env = null)
         {
             _authService = authService;
+            _emailVerificationService = emailVerificationService;
             _verificationService = verificationService;
             _env = env;
         }
@@ -46,6 +49,27 @@ namespace Dormasa.Web.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendVerificationCode(string? email, string? purpose)
+        {
+            if (_emailVerificationService == null)
+            {
+                return Json(new { success = false, message = "Email verification service is unavailable.", cooldownSeconds = 0 });
+            }
+
+            var (success, message, cooldownSeconds) = await _emailVerificationService.SendVerificationCodeAsync(
+                email ?? string.Empty,
+                purpose ?? "Login");
+
+            return Json(new
+            {
+                success,
+                message,
+                cooldownSeconds
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid)
@@ -58,6 +82,21 @@ namespace Dormasa.Web.Controllers
             {
                 ModelState.AddModelError(string.Empty, "Invalid email or password.");
                 return View(model);
+            }
+
+            if (_emailVerificationService != null)
+            {
+                var (codeValid, codeError) = await _emailVerificationService.VerifyCodeAsync(
+                    model.Email,
+                    model.VerificationCode,
+                    "Login",
+                    consumeOnMatch: true);
+
+                if (!codeValid)
+                {
+                    ModelState.AddModelError(nameof(model.VerificationCode), codeError ?? "Invalid email verification code.");
+                    return View(model);
+                }
             }
 
             await SignInUserAsync(user, model.RememberMe);
@@ -108,11 +147,35 @@ namespace Dormasa.Web.Controllers
                 return View(model);
             }
 
+            if (_emailVerificationService != null)
+            {
+                var (codeValid, codeError) = await _emailVerificationService.VerifyCodeAsync(
+                    model.Email,
+                    model.VerificationCode,
+                    "Register",
+                    consumeOnMatch: false);
+
+                if (!codeValid)
+                {
+                    ModelState.AddModelError(nameof(model.VerificationCode), codeError ?? "Invalid email verification code.");
+                    return View(model);
+                }
+            }
+
             var (success, errorMessage, user) = await _authService.RegisterAsync(model);
             if (!success || user == null)
             {
                 ModelState.AddModelError(string.Empty, errorMessage ?? "Unable to create account.");
                 return View(model);
+            }
+
+            if (_emailVerificationService != null)
+            {
+                await _emailVerificationService.VerifyCodeAsync(
+                    model.Email,
+                    model.VerificationCode,
+                    "Register",
+                    consumeOnMatch: true);
             }
 
             await SignInUserAsync(user, rememberMe: false);

@@ -28,42 +28,35 @@ namespace Dormasa.Tests
         [Test]
         public void ValidateFile_OversizedFile_ReturnsMaxSizeError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var service = new VerificationService(db);
             var oversizedFile = new FormFile(new MemoryStream(), 0, 6 * 1024 * 1024, "IdFront", "large-id.jpg");
 
-            // Act
             string? error = service.ValidateFile(oversizedFile, "ID - front");
 
-            // Assert
             Assert.That(error, Does.Contain("5 MB or smaller"));
         }
 
         [Test]
         public void ValidateFile_InvalidExtension_ReturnsExtensionError()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var service = new VerificationService(db);
             IFormFile badFile = CreateFormFile("script.exe");
 
-            // Act
             string? error = service.ValidateFile(badFile, "ID - back");
 
-            // Assert
             Assert.That(error, Does.Contain("JPG, PNG, or PDF"));
         }
 
         [Test]
         public async Task SubmitVerificationAsync_ValidUploads_CreatesPendingVerificationRecord()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var user = new AppUser
             {
-                FullName = "Ana Reyes",
-                Email = "ana@school.edu",
+                FullName = "Kyuzhel Manginday",
+                Email = "kyuzhel.manginday@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 AccountStatus = "Active"
@@ -84,10 +77,8 @@ namespace Dormasa.Tests
 
             try
             {
-                // Act
                 var (success, errorMessage, verification) = await service.SubmitVerificationAsync(user.Id, model, tempStorage);
 
-                // Assert
                 Assert.That(success, Is.True);
                 Assert.That(errorMessage, Is.Null);
                 Assert.That(verification, Is.Not.Null);

@@ -26,8 +26,8 @@ namespace Dormasa.Tests
 
             var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Fretty Mae Domingo",
+                Email = "frettymae.domingo@gmail.com",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = true
@@ -35,8 +35,8 @@ namespace Dormasa.Tests
 
             var landlord = new AppUser
             {
-                FullName = "Ana R.",
-                Email = "ana@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = true
@@ -56,8 +56,8 @@ namespace Dormasa.Tests
                 Category = "Messages",
                 IconType = "message",
                 TimeGroup = "Today",
-                Title = "Ana R. sent you a message",
-                Body = "Great, Saturday at 2 PM. Please bring a valid ID.",
+                Title = "Jhunalyn Batumbakal sent you a message",
+                Body = "Viewing is available anytime during the day.",
                 TimeLabel = "10:24 AM",
                 ActionLabel = "Reply",
                 ActionUrl = "/Messages",
@@ -72,10 +72,10 @@ namespace Dormasa.Tests
                 IconType = "approved",
                 TimeGroup = "Today",
                 Title = "Your rental request was approved",
-                Body = "Luna Residences · Move-in Jan 2027",
+                Body = "Studio Type Apartment · Move-in Jan 2027",
                 TimeLabel = "9:05 AM",
                 ActionLabel = "View details",
-                ActionUrl = "/Listings/Details/5",
+                ActionUrl = "/Listings/Details/1",
                 IsRead = false,
                 CreatedAt = now.AddHours(-1)
             };
@@ -86,11 +86,11 @@ namespace Dormasa.Tests
                 Category = "Reviews",
                 IconType = "star",
                 TimeGroup = "This week",
-                Title = "How was your stay at Rizal Bedspace?",
+                Title = "How was your stay at Solo Dorm Room?",
                 Body = "Your stay has ended.",
                 TimeLabel = "Mon",
                 ActionLabel = "Write a review",
-                ActionUrl = "/Listings/WriteReview/6",
+                ActionUrl = "/Listings/WriteReview/2",
                 IsRead = false,
                 CreatedAt = now.AddDays(-2)
             };
@@ -103,7 +103,7 @@ namespace Dormasa.Tests
                 TimeGroup = "Earlier",
                 Title = "Your account is verified",
                 Body = "You can now rent, message and review.",
-                TimeLabel = "Dec 3",
+                TimeLabel = "Verified",
                 IsRead = true,
                 CreatedAt = now.AddDays(-10)
             };
@@ -115,7 +115,7 @@ namespace Dormasa.Tests
                 IconType = "approved",
                 TimeGroup = "Today",
                 Title = "New rental request",
-                Body = "Juan D. requested Sampaguita Dorm.",
+                Body = "Fretty M. requested Studio Type Apartment.",
                 TimeLabel = "8:15 AM",
                 IsRead = false,
                 CreatedAt = now.AddMinutes(-30)
@@ -142,7 +142,7 @@ namespace Dormasa.Tests
             Assert.That(bell.UnreadCount, Is.EqualTo(3));
             Assert.That(bell.RecentItems.Count, Is.EqualTo(3));
             Assert.That(bell.RecentItems.All(i => !i.IsRead), Is.True);
-            Assert.That(bell.RecentItems[0].Title, Is.EqualTo("Ana R. sent you a message"));
+            Assert.That(bell.RecentItems[0].Title, Is.EqualTo("Jhunalyn Batumbakal sent you a message"));
         }
 
         [Test]

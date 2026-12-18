@@ -11,10 +11,10 @@ namespace Dormasa.Tests
     {
         private ApplicationDbContext _db = null!;
         private AccommodationService _service = null!;
-        private int _sampaguitaId;
-        private int _rizalId;
-        private int _lunaId;
-        private int _mabiniId;
+        private int _firstId;
+        private int _secondId;
+        private int _thirdId;
+        private int _fourthId;
 
         [SetUp]
         public async Task SetUp()
@@ -32,48 +32,48 @@ namespace Dormasa.Tests
                 Area = "Sta. Mesa, Manila"
             };
 
-            var ana = new AppUser { FullName = "Ana R.", Email = "ana@dormasa.ph", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
-            var pia = new AppUser { FullName = "Pia G.", Email = "pia@dormasa.ph", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
-            var liza = new AppUser { FullName = "Liza M.", Email = "liza@dormasa.ph", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
+            var jhunalyn = new AppUser { FullName = "Jhunalyn Batumbakal", Email = "jhunalyn.batumbakal@gmail.com", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
+            var nashty = new AppUser { FullName = "Nashty Ann", Email = "nashty.ann@gmail.com", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
+            var lucio = new AppUser { FullName = "Lucio Margallo", Email = "lucio.margallo@gmail.com", PasswordHash = "h", Role = "Landlord", IsIdVerified = true };
 
             _db.Universities.Add(pup);
-            _db.Users.AddRange(ana, pia, liza);
+            _db.Users.AddRange(jhunalyn, nashty, lucio);
             await _db.SaveChangesAsync();
 
-            var sampaguita = new Accommodation
+            var first = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
+                LandlordId = jhunalyn.Id,
+                Title = "Silk Residences Shared Dorm",
+                AccommodationType = "Condo unit",
                 DormType = "Female-only",
                 RoomType = "Shared",
-                MonthlyRent = 4500m,
+                MonthlyRent = 4250m,
                 DistanceMeters = 250,
-                Address = "Teresa St.",
+                Address = "Santol Ext., Sta. Mesa",
                 AverageRating = 4.8m,
-                ReviewCount = 52,
+                ReviewCount = 15,
                 AvailableSlots = 3,
-                TotalSlots = 12,
+                TotalSlots = 8,
                 DepositTerms = "1 month",
                 AdvancePaymentTerms = "1 month",
                 AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Water included",
                 IsActive = true
             };
 
-            var rizal = new Accommodation
+            var second = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = pia.Id,
-                Title = "Rizal Bedspace",
+                LandlordId = nashty.Id,
+                Title = "Solo Dorm Room",
                 AccommodationType = "Bedspace",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 3200m,
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 2967m,
                 DistanceMeters = 1100,
                 Address = "Old Sta. Mesa",
                 AverageRating = 3.9m,
-                ReviewCount = 11,
+                ReviewCount = 6,
                 AvailableSlots = 5,
                 TotalSlots = 10,
                 DepositTerms = "2 months",
@@ -82,50 +82,50 @@ namespace Dormasa.Tests
                 IsActive = true
             };
 
-            var luna = new Accommodation
+            var third = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = liza.Id,
-                Title = "Luna Residences",
+                LandlordId = lucio.Id,
+                Title = "Studio Type Apartment",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
                 RoomType = "Private",
-                MonthlyRent = 6500m,
-                DistanceMeters = 750,
-                Address = "V. Mapa St.",
+                MonthlyRent = 7500m,
+                DistanceMeters = 691,
+                Address = "1920 Road 5, Sta. Mesa",
                 AverageRating = 4.7m,
-                ReviewCount = 24,
+                ReviewCount = 12,
                 AvailableSlots = 2,
                 TotalSlots = 6,
-                DepositTerms = "2 months",
-                AdvancePaymentTerms = "2 months",
+                DepositTerms = "1 month",
+                AdvancePaymentTerms = "1 month",
                 AmenitiesCsv = "Free Wi-Fi,CCTV and guard,Laundry area,Shared kitchen,Water included,Air conditioning,Parking",
                 IsActive = true
             };
 
-            var mabini = new Accommodation
+            var fourth = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Mabini Bedspaces",
+                LandlordId = jhunalyn.Id,
+                Title = "Pureza Student Bedspace",
                 AccommodationType = "Bedspace",
                 DormType = "Male-only",
                 RoomType = "Shared",
                 MonthlyRent = 2800m,
                 DistanceMeters = 400,
-                Address = "Mabini St.",
+                Address = "Pureza St.",
                 AverageRating = 4.6m,
-                ReviewCount = 38,
+                ReviewCount = 9,
                 IsActive = true
             };
 
-            _db.Accommodations.AddRange(sampaguita, rizal, luna, mabini);
+            _db.Accommodations.AddRange(first, second, third, fourth);
             await _db.SaveChangesAsync();
 
-            _sampaguitaId = sampaguita.Id;
-            _rizalId = rizal.Id;
-            _lunaId = luna.Id;
-            _mabiniId = mabini.Id;
+            _firstId = first.Id;
+            _secondId = second.Id;
+            _thirdId = third.Id;
+            _fourthId = fourth.Id;
 
             _service = new AccommodationService(_db);
         }
@@ -139,19 +139,19 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetCompareDataAsync_ThreePlaces_AssignsLowestPriceHighestRatedAndClosestBadges()
         {
-            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _sampaguitaId, _rizalId, _lunaId });
+            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _firstId, _secondId, _thirdId });
 
             Assert.That(vm.Items.Count, Is.EqualTo(3));
 
-            Assert.That(vm.Items[0].Listing.Title, Is.EqualTo("Sampaguita Dorm"));
+            Assert.That(vm.Items[0].Listing.Title, Is.EqualTo("Silk Residences Shared Dorm"));
             Assert.That(vm.Items[0].IsHighestRated, Is.True);
             Assert.That(vm.Items[0].IsClosest, Is.True);
             Assert.That(vm.Items[0].IsLowestPrice, Is.False);
 
-            Assert.That(vm.Items[1].Listing.Title, Is.EqualTo("Rizal Bedspace"));
+            Assert.That(vm.Items[1].Listing.Title, Is.EqualTo("Solo Dorm Room"));
             Assert.That(vm.Items[1].IsLowestPrice, Is.True);
 
-            Assert.That(vm.Items[2].Listing.Title, Is.EqualTo("Luna Residences"));
+            Assert.That(vm.Items[2].Listing.Title, Is.EqualTo("Studio Type Apartment"));
             Assert.That(vm.Items[2].IsLowestPrice, Is.False);
             Assert.That(vm.Items[2].IsHighestRated, Is.False);
         }
@@ -159,7 +159,7 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetCompareDataAsync_CommonAmenitiesAcrossAllThree_BuildsExactHiddenSummary()
         {
-            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _sampaguitaId, _rizalId, _lunaId });
+            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _firstId, _secondId, _thirdId });
 
             Assert.That(vm.CommonAmenities, Is.EquivalentTo(new[] { "Free Wi-Fi", "CCTV and guard" }));
             Assert.That(
@@ -170,12 +170,12 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetCompareDataAsync_MoreThanThreeRequestedIds_CapsAtMaxThreeInRequestedOrder()
         {
-            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _lunaId, _rizalId, _sampaguitaId, _mabiniId });
+            CompareViewModel vm = await _service.GetCompareDataAsync(new[] { _thirdId, _secondId, _firstId, _fourthId });
 
             Assert.That(vm.Items.Count, Is.EqualTo(3));
-            Assert.That(vm.Items[0].Listing.Id, Is.EqualTo(_lunaId));
-            Assert.That(vm.Items[1].Listing.Id, Is.EqualTo(_rizalId));
-            Assert.That(vm.Items[2].Listing.Id, Is.EqualTo(_sampaguitaId));
+            Assert.That(vm.Items[0].Listing.Id, Is.EqualTo(_thirdId));
+            Assert.That(vm.Items[1].Listing.Id, Is.EqualTo(_secondId));
+            Assert.That(vm.Items[2].Listing.Id, Is.EqualTo(_firstId));
         }
 
         [Test]

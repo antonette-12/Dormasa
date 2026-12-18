@@ -19,7 +19,7 @@ namespace Dormasa.Web.ViewModels
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Mobile number is required.")]
-        [RegularExpression(@"^(09|\+639)\d{2}[\s-]?\d{3}[\s-]?\d{4}$", ErrorMessage = "Enter a valid mobile number (e.g., 0917 123 4567).")]
+        [RegularExpression(@"^(09|\+639)\d{2}[\s-]?\d{3}[\s-]?\d{4}$", ErrorMessage = "Enter a valid mobile number (e.g., 09XX XXX XXXX).")]
         [Display(Name = "Mobile number")]
         public string MobileNumber { get; set; } = string.Empty;
 
@@ -27,6 +27,13 @@ namespace Dormasa.Web.ViewModels
         [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters.")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email verification code is required.")]
+        [RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit code sent to your email.")]
+        [Display(Name = "Email verification code")]
+        public string VerificationCode { get; set; } = string.Empty;
+
+        public bool CodeSent { get; set; }
 
         public bool AcceptTerms { get; set; }
 

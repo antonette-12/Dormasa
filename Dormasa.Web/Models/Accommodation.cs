@@ -91,10 +91,10 @@ namespace Dormasa.Web.Models
 
         [Required]
         [StringLength(400)]
-        public string AmenitiesCsv { get; set; } = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included";
+        public string AmenitiesCsv { get; set; } = string.Empty;
 
         [Range(0, 30)]
-        public int PhotoCount { get; set; } = 6;
+        public int PhotoCount { get; set; }
 
         [Required]
         [StringLength(20)]

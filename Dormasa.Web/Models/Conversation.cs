@@ -20,8 +20,7 @@ namespace Dormasa.Web.Models
         [ForeignKey(nameof(LandlordId))]
         public AppUser? Landlord { get; set; }
 
-        [Required]
-        public int AccommodationId { get; set; }
+        public int? AccommodationId { get; set; }
 
         [ForeignKey(nameof(AccommodationId))]
         public Accommodation? Accommodation { get; set; }

@@ -22,8 +22,8 @@ namespace Dormasa.Tests
         {
             var landlord = new AppUser
             {
-                FullName = "Ana R.",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -32,8 +32,8 @@ namespace Dormasa.Tests
 
             var verifiedStudent = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Fretty Mae Domingo",
+                Email = "frettymae.domingo@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 IsIdVerified = true,
@@ -42,8 +42,8 @@ namespace Dormasa.Tests
 
             var unverifiedStudent = new AppUser
             {
-                FullName = "New Student",
-                Email = "new@school.edu",
+                FullName = "Kyuzhel Manginday",
+                Email = "kyuzhel.manginday@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 IsIdVerified = false,
@@ -61,18 +61,18 @@ namespace Dormasa.Tests
             db.Universities.Add(pup);
             await db.SaveChangesAsync();
 
-            var sampaguita = new Accommodation
+            var listing = new Accommodation
             {
                 UniversityId = pup.Id,
                 LandlordId = landlord.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4500m,
+                Title = "Studio Type Apartment",
+                AccommodationType = "Apartment",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 7500m,
                 DistanceMeters = 250,
-                Address = "Teresa St.",
-                Description = "Female-only dorm near campus.",
+                Address = "1920 Road 5, Sta. Mesa",
+                Description = "Studio loft apartment beside PUP Engineering building.",
                 AverageRating = 4.8m,
                 ReviewCount = 52,
                 AvailableSlots = 3,
@@ -80,13 +80,13 @@ namespace Dormasa.Tests
                 AmenitiesCsv = "Free Wi-Fi,Laundry area,Study area,CCTV and guard,Shared kitchen,Water included"
             };
 
-            db.Accommodations.Add(sampaguita);
+            db.Accommodations.Add(listing);
             await db.SaveChangesAsync();
 
-            var reviewMaria = new TenantReview
+            var reviewFirst = new TenantReview
             {
-                AccommodationId = sampaguita.Id,
-                ReviewerName = "Maria S.",
+                AccommodationId = listing.Id,
+                ReviewerName = "Fretty M.",
                 StayPeriod = "Stayed Aug 2025 – Jun 2026",
                 ReviewMonthLabel = "Jul 2026",
                 Rating = 5,
@@ -95,10 +95,10 @@ namespace Dormasa.Tests
                 CreatedAt = DateTime.UtcNow.AddDays(-5)
             };
 
-            var reviewCarla = new TenantReview
+            var reviewSecond = new TenantReview
             {
-                AccommodationId = sampaguita.Id,
-                ReviewerName = "Carla D.",
+                AccommodationId = listing.Id,
+                ReviewerName = "Malou W.",
                 StayPeriod = "Stayed Aug 2024 – Jun 2025",
                 ReviewMonthLabel = "Jun 2025",
                 Rating = 5,
@@ -107,10 +107,10 @@ namespace Dormasa.Tests
                 CreatedAt = DateTime.UtcNow.AddDays(-300)
             };
 
-            db.TenantReviews.AddRange(reviewMaria, reviewCarla);
+            db.TenantReviews.AddRange(reviewFirst, reviewSecond);
             await db.SaveChangesAsync();
 
-            return (sampaguita, reviewMaria, verifiedStudent, unverifiedStudent);
+            return (listing, reviewFirst, verifiedStudent, unverifiedStudent);
         }
 
         [Test]
@@ -135,48 +135,39 @@ namespace Dormasa.Tests
         [Test]
         public async Task GetListingDetailsAsync_SortByMostHelpful_OrdersReviewsByHelpfulCount()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (listing, _, _, _) = await SeedDetailsDataAsync(db);
             var service = new AccommodationService(db);
 
-            // Act
             ListingDetailsViewModel? vm = await service.GetListingDetailsAsync(listing.Id, reviewSort: "MostHelpful");
 
-            // Assert
             Assert.That(vm, Is.Not.Null);
             Assert.That(vm!.Amenities.Count, Is.EqualTo(6));
-            Assert.That(vm.Reviews.First().ReviewerName, Is.EqualTo("Carla D."));
+            Assert.That(vm.Reviews.First().ReviewerName, Is.EqualTo("Malou W."));
         }
 
         [Test]
         public async Task MarkReviewHelpfulAsync_ValidReview_IncrementsHelpfulCount()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (_, reviewMaria, _, _) = await SeedDetailsDataAsync(db);
+            var (_, firstReview, _, _) = await SeedDetailsDataAsync(db);
             var service = new AccommodationService(db);
 
-            // Act
-            int? updated = await service.MarkReviewHelpfulAsync(reviewMaria.Id);
+            int? updated = await service.MarkReviewHelpfulAsync(firstReview.Id);
 
-            // Assert
             Assert.That(updated, Is.EqualTo(5));
         }
 
         [Test]
         public async Task SubmitRentalRequestAsync_UnverifiedVsVerifiedStudent_EnforcesIdVerification()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (listing, _, verifiedStudent, unverifiedStudent) = await SeedDetailsDataAsync(db);
             var service = new AccommodationService(db);
 
-            // Act
             var blocked = await service.SubmitRentalRequestAsync(unverifiedStudent.Id, listing.Id);
             var allowed = await service.SubmitRentalRequestAsync(verifiedStudent.Id, listing.Id);
 
-            // Assert
             Assert.That(blocked.Success, Is.False);
             Assert.That(allowed.Success, Is.True);
             Assert.That(await db.RentalRequests.CountAsync(), Is.EqualTo(1));

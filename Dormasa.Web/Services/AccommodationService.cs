@@ -295,14 +295,22 @@ namespace Dormasa.Web.Services
                 .ToList();
 
             bool isSaved = false;
+            bool isUserVerified = false;
             bool hasPendingRequest = false;
+            bool hasApprovedRequest = false;
             if (currentUserId.HasValue)
             {
+                AppUser? currentUser = await _db.Users.FirstOrDefaultAsync(u => u.Id == currentUserId.Value);
+                isUserVerified = currentUser != null && (currentUser.IsIdVerified || currentUser.Role == "Admin");
+
                 isSaved = await _db.SavedListings
                     .AnyAsync(s => s.UserId == currentUserId.Value && s.AccommodationId == accommodationId);
 
                 hasPendingRequest = await _db.RentalRequests
                     .AnyAsync(r => r.StudentId == currentUserId.Value && r.AccommodationId == accommodationId && r.Status == "Pending");
+
+                hasApprovedRequest = await _db.RentalRequests
+                    .AnyAsync(r => r.StudentId == currentUserId.Value && r.AccommodationId == accommodationId && r.Status == "Approved");
             }
 
             return new ListingDetailsViewModel
@@ -313,8 +321,10 @@ namespace Dormasa.Web.Services
                 ReviewSort = reviewSort,
                 StarCounts = ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, visibleReviews),
                 IsSaved = isSaved,
+                IsCurrentUserVerified = isUserVerified,
                 HasPendingRentRequest = hasPendingRequest,
-                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "AR")
+                HasApprovedRentRequest = hasApprovedRequest,
+                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "L")
             };
         }
 
@@ -368,13 +378,34 @@ namespace Dormasa.Web.Services
                 return (true, "Your rental request is already pending with the landlord.");
             }
 
+            DateTime nowUtc = DateTime.UtcNow;
+
             _db.RentalRequests.Add(new RentalRequest
             {
                 StudentId = studentId,
                 AccommodationId = accommodationId,
+                MoveInLabel = "Jan 2027",
                 Status = "Pending",
-                RequestedAt = DateTime.UtcNow
+                RequestedAt = nowUtc
             });
+
+            if (listing.Landlord == null || listing.Landlord.NotifyRentalUpdates)
+            {
+                _db.Notifications.Add(new UserNotification
+                {
+                    UserId = listing.LandlordId,
+                    Category = "Requests",
+                    IconType = "approved",
+                    TimeGroup = "Today",
+                    Title = $"{FormatPublicReviewerName(student.FullName)} requested to rent {listing.Title}",
+                    Body = "Verified student · Move-in Jan 2027",
+                    TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    ActionLabel = "View request",
+                    ActionUrl = "/Landlord/Dashboard",
+                    IsRead = false,
+                    CreatedAt = nowUtc
+                });
+            }
 
             await _db.SaveChangesAsync();
             return (true, $"Rental request sent to {listing.Landlord?.FullName ?? "the landlord"}!");
@@ -398,7 +429,8 @@ namespace Dormasa.Web.Services
                 AccommodationId = listing.Id,
                 Listing = listing,
                 Rating = 4,
-                PublicReviewerName = FormatPublicReviewerName(user?.FullName ?? "Juan Dela Cruz"),
+                IsReviewerVerified = user != null && (user.IsIdVerified || user.Role == "Admin"),
+                PublicReviewerName = FormatPublicReviewerName(user?.FullName ?? "Verified Student"),
                 StayPeriodRange = "Aug 2025 to Jun 2026"
             };
         }
@@ -424,6 +456,7 @@ namespace Dormasa.Web.Services
             }
 
             Accommodation? listing = await _db.Accommodations
+                .Include(a => a.Landlord)
                 .FirstOrDefaultAsync(a => a.Id == model.AccommodationId && a.IsActive);
 
             if (listing == null)
@@ -460,10 +493,13 @@ namespace Dormasa.Web.Services
                     tx = await _db.Database.BeginTransactionAsync();
                 }
 
+                DateTime nowUtc = DateTime.UtcNow;
+                string reviewerPublicName = FormatPublicReviewerName(user.FullName);
+
                 var review = new TenantReview
                 {
                     AccommodationId = listing.Id,
-                    ReviewerName = FormatPublicReviewerName(user.FullName),
+                    ReviewerName = reviewerPublicName,
                     StayPeriod = "Stayed Aug 2025 – Jun 2026",
                     ReviewMonthLabel = DateTime.Now.ToString("MMM yyyy"),
                     Rating = model.Rating,
@@ -471,7 +507,7 @@ namespace Dormasa.Web.Services
                     Comment = trimmedComment,
                     HelpfulCount = 0,
                     ModerationStatus = "Published",
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = nowUtc
                 };
 
                 _db.TenantReviews.Add(review);
@@ -479,6 +515,25 @@ namespace Dormasa.Web.Services
                 decimal totalPoints = (listing.AverageRating * listing.ReviewCount) + model.Rating;
                 listing.ReviewCount += 1;
                 listing.AverageRating = Math.Round(totalPoints / listing.ReviewCount, 1, MidpointRounding.AwayFromZero);
+
+                string snippet = trimmedComment.Length > 75
+                    ? trimmedComment[..75] + "..."
+                    : trimmedComment;
+
+                _db.Notifications.Add(new UserNotification
+                {
+                    UserId = listing.LandlordId,
+                    Category = "Reviews",
+                    IconType = "star",
+                    TimeGroup = "Today",
+                    Title = $"{reviewerPublicName} left a {model.Rating}-star review",
+                    Body = $"{listing.Title} · {snippet}",
+                    TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    ActionLabel = "View review",
+                    ActionUrl = $"/Listings/Details/{listing.Id}#reviewsSection",
+                    IsRead = false,
+                    CreatedAt = nowUtc
+                });
 
                 await _db.SaveChangesAsync();
 
@@ -540,34 +595,13 @@ namespace Dormasa.Web.Services
             else if (useDefaultWhenNull)
             {
                 usedDefaults = true;
-                string[] defaultTitles = { "Sampaguita Dorm", "Rizal Bedspace", "Luna Residences" };
-                List<Accommodation> fetchedDefaults = await _db.Accommodations
+                orderedListings = await _db.Accommodations
                     .Include(a => a.University)
                     .Include(a => a.Landlord)
-                    .Where(a => a.IsActive && defaultTitles.Contains(a.Title))
+                    .Where(a => a.IsActive)
+                    .OrderBy(a => a.Id)
+                    .Take(CompareViewModel.MaxCompareItems)
                     .ToListAsync();
-
-                foreach (string title in defaultTitles)
-                {
-                    Accommodation? match = fetchedDefaults.FirstOrDefault(a => a.Title == title);
-                    if (match != null)
-                    {
-                        orderedListings.Add(match);
-                    }
-                }
-
-                if (orderedListings.Count < CompareViewModel.MaxCompareItems)
-                {
-                    List<int> existingIds = orderedListings.Select(a => a.Id).ToList();
-                    List<Accommodation> fallback = await _db.Accommodations
-                        .Include(a => a.University)
-                        .Include(a => a.Landlord)
-                        .Where(a => a.IsActive && !existingIds.Contains(a.Id))
-                        .OrderBy(a => a.Id)
-                        .Take(CompareViewModel.MaxCompareItems - orderedListings.Count)
-                        .ToListAsync();
-                    orderedListings.AddRange(fallback);
-                }
             }
 
             var vm = new CompareViewModel

@@ -1,0 +1,697 @@
+@using System.Text.Json
+@using Dormasa.Web.Services
+@model Dormasa.Web.ViewModels.LandlordBookingsViewModel
+@{
+    ViewData["Title"] = "Bookings";
+    string tab = Model.SelectedTab;
+    var hours = Model.ViewingHours;
+    string minTodayIso = DateTime.Now.ToString("yyyy-MM-dd");
+    string[] weekdays = { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" };
+
+    var calendarBookingsPayload = Model.PendingItems
+        .Concat(Model.ConfirmedItems)
+        .Concat(Model.PastItems)
+        .Select(b => new
+        {
+            bookingId = b.BookingId,
+            dateIso = b.DateIso,
+            timeSlot = b.TimeSlot,
+            studentName = b.StudentPublicName,
+            listingTitle = b.AccommodationTitle,
+            visitorLabel = b.VisitorLabel,
+            status = b.Status
+        })
+        .ToList();
+
+    string calendarBookingsJson = JsonSerializer.Serialize(calendarBookingsPayload);
+    string blockedDatesJson = JsonSerializer.Serialize(hours.BlockedDates.Select(d => d.IsoDate).ToList());
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/viewings.css" asp-append-version="true" />
+}
+
+<div class="viewings-page-wrap">
+    <header>
+        <h1 class="viewings-page-title">Bookings</h1>
+        <p class="viewings-page-subtitle">Students who want to see your places.</p>
+    </header>
+
+    @if (TempData["LandlordBookingSuccess"] is string okMsg)
+    {
+        <div class="alert alert-success py-2 px-3 small mb-3" role="alert">@okMsg</div>
+    }
+    @if (TempData["LandlordBookingError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@errMsg</div>
+    }
+
+    <section class="bookings-kpi-grid" aria-label="Booking summary metrics">
+        <div class="bookings-kpi-card">
+            <div class="bookings-kpi-label">Waiting for you</div>
+            <div class="bookings-kpi-value">@Model.WaitingCount</div>
+            <div class="bookings-kpi-sub">Booking requests</div>
+        </div>
+
+        <div class="bookings-kpi-card">
+            <div class="bookings-kpi-label">Confirmed this week</div>
+            <div class="bookings-kpi-value">@Model.ConfirmedThisWeekCount</div>
+            <div class="bookings-kpi-sub">Upcoming viewings</div>
+        </div>
+
+        <div class="bookings-kpi-card">
+            <div class="bookings-kpi-label">Completed this month</div>
+            <div class="bookings-kpi-value">@Model.CompletedThisMonthCount</div>
+            <div class="bookings-kpi-sub">Viewings done</div>
+        </div>
+    </section>
+
+    <div class="landlord-bookings-layout">
+        <div>
+            <nav class="viewings-filter-pills" aria-label="Filter bookings">
+                <a asp-controller="Viewings"
+                   asp-action="Bookings"
+                   asp-route-tab="Upcoming"
+                   class="viewing-filter-pill @(tab == "Upcoming" ? "is-active" : "")">
+                    @if (tab == "Upcoming")
+                    {
+                        <span aria-hidden="true">&#10003;</span>
+                    }
+                    <span>Upcoming (@Model.UpcomingCount)</span>
+                </a>
+
+                <a asp-controller="Viewings"
+                   asp-action="Bookings"
+                   asp-route-tab="Past"
+                   class="viewing-filter-pill @(tab == "Past" ? "is-active" : "")">
+                    @if (tab == "Past")
+                    {
+                        <span aria-hidden="true">&#10003;</span>
+                    }
+                    <span>Past (@Model.PastCount)</span>
+                </a>
+
+                <a asp-controller="Viewings"
+                   asp-action="Bookings"
+                   asp-route-tab="Declined"
+                   class="viewing-filter-pill @(tab == "Declined" ? "is-active" : "")">
+                    @if (tab == "Declined")
+                    {
+                        <span aria-hidden="true">&#10003;</span>
+                    }
+                    <span>Declined (@Model.DeclinedCount)</span>
+                </a>
+            </nav>
+
+            @if (tab == "Upcoming")
+            {
+                if (Model.PendingItems.Count == 0 && Model.ConfirmedItems.Count == 0)
+                {
+                    <section class="viewings-empty-card">
+                        <div class="fw-bold text-dark mb-1">No upcoming viewing bookings</div>
+                        <div class="text-muted small">When students book a viewing on any of your active listings, their requests will appear here.</div>
+                    </section>
+                }
+                else
+                {
+                    @if (Model.PendingItems.Count > 0)
+                    {
+                        <h2 class="landlord-group-heading">Needs your reply (@Model.PendingItems.Count)</h2>
+                        @foreach (var item in Model.PendingItems)
+                        {
+                            <article class="landlord-booking-card" id="booking-card-@item.BookingId" data-date-iso="@item.DateIso">
+                                <div class="landlord-card-top">
+                                    <div class="landlord-student-info">
+                                        <span class="landlord-student-avatar">@item.StudentInitials</span>
+                                        <div>
+                                            <div class="landlord-student-name">@item.StudentPublicName</div>
+                                            @if (item.StudentIsVerified)
+                                            {
+                                                <div class="landlord-student-verified">&#10003; Verified student</div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <span class="viewing-status-badge viewing-status-pending">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 15 14"></polyline>
+                                        </svg>
+                                        <span>Pending</span>
+                                    </span>
+                                </div>
+
+                                <div class="landlord-booking-specs">
+                                    <span class="landlord-spec-item fw-bold">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 10.5L12 3l9 7.5"></path>
+                                            <path d="M5 9.5V20h14V9.5"></path>
+                                        </svg>
+                                        <span>@item.AccommodationTitle</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        </svg>
+                                        <span>@item.DateLabel</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 15 14"></polyline>
+                                        </svg>
+                                        <span>@item.TimeSlot</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                            <circle cx="9" cy="7" r="4"></circle>
+                                        </svg>
+                                        <span>@item.VisitorLabel</span>
+                                    </span>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.StudentNote))
+                                {
+                                    <div class="landlord-note-box">
+                                        <div class="landlord-note-caption">Note from student</div>
+                                        <div class="landlord-note-body">@item.StudentNote</div>
+                                    </div>
+                                }
+
+                                <div class="landlord-card-actions">
+                                    <form asp-controller="Viewings" asp-action="Confirm" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <input type="hidden" name="tab" value="Upcoming" />
+                                        <button type="submit" class="btn-viewing-navy">
+                                            <span>&#10003;</span>
+                                            <span>Confirm</span>
+                                        </button>
+                                    </form>
+
+                                    <form asp-controller="Viewings" asp-action="Decline" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <input type="hidden" name="tab" value="Upcoming" />
+                                        <button type="submit" class="btn-viewing-outline">Decline</button>
+                                    </form>
+
+                                    <form asp-controller="Viewings" asp-action="Message" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <button type="submit" class="btn-viewing-outline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                            </svg>
+                                            <span>Message</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    }
+
+                    @if (Model.ConfirmedItems.Count > 0)
+                    {
+                        <h2 class="landlord-group-heading mt-3">Confirmed (@Model.ConfirmedItems.Count)</h2>
+                        @foreach (var item in Model.ConfirmedItems)
+                        {
+                            <article class="landlord-booking-card" id="booking-card-@item.BookingId" data-date-iso="@item.DateIso">
+                                <div class="landlord-card-top">
+                                    <div class="landlord-student-info">
+                                        <span class="landlord-student-avatar">@item.StudentInitials</span>
+                                        <div>
+                                            <div class="landlord-student-name">@item.StudentPublicName</div>
+                                            @if (item.StudentIsVerified)
+                                            {
+                                                <div class="landlord-student-verified">&#10003; Verified student</div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <span class="viewing-status-badge viewing-status-confirmed">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                                        </svg>
+                                        <span>Confirmed</span>
+                                    </span>
+                                </div>
+
+                                <div class="landlord-booking-specs">
+                                    <span class="landlord-spec-item fw-bold">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 10.5L12 3l9 7.5"></path>
+                                            <path d="M5 9.5V20h14V9.5"></path>
+                                        </svg>
+                                        <span>@item.AccommodationTitle</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        </svg>
+                                        <span>@item.DateLabel</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 15 14"></polyline>
+                                        </svg>
+                                        <span>@item.TimeSlot</span>
+                                    </span>
+
+                                    <span class="landlord-spec-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                            <circle cx="9" cy="7" r="4"></circle>
+                                        </svg>
+                                        <span>@item.VisitorLabel</span>
+                                    </span>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.StudentNote))
+                                {
+                                    <div class="landlord-note-box">
+                                        <div class="landlord-note-caption">Note from student</div>
+                                        <div class="landlord-note-body">@item.StudentNote</div>
+                                    </div>
+                                }
+
+                                <div class="landlord-card-actions">
+                                    <form asp-controller="Viewings" asp-action="Message" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <button type="submit" class="btn-viewing-outline">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                            </svg>
+                                            <span>Message</span>
+                                        </button>
+                                    </form>
+
+                                    <button type="button"
+                                            class="btn-viewing-outline js-open-landlord-reschedule"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#rescheduleBookingModal"
+                                            data-booking-id="@item.BookingId"
+                                            data-date-iso="@item.DateIso"
+                                            data-time-slot="@item.TimeSlot"
+                                            data-student-name="@item.StudentPublicName">
+                                        Reschedule
+                                    </button>
+
+                                    <form asp-controller="Viewings" asp-action="LandlordCancel" method="post" class="m-0">
+                                        <input type="hidden" name="bookingId" value="@item.BookingId" />
+                                        <input type="hidden" name="tab" value="Upcoming" />
+                                        <button type="submit" class="btn-viewing-cancel">Cancel</button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    }
+                }
+            }
+            else if (tab == "Past")
+            {
+                if (Model.PastItems.Count == 0)
+                {
+                    <section class="viewings-empty-card">
+                        <div class="fw-bold text-dark mb-1">No past viewings yet</div>
+                        <div class="text-muted small">Completed student visits will appear here.</div>
+                    </section>
+                }
+                else
+                {
+                    @foreach (var item in Model.PastItems)
+                    {
+                        <article class="landlord-booking-card" id="booking-card-@item.BookingId" data-date-iso="@item.DateIso">
+                            <div class="landlord-card-top">
+                                <div class="landlord-student-info">
+                                    <span class="landlord-student-avatar">@item.StudentInitials</span>
+                                    <div>
+                                        <div class="landlord-student-name">@item.StudentPublicName</div>
+                                        @if (item.StudentIsVerified)
+                                        {
+                                            <div class="landlord-student-verified">&#10003; Verified student</div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <span class="viewing-status-badge viewing-status-completed">
+                                    <span>&#10003;</span>
+                                    <span>Completed</span>
+                                </span>
+                            </div>
+
+                            <div class="landlord-booking-specs mb-2">
+                                <span class="landlord-spec-item fw-bold">@item.AccommodationTitle</span>
+                                <span class="landlord-spec-item">@item.DateLabel</span>
+                                <span class="landlord-spec-item">@item.TimeSlot</span>
+                                <span class="landlord-spec-item">@item.VisitorLabel</span>
+                            </div>
+                        </article>
+                    }
+                }
+            }
+            else
+            {
+                if (Model.DeclinedItems.Count == 0)
+                {
+                    <section class="viewings-empty-card">
+                        <div class="fw-bold text-dark mb-1">No declined or cancelled bookings</div>
+                        <div class="text-muted small">Declined or cancelled viewing requests will appear here.</div>
+                    </section>
+                }
+                else
+                {
+                    @foreach (var item in Model.DeclinedItems)
+                    {
+                        <article class="landlord-booking-card">
+                            <div class="landlord-card-top">
+                                <div class="landlord-student-info">
+                                    <span class="landlord-student-avatar">@item.StudentInitials</span>
+                                    <div>
+                                        <div class="landlord-student-name">@item.StudentPublicName</div>
+                                        @if (item.StudentIsVerified)
+                                        {
+                                            <div class="landlord-student-verified">&#10003; Verified student</div>
+                                        }
+                                    </div>
+                                </div>
+
+                                <span class="viewing-status-badge viewing-status-cancelled">
+                                    <span>&times;</span>
+                                    <span>@item.Status</span>
+                                </span>
+                            </div>
+
+                            <div class="landlord-booking-specs mb-0">
+                                <span class="landlord-spec-item fw-bold">@item.AccommodationTitle</span>
+                                <span class="landlord-spec-item">@item.DateLabel</span>
+                                <span class="landlord-spec-item">@item.TimeSlot</span>
+                                <span class="landlord-spec-item">@item.VisitorLabel</span>
+                            </div>
+                        </article>
+                    }
+                }
+            }
+        </div>
+
+        <div class="landlord-sidebar-stack">
+            <aside class="viewing-calendar-card"
+                   id="landlordBookingsCalendarApp"
+                   data-calendar-bookings="@calendarBookingsJson"
+                   data-blocked-dates="@blockedDatesJson"
+                   data-today-iso="@minTodayIso"
+                   aria-label="Viewing schedule calendar">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <h2 class="viewing-hours-title mb-0">Viewing calendar</h2>
+                    <button type="button" id="landlordCalTodayBtn" class="btn-cal-today">Today</button>
+                </div>
+                <p class="viewing-hours-sub">Select a day to see scheduled place viewings.</p>
+
+                <div class="cal-toolbar mb-2">
+                    <button type="button" id="landlordCalPrevBtn" class="cal-nav-btn" aria-label="Previous month">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+
+                    <div class="cal-month-title" id="landlordCalMonthLabel"></div>
+
+                    <button type="button" id="landlordCalNextBtn" class="cal-nav-btn" aria-label="Next month">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="cal-weekdays-grid landlord-cal-weekdays" aria-hidden="true">
+                    @foreach (string wd in weekdays)
+                    {
+                        <div class="cal-weekday-cell">@wd</div>
+                    }
+                </div>
+
+                <div class="cal-days-grid landlord-cal-grid" id="landlordCalDaysGrid" role="grid" aria-label="Landlord viewing bookings calendar"></div>
+
+                <div class="landlord-cal-legend">
+                    <span class="landlord-cal-legend-item">
+                        <span class="landlord-cal-dot is-confirmed"></span>
+                        <span>Confirmed</span>
+                    </span>
+                    <span class="landlord-cal-legend-item">
+                        <span class="landlord-cal-dot is-pending"></span>
+                        <span>Pending</span>
+                    </span>
+                    <span class="landlord-cal-legend-item">
+                        <span class="landlord-cal-dot is-blocked"></span>
+                        <span>Blocked</span>
+                    </span>
+                </div>
+
+                <div class="landlord-cal-agenda">
+                    <div class="landlord-cal-agenda-header">
+                        <span id="landlordCalSelectedDateTitle">Selected day</span>
+                        <span id="landlordCalSelectedCount" class="landlord-cal-count-pill">0</span>
+                    </div>
+                    <div id="landlordCalAgendaList" class="landlord-cal-agenda-list"></div>
+                </div>
+            </aside>
+
+            <aside class="viewing-hours-card" aria-label="Your viewing hours">
+                <h2 class="viewing-hours-title">Your viewing hours</h2>
+                <p class="viewing-hours-sub">Students can only book inside these hours.</p>
+
+                <div class="viewing-hours-row">
+                    <span class="viewing-hours-key">Mon – Sat</span>
+                    <span class="viewing-hours-val">@hours.WeekdayHoursLabel</span>
+                </div>
+
+                <div class="viewing-hours-row">
+                    <span class="viewing-hours-key">Sunday</span>
+                    <span class="viewing-hours-val">@hours.SundayHoursLabel</span>
+                </div>
+
+                <hr class="viewing-hours-divider" />
+
+                <div class="viewing-hours-row">
+                    <span class="viewing-hours-key">Visit length</span>
+                    <span class="viewing-hours-val">@hours.VisitLengthLabel</span>
+                </div>
+
+                <div class="viewing-hours-row">
+                    <span class="viewing-hours-key">Slots per hour</span>
+                    <span class="viewing-hours-val">@hours.SlotsPerHourLabel</span>
+                </div>
+
+                <div class="viewing-hours-row mb-3">
+                    <span class="viewing-hours-key">Blocked dates</span>
+                    <span class="viewing-hours-val">@hours.BlockedDatesSummary</span>
+                </div>
+
+                <button type="button"
+                        class="btn-hours-full mb-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editViewingHoursModal">
+                    Edit viewing hours
+                </button>
+
+                <button type="button"
+                        class="btn-hours-full"
+                        data-bs-toggle="modal"
+                        data-bs-target="#blockDateModal">
+                    Block a date
+                </button>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 1: Edit Viewing Hours -->
+<div class="modal fade" id="editViewingHoursModal" tabindex="-1" aria-labelledby="editViewingHoursLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h2 class="h5 fw-bold mb-0 text-dark" id="editViewingHoursLabel">Edit viewing hours</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form asp-controller="Viewings" asp-action="UpdateHours" method="post">
+                <input type="hidden" name="tab" value="@tab" />
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-dark" for="startHourSelect">Opening hour</label>
+                            <select id="startHourSelect" name="startHour" class="form-select">
+                                @for (int h = 6; h <= 18; h++)
+                                {
+                                    <option value="@h" selected="@(hours.StartHour == h ? "selected" : null)">
+                                        @ViewingService.FormatHourLabel(h)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-dark" for="endHourSelect">Closing hour</label>
+                            <select id="endHourSelect" name="endHour" class="form-select">
+                                @for (int h = 8; h <= 21; h++)
+                                {
+                                    <option value="@h" selected="@(hours.EndHour == h ? "selected" : null)">
+                                        @ViewingService.FormatHourLabel(h)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-dark" for="visitLengthSelect">Visit length</label>
+                            <select id="visitLengthSelect" name="visitLengthMinutes" class="form-select">
+                                <option value="15" selected="@(hours.VisitLengthMinutes == 15 ? "selected" : null)">About 15 minutes</option>
+                                <option value="30" selected="@(hours.VisitLengthMinutes == 30 ? "selected" : null)">About 30 minutes</option>
+                                <option value="45" selected="@(hours.VisitLengthMinutes == 45 ? "selected" : null)">About 45 minutes</option>
+                                <option value="60" selected="@(hours.VisitLengthMinutes == 60 ? "selected" : null)">About 60 minutes</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-dark" for="slotsPerHourSelect">Slots per hour</label>
+                            <select id="slotsPerHourSelect" name="slotsPerHour" class="form-select">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <option value="@s" selected="@(hours.SlotsPerHour == s ? "selected" : null)">
+                                        @(s == 1 ? "1 viewing" : $"{s} viewings")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="sundayOpenCheck"
+                               name="isSundayOpen"
+                               value="true"
+                               checked="@hours.IsSundayOpen" />
+                        <label class="form-check-label small fw-semibold text-dark" for="sundayOpenCheck">
+                            Allow viewings on Sundays
+                        </label>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn-viewing-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-viewing-navy">Save hours</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 2: Block a Date -->
+<div class="modal fade" id="blockDateModal" tabindex="-1" aria-labelledby="blockDateLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h2 class="h5 fw-bold mb-0 text-dark" id="blockDateLabel">Block a date</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <form asp-controller="Viewings" asp-action="AddBlockedDate" method="post" class="d-flex gap-2 mb-3">
+                    <input type="hidden" name="tab" value="@tab" />
+                    <input type="date"
+                           name="blockedDateIso"
+                           min="@minTodayIso"
+                           class="form-control"
+                           required />
+                    <button type="submit" class="btn-viewing-navy flex-shrink-0">Block date</button>
+                </form>
+
+                @if (hours.BlockedDates.Count > 0)
+                {
+                    <div class="small fw-bold text-dark mb-2">Currently blocked dates</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var b in hours.BlockedDates)
+                        {
+                            <form asp-controller="Viewings" asp-action="RemoveBlockedDate" method="post" class="m-0">
+                                <input type="hidden" name="tab" value="@tab" />
+                                <input type="hidden" name="blockedDateIso" value="@b.IsoDate" />
+                                <button type="submit" class="btn-viewing-outline py-1 px-2 small" title="Unblock @b.DisplayLabel">
+                                    <span>@b.DisplayLabel</span>
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </form>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="small text-muted">No dates are currently blocked.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 3: Reschedule Confirmed Booking -->
+<div class="modal fade" id="rescheduleBookingModal" tabindex="-1" aria-labelledby="rescheduleBookingLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h2 class="h5 fw-bold mb-0 text-dark" id="rescheduleBookingLabel">
+                    Reschedule viewing with <span id="rescheduleModalStudentName">student</span>
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form asp-controller="Viewings" asp-action="LandlordReschedule" method="post">
+                <input type="hidden" name="bookingId" id="rescheduleModalBookingId" value="" />
+                <input type="hidden" name="tab" value="@tab" />
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark" for="rescheduleModalDateInput">New date</label>
+                        <input type="date"
+                               id="rescheduleModalDateInput"
+                               name="newDateIso"
+                               min="@minTodayIso"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-bold text-dark" for="rescheduleModalSlotSelect">New time slot</label>
+                        <select id="rescheduleModalSlotSelect" name="newTimeSlot" class="form-select" required>
+                            @foreach (string slot in hours.AvailableTimeSlots)
+                            {
+                                <option value="@slot">@slot</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn-viewing-outline" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn-viewing-navy">Save schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/viewings.js" asp-append-version="true"></script>
+}

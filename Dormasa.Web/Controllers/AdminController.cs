@@ -48,9 +48,9 @@ namespace Dormasa.Web.Controllers
                 return NotFound();
             }
 
-            detail.HasRealFrontImage = TryResolveRealImageFile(detail.FrontFilePath, out _, out _);
-            detail.HasRealBackImage = TryResolveRealImageFile(detail.BackFilePath, out _, out _);
-            detail.HasRealSelfieImage = TryResolveRealImageFile(detail.SelfieFilePath, out _, out _);
+            detail.HasRealFrontImage = TryResolveRealImageFile(detail.FrontFilePath, detail.UserId, out _, out _);
+            detail.HasRealBackImage = TryResolveRealImageFile(detail.BackFilePath, detail.UserId, out _, out _);
+            detail.HasRealSelfieImage = TryResolveRealImageFile(detail.SelfieFilePath, detail.UserId, out _, out _);
 
             string adminEmail = User?.FindFirstValue(ClaimTypes.Email) ?? "admin";
             _logger?.LogInformation(
@@ -80,7 +80,7 @@ namespace Dormasa.Web.Controllers
                 _ => string.Empty
             };
 
-            if (!TryResolveRealImageFile(targetPath, out string fullPath, out string contentType))
+            if (!TryResolveRealImageFile(targetPath, detail.UserId, out string fullPath, out string contentType))
             {
                 return NotFound();
             }
@@ -192,7 +192,7 @@ namespace Dormasa.Web.Controllers
                 StarCounts = AccommodationService.ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, orderedReviews),
                 IsSaved = false,
                 HasPendingRentRequest = false,
-                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "AR")
+                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "L")
             };
 
             return View("~/Views/Listings/Details.cshtml", detailModel);
@@ -382,12 +382,14 @@ namespace Dormasa.Web.Controllers
             return RedirectToAction(nameof(Users), new { tab, verification, q, page });
         }
 
-        private bool TryResolveRealImageFile(string storedPath, out string fullPath, out string contentType)
+        private bool TryResolveRealImageFile(string storedPath, int userId, out string fullPath, out string contentType)
         {
             fullPath = string.Empty;
             contentType = "image/jpeg";
 
-            if (string.IsNullOrWhiteSpace(storedPath) || storedPath.StartsWith("seed/", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(storedPath) ||
+                storedPath.StartsWith("seed/", StringComparison.OrdinalIgnoreCase) ||
+                storedPath.StartsWith("verified/", StringComparison.OrdinalIgnoreCase))
             {
                 return false;
             }
@@ -398,6 +400,17 @@ namespace Dormasa.Web.Controllers
             string candidate = Path.IsPathRooted(storedPath)
                 ? Path.GetFullPath(storedPath)
                 : Path.GetFullPath(Path.Combine(verificationsRoot, storedPath));
+
+            if (!System.IO.File.Exists(candidate) && userId > 0)
+            {
+                string userScopedCandidate = Path.GetFullPath(
+                    Path.Combine(verificationsRoot, userId.ToString(), Path.GetFileName(storedPath)));
+
+                if (System.IO.File.Exists(userScopedCandidate))
+                {
+                    candidate = userScopedCandidate;
+                }
+            }
 
             if (!candidate.StartsWith(verificationsRoot, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(candidate))
             {

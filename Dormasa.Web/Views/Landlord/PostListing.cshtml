@@ -34,6 +34,14 @@
 
     <h1 class="post-page-heading">@pageTitle</h1>
 
+    @if (!Model.IsLandlordVerified)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert">
+            <span><strong>ID verification required:</strong> You must verify your ID before posting or publishing a listing.</span>
+            <a asp-controller="Account" asp-action="VerifyIdentity" class="fw-bold text-dark text-decoration-underline">Verify your ID &rarr;</a>
+        </div>
+    }
+
     @if (!ViewData.ModelState.IsValid && ViewData.ModelState.TryGetValue(string.Empty, out var globalErrors) && globalErrors != null && globalErrors.Errors.Count > 0)
     {
         <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
@@ -68,7 +76,7 @@
                                id="titleInput"
                                type="text"
                                class="form-control post-input"
-                               placeholder="e.g. Sampaguita Residences" />
+                               placeholder="Enter listing title" />
                     </div>
 
                     <div class="mb-3">
@@ -167,6 +175,7 @@
                                    type="number"
                                    min="1"
                                    max="20"
+                                   placeholder="Enter beds per room"
                                    class="form-control post-input" />
                         </div>
                     </div>
@@ -234,6 +243,7 @@
                                    type="number"
                                    min="500"
                                    step="100"
+                                   placeholder="Enter monthly rent"
                                    class="form-control post-input" />
                         </div>
 
@@ -242,7 +252,7 @@
                             <input asp-for="DepositTerms"
                                    type="text"
                                    class="form-control post-input"
-                                   placeholder="1 month" />
+                                   placeholder="Enter deposit terms" />
                         </div>
 
                         <div class="col-12 col-md-4">
@@ -250,7 +260,7 @@
                             <input asp-for="AdvancePaymentTerms"
                                    type="text"
                                    class="form-control post-input"
-                                   placeholder="1 month" />
+                                   placeholder="Enter advance payment" />
                         </div>
                     </div>
 
@@ -262,6 +272,7 @@
                                    type="number"
                                    min="1"
                                    max="500"
+                                   placeholder="Enter total slots"
                                    class="form-control post-input" />
                         </div>
 
@@ -272,6 +283,7 @@
                                    type="number"
                                    min="0"
                                    max="500"
+                                   placeholder="Enter available slots"
                                    class="form-control post-input" />
                         </div>
                     </div>
@@ -279,7 +291,7 @@
 
                 <section class="post-card">
                     <h2 class="post-card-title">4. Photos</h2>
-                    <p class="photos-sub-hint">The first photo is the cover. JPG or PNG, up to 5 MB each.</p>
+                    <p class="photos-sub-hint">The first photo is the cover. JPG or PNG, up to 5 MB each (up to 10 photos).</p>
 
                     <input type="file"
                            name="UploadedPhotos"
@@ -327,7 +339,7 @@
                             <circle cx="12" cy="12" r="10"></circle>
                             <polyline points="12 6 12 12 15 14"></polyline>
                         </svg>
-                        <span id="photoWarningText">Add 1 more photo to publish. At least 3 photos are needed.</span>
+                        <span id="photoWarningText">Add 3 more photos to publish. At least 3 photos are needed.</span>
                     </div>
                 </section>
 
@@ -391,7 +403,7 @@
                         <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                         <div>
                             <div class="checklist-item-title">Price and slots</div>
-                            <div class="checklist-item-sub"></div>
+                            <div class="checklist-item-sub">Set rent and valid slots</div>
                         </div>
                     </li>
 
@@ -400,7 +412,7 @@
                         <svg class="check-icon-pending" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                         <div>
                             <div class="checklist-item-title">Photos</div>
-                            <div class="checklist-item-sub">2 of 3 added</div>
+                            <div class="checklist-item-sub">0 of 3 added</div>
                         </div>
                     </li>
 

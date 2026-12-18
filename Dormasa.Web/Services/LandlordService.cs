@@ -117,6 +117,7 @@ namespace Dormasa.Web.Services
             return new LandlordDashboardViewModel
             {
                 FirstName = firstName,
+                IsLandlordVerified = landlord == null || landlord.IsIdVerified || landlord.Role == "Admin",
                 ActiveListingsCount = listings.Count(a => a.ListingStatus != "Draft"),
                 OpenRequestsCount = requestItems.Count,
                 UnreadMessagesCount = unreadMessages,
@@ -177,6 +178,24 @@ namespace Dormasa.Web.Services
                     request.Accommodation.IsActive = false;
                 }
 
+                if (request.Student == null || request.Student.NotifyRentalUpdates)
+                {
+                    _db.Notifications.Add(new UserNotification
+                    {
+                        UserId = request.StudentId,
+                        Category = "Requests",
+                        IconType = "approved",
+                        TimeGroup = "Today",
+                        Title = "Your rental request was approved",
+                        Body = $"{request.Accommodation.Title} · Move-in {request.MoveInLabel}",
+                        TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                        ActionLabel = "View details",
+                        ActionUrl = $"/Listings/Details/{request.AccommodationId}",
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+
                 await _db.SaveChangesAsync();
 
                 if (tx != null)
@@ -222,6 +241,25 @@ namespace Dormasa.Web.Services
             }
 
             request.Status = "Declined";
+
+            if (request.Student == null || request.Student.NotifyRentalUpdates)
+            {
+                _db.Notifications.Add(new UserNotification
+                {
+                    UserId = request.StudentId,
+                    Category = "Requests",
+                    IconType = "reply",
+                    TimeGroup = "Today",
+                    Title = $"Update on your request for {request.Accommodation.Title}",
+                    Body = "Your rental request was declined by the landlord.",
+                    TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    ActionLabel = "Browse places",
+                    ActionUrl = "/Home/Index",
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
             await _db.SaveChangesAsync();
 
             string studentName = AccommodationService.FormatPublicReviewerName(request.Student?.FullName ?? "Student");
@@ -242,10 +280,15 @@ namespace Dormasa.Web.Services
             Conversation? existing = await _db.Conversations.FirstOrDefaultAsync(c =>
                 c.StudentId == request.StudentId &&
                 c.LandlordId == landlordId &&
-                c.AccommodationId == request.AccommodationId);
+                (c.AccommodationId == request.AccommodationId || c.AccommodationId == null));
 
             if (existing != null)
             {
+                if (!existing.AccommodationId.HasValue)
+                {
+                    existing.AccommodationId = request.AccommodationId;
+                    await _db.SaveChangesAsync();
+                }
                 return existing.Id;
             }
 
@@ -274,6 +317,12 @@ namespace Dormasa.Web.Services
 
             if (listing.ListingStatus == "Draft")
             {
+                AppUser? landlord = await _db.Users.FirstOrDefaultAsync(u => u.Id == landlordId);
+                if (landlord != null && !landlord.IsIdVerified && landlord.Role != "Admin")
+                {
+                    return false;
+                }
+
                 if (listing.AvailableSlots <= 0)
                 {
                     listing.AvailableSlots = Math.Max(1, listing.TotalSlots);
@@ -315,7 +364,26 @@ namespace Dormasa.Web.Services
 
                 if (linkedConversations.Count > 0)
                 {
+                    List<int> convIds = linkedConversations.Select(c => c.Id).ToList();
+                    List<ChatMessage> linkedMessages = await _db.ChatMessages
+                        .Where(m => convIds.Contains(m.ConversationId))
+                        .ToListAsync();
+
+                    if (linkedMessages.Count > 0)
+                    {
+                        _db.ChatMessages.RemoveRange(linkedMessages);
+                    }
+
                     _db.Conversations.RemoveRange(linkedConversations);
+                }
+
+                List<RentalRequest> linkedRequests = await _db.RentalRequests
+                    .Where(r => r.AccommodationId == accommodationId)
+                    .ToListAsync();
+
+                if (linkedRequests.Count > 0)
+                {
+                    _db.RentalRequests.RemoveRange(linkedRequests);
                 }
 
                 _db.Accommodations.Remove(listing);
@@ -347,6 +415,9 @@ namespace Dormasa.Web.Services
 
         public async Task<PostListingViewModel?> GetPostListingModelAsync(int landlordId, int? listingId = null)
         {
+            AppUser? landlord = await _db.Users.FirstOrDefaultAsync(u => u.Id == landlordId);
+            bool isVerified = landlord == null || landlord.IsIdVerified || landlord.Role == "Admin";
+
             List<University> universities = await _db.Universities.OrderBy(u => u.Id).ToListAsync();
             University? defaultUni = universities.FirstOrDefault(u => u.ShortName == "PUP Sta. Mesa")
                 ?? universities.FirstOrDefault();
@@ -361,11 +432,14 @@ namespace Dormasa.Web.Services
                 return new PostListingViewModel
                 {
                     AccommodationType = "Bedspace",
+                    DormType = "Co-ed",
+                    RoomType = "Shared",
                     UniversityId = defaultUni?.Id ?? 0,
                     Latitude = pinLat,
                     Longitude = pinLng,
                     DistanceMeters = CalculateRadiusDistanceMeters(baseLat, baseLng, pinLat, pinLng),
-                    ExistingPlaceholderPhotos = 2,
+                    ExistingPlaceholderPhotos = 0,
+                    IsLandlordVerified = isVerified,
                     Universities = universities
                 };
             }
@@ -390,7 +464,7 @@ namespace Dormasa.Web.Services
             }
 
             int placeholderCount = existingUrls.Count == 0
-                ? Math.Clamp(existing.ListingStatus == "Draft" ? 2 : existing.PhotoCount, 0, MaxPhotosPerListing)
+                ? Math.Clamp(existing.PhotoCount, 0, MaxPhotosPerListing)
                 : 0;
 
             List<string> amenities = (existing.AmenitiesCsv ?? string.Empty)
@@ -411,16 +485,16 @@ namespace Dormasa.Web.Services
             return new PostListingViewModel
             {
                 Id = existing.Id,
-                Title = existing.Title,
+                Title = existing.Title == "Untitled draft listing" ? string.Empty : existing.Title,
                 AccommodationType = mappedType,
                 DormType = existing.DormType,
                 RoomType = existing.RoomType,
-                BedsPerRoom = existing.RoomType == "Private" ? null : (existing.BedsPerRoom > 0 ? existing.BedsPerRoom : 4),
+                BedsPerRoom = existing.RoomType == "Private" ? null : (existing.BedsPerRoom > 0 ? existing.BedsPerRoom : null),
                 UniversityId = existing.UniversityId,
                 DistanceMeters = existing.DistanceMeters,
                 Latitude = resolvedLat,
                 Longitude = resolvedLng,
-                Address = existing.Address,
+                Address = existing.Address == "Address pending" ? string.Empty : existing.Address,
                 MonthlyRent = existing.MonthlyRent,
                 DepositTerms = existing.DepositTerms,
                 AdvancePaymentTerms = existing.AdvancePaymentTerms,
@@ -430,6 +504,7 @@ namespace Dormasa.Web.Services
                 ExistingPlaceholderPhotos = placeholderCount,
                 Amenities = amenities,
                 Description = existing.Description,
+                IsLandlordVerified = isVerified,
                 Universities = universities
             };
         }
@@ -442,6 +517,17 @@ namespace Dormasa.Web.Services
             if (model == null)
             {
                 throw new ArgumentNullException(nameof(model));
+            }
+
+            AppUser? landlord = await _db.Users.FirstOrDefaultAsync(u => u.Id == landlordId);
+            if (landlord == null)
+            {
+                return (false, "Landlord account not found.", null);
+            }
+
+            if (!landlord.IsIdVerified && landlord.Role != "Admin")
+            {
+                return (false, "Please verify your ID before posting a listing.", null);
             }
 
             bool isDraft = string.Equals(model.SubmitAction, "draft", StringComparison.OrdinalIgnoreCase);
@@ -524,12 +610,14 @@ namespace Dormasa.Web.Services
                     return (false, "Please enter the street address before publishing.", null);
                 }
 
-                if (model.MonthlyRent <= 0)
+                if (!model.MonthlyRent.HasValue || model.MonthlyRent.Value <= 0)
                 {
                     return (false, "Monthly rent must be greater than zero.", null);
                 }
 
-                if (model.TotalSlots < 1 || model.AvailableSlots < 0 || model.AvailableSlots > model.TotalSlots)
+                if (!model.TotalSlots.HasValue || model.TotalSlots.Value < 1 ||
+                    !model.AvailableSlots.HasValue || model.AvailableSlots.Value < 0 ||
+                    model.AvailableSlots.Value > model.TotalSlots.Value)
                 {
                     return (false, "Available slots must be between 0 and total slots.", null);
                 }
@@ -616,16 +704,18 @@ namespace Dormasa.Web.Services
             target.DistanceMeters = Math.Max(0, computedDistanceMeters);
             target.Address = string.IsNullOrWhiteSpace(model.Address) ? "Address pending" : model.Address.Trim();
 
-            target.MonthlyRent = model.MonthlyRent > 0 ? model.MonthlyRent : 1000m;
+            target.MonthlyRent = model.MonthlyRent.HasValue && model.MonthlyRent.Value > 0
+                ? model.MonthlyRent.Value
+                : 1000m;
             target.DepositTerms = string.IsNullOrWhiteSpace(model.DepositTerms) ? "1 month" : model.DepositTerms.Trim();
             target.AdvancePaymentTerms = string.IsNullOrWhiteSpace(model.AdvancePaymentTerms) ? "1 month" : model.AdvancePaymentTerms.Trim();
 
-            target.TotalSlots = Math.Max(1, model.TotalSlots);
-            target.AvailableSlots = Math.Clamp(model.AvailableSlots, 0, target.TotalSlots);
+            target.TotalSlots = Math.Max(1, model.TotalSlots ?? 1);
+            target.AvailableSlots = Math.Clamp(model.AvailableSlots ?? 0, 0, target.TotalSlots);
 
             target.AmenitiesCsv = cleanAmenities.Count > 0
                 ? string.Join(",", cleanAmenities)
-                : "Free Wi-Fi";
+                : string.Empty;
 
             target.Description = (model.Description ?? string.Empty).Trim();
 

@@ -13,7 +13,7 @@ namespace Dormasa.Tests
         private ApplicationDbContext _db = null!;
         private AdminService _adminService = null!;
         private AccommodationService _accommodationService = null!;
-        private int _rizalId;
+        private int _listingId;
         private int _reportedReviewId;
         private int _removedReviewId;
 
@@ -35,8 +35,8 @@ namespace Dormasa.Tests
 
             var landlord = new AppUser
             {
-                FullName = "Pia Gomez",
-                Email = "pia.g@dormasa.ph",
+                FullName = "Nashty Ann",
+                Email = "nashty.ann@gmail.com",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -47,36 +47,36 @@ namespace Dormasa.Tests
             _db.Users.Add(landlord);
             await _db.SaveChangesAsync();
 
-            var rizal = new Accommodation
+            var listing = new Accommodation
             {
                 UniversityId = campus.Id,
                 LandlordId = landlord.Id,
-                Title = "Rizal Bedspace",
-                AccommodationType = "Bedspace",
-                DormType = "Female-only",
+                Title = "Silk Residences Shared Dorm",
+                AccommodationType = "Condo unit",
+                DormType = "Co-ed",
                 RoomType = "Shared",
-                MonthlyRent = 3200m,
-                DistanceMeters = 400,
-                Address = "Old Sta. Mesa",
+                MonthlyRent = 4250m,
+                DistanceMeters = 663,
+                Address = "Santol Ext., Sta. Mesa, Manila",
                 AverageRating = 3.0m,
                 ReviewCount = 2,
-                AvailableSlots = 5,
-                TotalSlots = 10,
+                AvailableSlots = 4,
+                TotalSlots = 8,
                 ListingStatus = "Active",
                 IsActive = true
             };
 
-            _db.Accommodations.Add(rizal);
+            _db.Accommodations.Add(listing);
             await _db.SaveChangesAsync();
-            _rizalId = rizal.Id;
+            _listingId = listing.Id;
 
             DateTime now = DateTime.UtcNow;
             DateTime thisMonthStart = new DateTime(now.Year, now.Month, 1, 10, 0, 0, DateTimeKind.Utc);
 
             var published = new TenantReview
             {
-                AccommodationId = rizal.Id,
-                ReviewerName = "Maria S.",
+                AccommodationId = listing.Id,
+                ReviewerName = "Fretty M.",
                 StayPeriod = "Stayed Aug 2025 – Jun 2026",
                 ReviewMonthLabel = "Jul 2026",
                 Rating = 5,
@@ -87,25 +87,25 @@ namespace Dormasa.Tests
 
             var reported = new TenantReview
             {
-                AccommodationId = rizal.Id,
-                ReviewerName = "Carla D.",
+                AccommodationId = listing.Id,
+                ReviewerName = "Malou W.",
                 StayPeriod = "Stayed Aug 2024 – Jun 2025",
                 ReviewMonthLabel = "Dec 12",
                 Rating = 1,
-                Comment = "Avoid this place. The landlord Pia G. is a scammer and her number is 0917 000 0000.",
+                Comment = "Contains personal phone number 0917 000 0000 in review text.",
                 ModerationStatus = "Reported",
-                ReportSummary = "Reported by the landlord: contains personal information and a serious accusation.",
+                ReportSummary = "Reported by the landlord: contains personal information.",
                 CreatedAt = now.AddDays(-2)
             };
 
             var removedThisMonth = new TenantReview
             {
-                AccommodationId = rizal.Id,
-                ReviewerName = "Ken A.",
+                AccommodationId = listing.Id,
+                ReviewerName = "Keanu R.",
                 StayPeriod = "Stayed Jan 2025 – Jun 2025",
                 ReviewMonthLabel = "Dec 1",
                 Rating = 1,
-                Comment = "Terrible. Text me to get a better deal.",
+                Comment = "Spam promotional message posted on listing.",
                 ModerationStatus = "Removed",
                 RemovalReason = "Spam, promotion, or solicitation",
                 RemovedAt = thisMonthStart,
@@ -140,10 +140,10 @@ namespace Dormasa.Tests
             Assert.That(allVm.RemovedThisMonthCount, Is.EqualTo(1));
 
             Assert.That(reportedVm.Items.Count, Is.EqualTo(1));
-            Assert.That(reportedVm.Items[0].ReviewerName, Is.EqualTo("Carla D."));
+            Assert.That(reportedVm.Items[0].ReviewerName, Is.EqualTo("Malou W."));
 
             Assert.That(removedVm.Items.Count, Is.EqualTo(1));
-            Assert.That(removedVm.Items[0].ReviewerName, Is.EqualTo("Ken A."));
+            Assert.That(removedVm.Items[0].ReviewerName, Is.EqualTo("Keanu R."));
         }
 
         [Test]
@@ -171,11 +171,11 @@ namespace Dormasa.Tests
 
             Assert.That(removeOk, Is.True);
 
-            Accommodation updatedListing = await _db.Accommodations.FirstAsync(a => a.Id == _rizalId);
+            Accommodation updatedListing = await _db.Accommodations.FirstAsync(a => a.Id == _listingId);
             Assert.That(updatedListing.ReviewCount, Is.EqualTo(1));
             Assert.That(updatedListing.AverageRating, Is.EqualTo(5.0m));
 
-            ListingDetailsViewModel? details = await _accommodationService.GetListingDetailsAsync(_rizalId);
+            ListingDetailsViewModel? details = await _accommodationService.GetListingDetailsAsync(_listingId);
             Assert.That(details, Is.Not.Null);
             Assert.That(details!.Reviews.Any(r => r.Id == _reportedReviewId), Is.False);
             Assert.That(details.Reviews.Count, Is.EqualTo(1));
@@ -189,7 +189,7 @@ namespace Dormasa.Tests
             Assert.That(ok, Is.True);
 
             TenantReview restored = await _db.TenantReviews.FirstAsync(r => r.Id == _removedReviewId);
-            Accommodation updatedListing = await _db.Accommodations.FirstAsync(a => a.Id == _rizalId);
+            Accommodation updatedListing = await _db.Accommodations.FirstAsync(a => a.Id == _listingId);
 
             Assert.That(restored.ModerationStatus, Is.EqualTo("Published"));
             Assert.That(restored.RemovedAt, Is.Null);

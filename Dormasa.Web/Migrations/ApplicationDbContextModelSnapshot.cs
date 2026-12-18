@@ -358,7 +358,7 @@ namespace Dormasa.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AccommodationId")
+                    b.Property<int?>("AccommodationId")
                         .HasColumnType("int");
 
                     b.Property<int>("LandlordId")
@@ -379,9 +379,56 @@ namespace Dormasa.Web.Migrations
                     b.HasIndex("LandlordId");
 
                     b.HasIndex("StudentId", "LandlordId", "AccommodationId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[AccommodationId] IS NOT NULL");
 
                     b.ToTable("Conversations", (string)null);
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.EmailVerificationCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsUsed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email", "Purpose");
+
+                    b.ToTable("EmailVerificationCodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EmailVerificationCodes_Purpose", "[Purpose] IN ('Login', 'Register')");
+                        });
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.IdVerification", b =>
@@ -446,6 +493,59 @@ namespace Dormasa.Web.Migrations
                     b.ToTable("IdVerifications", null, t =>
                         {
                             t.HasCheckConstraint("CK_IdVerifications_Status", "[Status] IN ('Pending', 'Approved', 'Rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.LandlordViewingSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BlockedDatesCsv")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<int>("EndHour")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(17);
+
+                    b.Property<bool>("IsSundayOpen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("LandlordId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SlotsPerHour")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<int>("StartHour")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(9);
+
+                    b.Property<int>("VisitLengthMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LandlordId")
+                        .IsUnique();
+
+                    b.ToTable("LandlordViewingSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LandlordViewingSettings_Hours", "[StartHour] >= 6 AND [EndHour] <= 21 AND [StartHour] < [EndHour]");
+
+                            t.HasCheckConstraint("CK_LandlordViewingSettings_Slots", "[SlotsPerHour] >= 1 AND [SlotsPerHour] <= 5");
                         });
                 });
 
@@ -721,6 +821,71 @@ namespace Dormasa.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Dormasa.Web.Models.ViewingBooking", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccommodationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("LandlordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentNote")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("TimeSlot")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ViewingDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("VisitorCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccommodationId");
+
+                    b.HasIndex("LandlordId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("ViewingBookings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ViewingBookings_Status", "[Status] IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Declined')");
+
+                            t.HasCheckConstraint("CK_ViewingBookings_Visitors", "[VisitorCount] >= 1 AND [VisitorCount] <= 3");
+                        });
+                });
+
             modelBuilder.Entity("Dormasa.Web.Models.Accommodation", b =>
                 {
                     b.HasOne("Dormasa.Web.Models.AppUser", "Landlord")
@@ -774,8 +939,7 @@ namespace Dormasa.Web.Migrations
                     b.HasOne("Dormasa.Web.Models.Accommodation", "Accommodation")
                         .WithMany()
                         .HasForeignKey("AccommodationId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Dormasa.Web.Models.AppUser", "Landlord")
                         .WithMany()
@@ -805,6 +969,17 @@ namespace Dormasa.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.LandlordViewingSetting", b =>
+                {
+                    b.HasOne("Dormasa.Web.Models.AppUser", "Landlord")
+                        .WithMany()
+                        .HasForeignKey("LandlordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Landlord");
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.RentalRequest", b =>
@@ -865,6 +1040,33 @@ namespace Dormasa.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dormasa.Web.Models.ViewingBooking", b =>
+                {
+                    b.HasOne("Dormasa.Web.Models.Accommodation", "Accommodation")
+                        .WithMany()
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Dormasa.Web.Models.AppUser", "Landlord")
+                        .WithMany()
+                        .HasForeignKey("LandlordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Dormasa.Web.Models.AppUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Accommodation");
+
+                    b.Navigation("Landlord");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("Dormasa.Web.Models.Accommodation", b =>

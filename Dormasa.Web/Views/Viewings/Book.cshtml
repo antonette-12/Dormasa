@@ -1,0 +1,256 @@
+@using System.Text.Json
+@model Dormasa.Web.ViewModels.BookViewingViewModel
+@{
+    var acc = Model.Listing;
+    bool isReschedule = Model.RescheduleBookingId.HasValue;
+    ViewData["Title"] = isReschedule ? "Reschedule viewing" : "Book a viewing";
+
+    string allSlotsJson = JsonSerializer.Serialize(Model.AllTimeSlots);
+    string blockedDatesJson = JsonSerializer.Serialize(Model.BlockedIsoDates);
+    string takenSlotsJson = JsonSerializer.Serialize(Model.TakenSlotsByDate);
+    string[] weekdays = { "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/viewings.css" asp-append-version="true" />
+}
+
+<div class="viewings-page-wrap"
+     id="bookViewingApp"
+     data-sunday-open="@(Model.IsSundayOpen ? "true" : "false")"
+     data-all-slots="@allSlotsJson"
+     data-blocked-dates="@blockedDatesJson"
+     data-taken-slots="@takenSlotsJson">
+
+    <nav class="viewings-breadcrumb" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Browse</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <a asp-controller="Listings" asp-action="Details" asp-route-id="@acc.Id">@acc.Title</a>
+        <span aria-hidden="true">&rsaquo;</span>
+        <span>@(isReschedule ? "Reschedule viewing" : "Book a viewing")</span>
+    </nav>
+
+    <h1 class="viewings-page-title mb-4">@(isReschedule ? "Reschedule viewing" : "Book a viewing")</h1>
+
+    @if (TempData["BookingError"] is string errMsg)
+    {
+        <div class="alert alert-warning py-2 px-3 small mb-3" role="alert">@errMsg</div>
+    }
+
+    <form asp-controller="Viewings" asp-action="Book" method="post">
+        <input type="hidden" name="AccommodationId" value="@Model.AccommodationId" />
+        @if (Model.RescheduleBookingId.HasValue)
+        {
+            <input type="hidden" name="RescheduleBookingId" value="@Model.RescheduleBookingId.Value" />
+        }
+        <input type="hidden" name="SelectedDateIso" id="selectedDateInput" value="@Model.SelectedDateIso" />
+        <input type="hidden" name="SelectedTimeSlot" id="selectedTimeInput" value="@Model.SelectedTimeSlot" />
+        <input type="hidden" name="VisitorCount" id="visitorCountInput" value="@Model.VisitorCount" />
+
+        <div class="book-viewing-grid">
+            <div class="book-steps-stack">
+                <section class="book-step-card" aria-labelledby="step1Heading">
+                    <div class="book-step-header">
+                        <span class="book-step-number">1</span>
+                        <div>
+                            <h2 class="book-step-title" id="step1Heading">Choose a date</h2>
+                            <p class="book-step-sub">@Model.LandlordShortName shows the place @Model.OpenDaysLabel.</p>
+                        </div>
+                    </div>
+
+                    <div class="cal-toolbar">
+                        <button type="button" id="calPrevMonthBtn" class="cal-nav-btn" aria-label="Previous month">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+
+                        <div class="cal-month-title" id="calMonthLabel"></div>
+
+                        <button type="button" id="calNextMonthBtn" class="cal-nav-btn" aria-label="Next month">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="cal-weekdays-grid" aria-hidden="true">
+                        @foreach (string wd in weekdays)
+                        {
+                            <div class="cal-weekday-cell">@wd</div>
+                        }
+                    </div>
+
+                    <div class="cal-days-grid" id="calDaysGrid" role="grid" aria-label="Available viewing dates"></div>
+
+                    <div class="cal-legend-row">
+                        <span class="cal-legend-item">
+                            <span class="cal-swatch cal-swatch-selected"></span>
+                            <span>Selected</span>
+                        </span>
+                        <span class="cal-legend-item">
+                            <span class="cal-swatch cal-swatch-available"></span>
+                            <span>Available</span>
+                        </span>
+                        <span class="cal-legend-item">
+                            <span class="cal-swatch cal-swatch-unavailable">1</span>
+                            <span>Not available</span>
+                        </span>
+                    </div>
+                </section>
+
+                <section class="book-step-card" aria-labelledby="step2Heading">
+                    <div class="book-step-header">
+                        <span class="book-step-number">2</span>
+                        <div>
+                            <h2 class="book-step-title" id="step2Heading">Choose a time</h2>
+                            <p class="book-step-sub" id="step2DateLabel">@Model.SelectedDateShortLabel</p>
+                        </div>
+                    </div>
+
+                    <div class="time-slots-wrap" id="timeSlotsContainer"></div>
+                </section>
+
+                <section class="book-step-card" aria-labelledby="step3Heading">
+                    <div class="book-step-header">
+                        <span class="book-step-number">3</span>
+                        <div>
+                            <h2 class="book-step-title" id="step3Heading">Who's coming?</h2>
+                        </div>
+                    </div>
+
+                    <div class="visitor-stepper-row">
+                        <button type="button" id="visitorMinusBtn" class="visitor-step-btn" aria-label="Decrease visitors">&minus;</button>
+                        <span id="visitorCountDisplay" class="visitor-count-num">@Model.VisitorCount</span>
+                        <button type="button" id="visitorPlusBtn" class="visitor-step-btn" aria-label="Increase visitors">+</button>
+                        <span class="visitor-hint-text">Up to 3 people</span>
+                    </div>
+
+                    <label for="studentNoteInput" class="book-note-label">Message to the landlord (optional)</label>
+                    <textarea name="StudentNote"
+                              id="studentNoteInput"
+                              maxlength="400"
+                              class="book-note-textarea"
+                              placeholder="Anything you want to ask or tell them before the visit.">@Model.StudentNote</textarea>
+                </section>
+            </div>
+
+            <aside class="book-summary-card" aria-label="Your viewing summary">
+                <h2 class="book-summary-heading">Your viewing</h2>
+
+                <div class="book-listing-mini">
+                    <div class="book-listing-thumb">
+                        @if (!string.IsNullOrWhiteSpace(Model.CoverPhotoUrl))
+                        {
+                            <img src="@Model.CoverPhotoUrl" alt="@acc.Title" />
+                        }
+                        else
+                        {
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                        }
+                    </div>
+                    <div>
+                        <p class="book-listing-title">@acc.Title</p>
+                        <div class="book-listing-meta">
+                            @acc.AccommodationType &middot; @acc.DormType &middot; @acc.RoomType room
+                        </div>
+                        <div class="book-listing-meta d-flex align-items-center gap-1 mt-1">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <span>@acc.FormattedDistance from @Model.CampusShortName</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="book-summary-rows">
+                    <div class="book-summary-row">
+                        <svg class="book-summary-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <strong id="summaryDateText">@Model.SelectedDateLongLabel</strong>
+                    </div>
+
+                    <div class="book-summary-row">
+                        <svg class="book-summary-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 15 14"></polyline>
+                        </svg>
+                        <div>
+                            <strong id="summaryTimeText">@Model.SelectedTimeSlot</strong>
+                            <div class="summary-sub-caption">About @Model.VisitLengthMinutes minutes</div>
+                        </div>
+                    </div>
+
+                    <div class="book-summary-row">
+                        <svg class="book-summary-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <strong id="summaryVisitorsText">@(Model.VisitorCount == 1 ? "1 visitor" : $"{Model.VisitorCount} visitors")</strong>
+                    </div>
+
+                    <div class="book-summary-row">
+                        <svg class="book-summary-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <div>
+                            <strong>@Model.LandlordShortName</strong>
+                            <div class="summary-sub-caption">Verified landlord</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.IsCurrentUserVerified)
+                {
+                    <div class="book-verified-banner">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M8.5 12.5l2.3 2.3 4.7-4.8"></path>
+                        </svg>
+                        <span>Your account is verified</span>
+                    </div>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="VerifyIdentity" class="unverified-status-pill d-block text-center mb-2">
+                        Verify your ID to book a viewing &rarr;
+                    </a>
+                }
+
+                <button type="submit" class="btn-request-viewing">
+                    @(isReschedule ? "Save new schedule" : "Request viewing")
+                </button>
+
+                <p class="book-confirm-note">
+                    @Model.LandlordShortName will confirm your request. We'll send you a notification and an email. You can cancel or reschedule up to 24 hours before.
+                </p>
+
+                <div class="book-safety-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="flex-shrink-0 mt-1">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                    </svg>
+                    <span>
+                        <strong>Stay safe.</strong> Visit in the daytime, bring a valid ID, and don't pay anything before you've seen the place.
+                    </span>
+                </div>
+            </aside>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/viewings.js" asp-append-version="true"></script>
+}

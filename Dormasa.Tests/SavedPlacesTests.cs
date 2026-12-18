@@ -32,8 +32,8 @@ namespace Dormasa.Tests
 
             var landlord = new AppUser
             {
-                FullName = "Ana Reyes",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -42,8 +42,8 @@ namespace Dormasa.Tests
 
             var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Antonette Reyes",
+                Email = "reyesantonette556@gmail.com",
                 PasswordHash = "hash",
                 Role = "Student",
                 IsIdVerified = true,
@@ -55,38 +55,38 @@ namespace Dormasa.Tests
             await _db.SaveChangesAsync();
             _studentId = student.Id;
 
-            var sampaguita = new Accommodation
+            var firstPlace = new Accommodation
             {
                 UniversityId = campus.Id,
                 LandlordId = landlord.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
+                Title = "Silk Residences Shared Dorm",
+                AccommodationType = "Condo unit",
+                DormType = "Co-ed",
                 RoomType = "Shared",
-                MonthlyRent = 4500m,
-                DistanceMeters = 250,
-                Address = "Teresa St., Sta. Mesa",
+                MonthlyRent = 4250m,
+                DistanceMeters = 663,
+                Address = "Santol Ext., Sta. Mesa",
                 AverageRating = 4.8m,
-                ReviewCount = 52,
+                ReviewCount = 12,
                 AvailableSlots = 3,
-                TotalSlots = 12,
+                TotalSlots = 8,
                 ListingStatus = "Active",
                 IsActive = true
             };
 
-            var luna = new Accommodation
+            var secondPlace = new Accommodation
             {
                 UniversityId = campus.Id,
                 LandlordId = landlord.Id,
-                Title = "Luna Residences",
+                Title = "Studio Type Apartment",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
                 RoomType = "Private",
-                MonthlyRent = 6500m,
-                DistanceMeters = 750,
-                Address = "V. Mapa St., Sta. Mesa",
+                MonthlyRent = 7500m,
+                DistanceMeters = 691,
+                Address = "1920 Road 5, Sta. Mesa",
                 AverageRating = 4.7m,
-                ReviewCount = 24,
+                ReviewCount = 10,
                 AvailableSlots = 2,
                 TotalSlots = 6,
                 ListingStatus = "Active",
@@ -97,17 +97,17 @@ namespace Dormasa.Tests
             {
                 UniversityId = campus.Id,
                 LandlordId = landlord.Id,
-                Title = "Rizal Annex",
+                Title = "Solo Dorm Room",
                 AccommodationType = "Bedspace",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 3200m,
-                DistanceMeters = 1100,
-                Address = "Old Sta. Mesa",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 2967m,
+                DistanceMeters = 299,
+                Address = "Teresa St., Sta. Mesa",
                 AverageRating = 3.9m,
-                ReviewCount = 11,
+                ReviewCount = 5,
                 AvailableSlots = 0,
-                TotalSlots = 10,
+                TotalSlots = 4,
                 ListingStatus = "Full",
                 IsActive = false
             };
@@ -129,20 +129,20 @@ namespace Dormasa.Tests
                 IsActive = false
             };
 
-            _db.Accommodations.AddRange(sampaguita, luna, fullPlace, draftPlace);
+            _db.Accommodations.AddRange(firstPlace, secondPlace, fullPlace, draftPlace);
             await _db.SaveChangesAsync();
 
             _db.SavedListings.AddRange(
                 new SavedListing
                 {
                     UserId = _studentId,
-                    AccommodationId = sampaguita.Id,
+                    AccommodationId = firstPlace.Id,
                     SavedAt = new DateTime(2026, 12, 6, 8, 0, 0, DateTimeKind.Utc)
                 },
                 new SavedListing
                 {
                     UserId = _studentId,
-                    AccommodationId = luna.Id,
+                    AccommodationId = secondPlace.Id,
                     SavedAt = new DateTime(2026, 12, 5, 8, 0, 0, DateTimeKind.Utc)
                 },
                 new SavedListing
@@ -176,7 +176,7 @@ namespace Dormasa.Tests
             Assert.That(result.AvailableCount, Is.EqualTo(2));
             Assert.That(result.FullCount, Is.EqualTo(1));
             Assert.That(result.Items.Count, Is.EqualTo(3));
-            Assert.That(result.Items[0].Listing.Title, Is.EqualTo("Sampaguita Dorm"));
+            Assert.That(result.Items[0].Listing.Title, Is.EqualTo("Silk Residences Shared Dorm"));
         }
 
         [Test]
@@ -191,7 +191,7 @@ namespace Dormasa.Tests
 
             Assert.That(fullOnly.Items.Count, Is.EqualTo(1));
             Assert.That(fullOnly.Items[0].IsAvailable, Is.False);
-            Assert.That(fullOnly.Items[0].Listing.Title, Is.EqualTo("Rizal Annex"));
+            Assert.That(fullOnly.Items[0].Listing.Title, Is.EqualTo("Solo Dorm Room"));
         }
 
         [Test]
@@ -199,9 +199,9 @@ namespace Dormasa.Tests
         {
             SavedPlacesViewModel sorted = await _service.GetSavedPlacesAsync(_studentId, "All", "PriceAsc");
 
-            Assert.That(sorted.Items[0].Listing.MonthlyRent, Is.EqualTo(3200m));
-            Assert.That(sorted.Items[1].Listing.MonthlyRent, Is.EqualTo(4500m));
-            Assert.That(sorted.Items[2].Listing.MonthlyRent, Is.EqualTo(6500m));
+            Assert.That(sorted.Items[0].Listing.MonthlyRent, Is.EqualTo(2967m));
+            Assert.That(sorted.Items[1].Listing.MonthlyRent, Is.EqualTo(4250m));
+            Assert.That(sorted.Items[2].Listing.MonthlyRent, Is.EqualTo(7500m));
         }
     }
 }

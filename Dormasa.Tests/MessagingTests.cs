@@ -18,32 +18,32 @@ namespace Dormasa.Tests
             return new ApplicationDbContext(options);
         }
 
-        private static async Task<(AppUser Student, AppUser Ana, AppUser Outsider, Conversation ThreadAna)> SeedMessagingDataAsync(ApplicationDbContext db)
+        private static async Task<(AppUser Student, AppUser FirstLandlord, AppUser Outsider, Conversation FirstThread)> SeedMessagingDataAsync(ApplicationDbContext db)
         {
             var student = new AppUser
             {
-                FullName = "Juan Dela Cruz",
-                Email = "student@school.edu",
+                FullName = "Haytham Ezio",
+                Email = "haytham.ezio@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 IsIdVerified = true,
                 AccountStatus = "Active"
             };
 
-            var ana = new AppUser
+            var jhunalyn = new AppUser
             {
-                FullName = "Ana R.",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Landlord",
                 IsIdVerified = true,
                 AccountStatus = "Active"
             };
 
-            var rey = new AppUser
+            var lucio = new AppUser
             {
-                FullName = "Rey T.",
-                Email = "rey.t@dormasa.ph",
+                FullName = "Lucio Margallo",
+                Email = "lucio.margallo@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -52,8 +52,8 @@ namespace Dormasa.Tests
 
             var outsider = new AppUser
             {
-                FullName = "Other Student",
-                Email = "other@school.edu",
+                FullName = "Malou Wang",
+                Email = "malou.wang@gmail.com",
                 PasswordHash = "salt.hash",
                 Role = "Student",
                 AccountStatus = "Active"
@@ -66,129 +66,123 @@ namespace Dormasa.Tests
                 Area = "Sta. Mesa, Manila"
             };
 
-            db.Users.AddRange(student, ana, rey, outsider);
+            db.Users.AddRange(student, jhunalyn, lucio, outsider);
             db.Universities.Add(pup);
             await db.SaveChangesAsync();
 
-            var sampaguita = new Accommodation
+            var studio = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = ana.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4500m,
+                LandlordId = jhunalyn.Id,
+                Title = "Studio Type Apartment",
+                AccommodationType = "Apartment",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 7500m,
                 DistanceMeters = 250,
-                Address = "Teresa St."
+                Address = "1920 Road 5, Sta. Mesa"
             };
 
-            var mabini = new Accommodation
+            var bedspace = new Accommodation
             {
                 UniversityId = pup.Id,
-                LandlordId = rey.Id,
-                Title = "Mabini Bedspaces",
+                LandlordId = lucio.Id,
+                Title = "Pureza Student Bedspace",
                 AccommodationType = "Bedspace",
                 DormType = "Male-only",
                 RoomType = "Shared",
                 MonthlyRent = 2800m,
                 DistanceMeters = 400,
-                Address = "Mabini St."
+                Address = "Pureza St., Sta. Mesa"
             };
 
-            db.Accommodations.AddRange(sampaguita, mabini);
+            db.Accommodations.AddRange(studio, bedspace);
             await db.SaveChangesAsync();
 
-            var threadAna = new Conversation
+            var threadFirst = new Conversation
             {
                 StudentId = student.Id,
-                LandlordId = ana.Id,
-                AccommodationId = sampaguita.Id,
+                LandlordId = jhunalyn.Id,
+                AccommodationId = studio.Id,
                 LastMessageAt = DateTime.UtcNow
             };
 
-            var threadRey = new Conversation
+            var threadSecond = new Conversation
             {
                 StudentId = student.Id,
-                LandlordId = rey.Id,
-                AccommodationId = mabini.Id,
+                LandlordId = lucio.Id,
+                AccommodationId = bedspace.Id,
                 LastMessageAt = DateTime.UtcNow.AddDays(-1)
             };
 
-            db.Conversations.AddRange(threadAna, threadRey);
+            db.Conversations.AddRange(threadFirst, threadSecond);
             await db.SaveChangesAsync();
 
             db.ChatMessages.AddRange(
                 new ChatMessage
                 {
-                    ConversationId = threadAna.Id,
-                    SenderId = ana.Id,
-                    Content = "Yes, 3 slots are left.",
+                    ConversationId = threadFirst.Id,
+                    SenderId = jhunalyn.Id,
+                    Content = "Yes, slots are open for viewing.",
                     IsRead = false,
                     SentAt = DateTime.UtcNow.AddMinutes(-5)
                 },
                 new ChatMessage
                 {
-                    ConversationId = threadAna.Id,
-                    SenderId = ana.Id,
-                    Content = "Great, Saturday at 2 PM. Please bring a valid ID.",
+                    ConversationId = threadFirst.Id,
+                    SenderId = jhunalyn.Id,
+                    Content = "Saturday at 2 PM works. Please bring a valid ID.",
                     IsRead = false,
                     SentAt = DateTime.UtcNow.AddMinutes(-2)
                 },
                 new ChatMessage
                 {
-                    ConversationId = threadRey.Id,
-                    SenderId = rey.Id,
+                    ConversationId = threadSecond.Id,
+                    SenderId = lucio.Id,
                     Content = "The male-only room still has one slot open.",
                     IsRead = true,
                     SentAt = DateTime.UtcNow.AddDays(-1)
                 });
 
             await db.SaveChangesAsync();
-            return (student, ana, outsider, threadAna);
+            return (student, jhunalyn, outsider, threadFirst);
         }
 
         [Test]
         public void ComputeInitials_VariousNames_ReturnsExpectedTwoLetterInitials()
         {
-            Assert.That(MessagingService.ComputeInitials("Ana R."), Is.EqualTo("AR"));
-            Assert.That(MessagingService.ComputeInitials("Rey T."), Is.EqualTo("RT"));
-            Assert.That(MessagingService.ComputeInitials("Juan Dela Cruz"), Is.EqualTo("JD"));
+            Assert.That(MessagingService.ComputeInitials("Jhunalyn Batumbakal"), Is.EqualTo("JB"));
+            Assert.That(MessagingService.ComputeInitials("Lucio Margallo"), Is.EqualTo("LM"));
+            Assert.That(MessagingService.ComputeInitials("Fretty Mae Domingo"), Is.EqualTo("FM"));
         }
 
         [Test]
         public async Task GetInboxAsync_WithUnreadMessages_ComputesUnreadBadgesAndFiltersUnreadTab()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
             var (student, _, _, _) = await SeedMessagingDataAsync(db);
             var service = new MessagingService(db);
 
-            // Act
             MessagesViewModel allInbox = await service.GetInboxAsync(student.Id);
             MessagesViewModel unreadInbox = await service.GetInboxAsync(student.Id, unreadOnly: true);
 
-            // Assert
             Assert.That(allInbox.Threads.Count, Is.EqualTo(2));
             Assert.That(allInbox.UnreadThreadCount, Is.EqualTo(1));
             Assert.That(allInbox.Threads.First().UnreadCount, Is.EqualTo(2));
             Assert.That(unreadInbox.Threads.Count, Is.EqualTo(1));
-            Assert.That(unreadInbox.Threads.First().PartnerName, Is.EqualTo("Ana R."));
+            Assert.That(unreadInbox.Threads.First().PartnerName, Is.EqualTo("Jhunalyn Batumbakal"));
         }
 
         [Test]
         public async Task SendMessageAsync_ParticipantSendsReply_AddsMessageAndMarksIncomingRead()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (student, _, _, threadAna) = await SeedMessagingDataAsync(db);
+            var (student, _, _, firstThread) = await SeedMessagingDataAsync(db);
             var service = new MessagingService(db);
 
-            // Act
-            ChatMessage? sent = await service.SendMessageAsync(student.Id, threadAna.Id, "See you on Saturday!");
-            MessagesViewModel updatedInbox = await service.GetInboxAsync(student.Id, threadAna.Id);
+            ChatMessage? sent = await service.SendMessageAsync(student.Id, firstThread.Id, "See you on Saturday!");
+            MessagesViewModel updatedInbox = await service.GetInboxAsync(student.Id, firstThread.Id);
 
-            // Assert
             Assert.That(sent, Is.Not.Null);
             Assert.That(sent!.Content, Is.EqualTo("See you on Saturday!"));
             Assert.That(updatedInbox.UnreadThreadCount, Is.EqualTo(0));
@@ -198,15 +192,12 @@ namespace Dormasa.Tests
         [Test]
         public async Task SendMessageAsync_UnauthorizedOutsider_ReturnsNull()
         {
-            // Arrange
             using var db = CreateInMemoryContext();
-            var (_, _, outsider, threadAna) = await SeedMessagingDataAsync(db);
+            var (_, _, outsider, firstThread) = await SeedMessagingDataAsync(db);
             var service = new MessagingService(db);
 
-            // Act
-            ChatMessage? sent = await service.SendMessageAsync(outsider.Id, threadAna.Id, "Trying to post");
+            ChatMessage? sent = await service.SendMessageAsync(outsider.Id, firstThread.Id, "Trying to post");
 
-            // Assert
             Assert.That(sent, Is.Null);
         }
     }

@@ -17,7 +17,7 @@ namespace Dormasa.Web.Controllers
         [HttpGet("/Compare/Index")]
         public async Task<IActionResult> Index(string? ids = null, bool diff = true, bool empty = false)
         {
-            if (empty)
+            if (empty || string.IsNullOrWhiteSpace(ids))
             {
                 CompareViewModel emptyModel = await _accommodationService.GetCompareDataAsync(
                     Array.Empty<int>(),
@@ -27,22 +27,18 @@ namespace Dormasa.Web.Controllers
                 return View(emptyModel);
             }
 
-            List<int>? parsedIds = null;
-            if (!string.IsNullOrWhiteSpace(ids))
-            {
-                parsedIds = ids
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(s => int.TryParse(s, out int val) ? val : 0)
-                    .Where(val => val > 0)
-                    .Distinct()
-                    .Take(CompareViewModel.MaxCompareItems)
-                    .ToList();
-            }
+            List<int> parsedIds = ids
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, out int val) ? val : 0)
+                .Where(val => val > 0)
+                .Distinct()
+                .Take(CompareViewModel.MaxCompareItems)
+                .ToList();
 
             CompareViewModel viewModel = await _accommodationService.GetCompareDataAsync(
                 parsedIds,
                 showOnlyDifferences: diff,
-                useDefaultWhenNull: parsedIds == null);
+                useDefaultWhenNull: false);
 
             return View(viewModel);
         }

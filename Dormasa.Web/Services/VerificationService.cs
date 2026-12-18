@@ -69,6 +69,8 @@ namespace Dormasa.Web.Services
             string? selfieErr = ValidateFile(model.SelfieWithId, "Selfie holding your ID");
             if (selfieErr != null) return (false, selfieErr, null);
 
+            bool hasPriorSubmission = await _db.IdVerifications.AnyAsync(v => v.UserId == userId);
+
             IDbContextTransaction? transaction = null;
             string userFolder = Path.Combine(storageRootPath, userId.ToString());
             var savedFiles = new List<string>();
@@ -86,18 +88,50 @@ namespace Dormasa.Web.Services
                 string backPath = await SaveUploadedFileAsync(model.IdBack!, userFolder, "back", savedFiles);
                 string selfiePath = await SaveUploadedFileAsync(model.SelfieWithId!, userFolder, "selfie", savedFiles);
 
+                DateTime nowUtc = DateTime.UtcNow;
+
                 var verification = new IdVerification
                 {
                     UserId = userId,
                     IdType = model.IdType.Trim(),
-                    FrontFilePath = frontPath,
-                    BackFilePath = backPath,
-                    SelfieFilePath = selfiePath,
+                    FrontFilePath = $"{userId}/{frontPath}",
+                    BackFilePath = $"{userId}/{backPath}",
+                    SelfieFilePath = $"{userId}/{selfiePath}",
                     Status = "Pending",
-                    SubmittedAt = DateTime.UtcNow
+                    IsResubmitted = hasPriorSubmission,
+                    SubmittedAt = nowUtc
                 };
 
                 _db.IdVerifications.Add(verification);
+
+                List<int> adminIds = await _db.Users
+                    .Where(u => u.Role == "Admin")
+                    .Select(u => u.Id)
+                    .ToListAsync();
+
+                string shortName = AccommodationService.FormatPublicReviewerName(user.FullName);
+                string notifTitle = hasPriorSubmission
+                    ? $"{shortName} resubmitted an ID for verification"
+                    : $"{shortName} submitted an ID for verification";
+
+                foreach (int adminId in adminIds)
+                {
+                    _db.Notifications.Add(new UserNotification
+                    {
+                        UserId = adminId,
+                        Category = "Requests",
+                        IconType = "verified",
+                        TimeGroup = "Today",
+                        Title = notifTitle,
+                        Body = $"{user.Role} · {model.IdType.Trim()} waiting in the queue.",
+                        TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                        ActionLabel = "Review ID",
+                        ActionUrl = "/Admin/VerificationQueue",
+                        IsRead = false,
+                        CreatedAt = nowUtc
+                    });
+                }
+
                 await _db.SaveChangesAsync();
 
                 if (transaction != null)

@@ -14,10 +14,19 @@
             <p class="dashboard-greeting-sub">Here's what needs your attention today.</p>
         </div>
 
-        <a asp-controller="Landlord" asp-action="PostListing" class="btn-post-listing">
-            <span aria-hidden="true">+</span>
-            <span>Post a listing</span>
-        </a>
+        @if (Model.IsLandlordVerified)
+        {
+            <a asp-controller="Landlord" asp-action="PostListing" class="btn-post-listing">
+                <span aria-hidden="true">+</span>
+                <span>Post a listing</span>
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="VerifyIdentity" class="btn-post-listing" style="background: #FDF2DA; color: #4A380B; border: 1.5px solid #E5B95C;">
+                <span>Verify ID to post a listing &rarr;</span>
+            </a>
+        }
     </header>
 
     @if (TempData["DashboardSuccess"] is string okMsg)

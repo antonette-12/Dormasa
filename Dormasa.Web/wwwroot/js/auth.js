@@ -35,6 +35,126 @@ document.addEventListener("DOMContentLoaded", function () {
         syncRoleCards();
     }
 
+    // Email verification 6-digit code sender & countdown timer
+    const sendCodeBtn = document.getElementById("sendVerificationCodeBtn");
+    const codeInput = document.getElementById("verificationCodeInput");
+    const codeSentFlag = document.getElementById("codeSentFlagInput");
+    const codeSentBox = document.getElementById("codeSentFeedbackBox");
+    const codeClientError = document.getElementById("codeClientErrorText");
+
+    if (codeInput) {
+        codeInput.addEventListener("input", function () {
+            codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+        });
+    }
+
+    if (sendCodeBtn) {
+        const parentForm = sendCodeBtn.closest("form");
+        const emailField = parentForm ? parentForm.querySelector("input[name='Email']") : null;
+        const tokenField = parentForm ? parentForm.querySelector("input[name='__RequestVerificationToken']") : null;
+        const purpose = sendCodeBtn.getAttribute("data-purpose") || "Login";
+        const sendBtnClock = document.getElementById("sendCodeClockIcon");
+        const sendBtnText = document.getElementById("sendCodeBtnLabel");
+
+        let countdownTimer = null;
+        let hasSentOnce = Boolean(codeSentFlag && codeSentFlag.value.toLowerCase() === "true");
+
+        function formatSeconds(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return m + ":" + (s < 10 ? "0" + s : s);
+        }
+
+        function setCodeError(msg) {
+            if (!codeClientError) return;
+            codeClientError.textContent = msg || "";
+            codeClientError.classList.toggle("d-none", !msg);
+        }
+
+        function startCooldown(seconds) {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+            }
+
+            let remaining = Math.max(1, seconds);
+            sendCodeBtn.disabled = true;
+            sendCodeBtn.classList.add("is-cooldown");
+            if (sendBtnClock) sendBtnClock.classList.remove("d-none");
+            if (sendBtnText) sendBtnText.textContent = "Resend in " + formatSeconds(remaining);
+
+            countdownTimer = setInterval(function () {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                    sendCodeBtn.disabled = false;
+                    sendCodeBtn.classList.remove("is-cooldown");
+                    if (sendBtnClock) sendBtnClock.classList.add("d-none");
+                    if (sendBtnText) sendBtnText.textContent = hasSentOnce ? "Resend code" : "Send code";
+                } else if (sendBtnText) {
+                    sendBtnText.textContent = "Resend in " + formatSeconds(remaining);
+                }
+            }, 1000);
+        }
+
+        sendCodeBtn.addEventListener("click", async function () {
+            const emailVal = emailField ? emailField.value.trim() : "";
+            if (!emailVal || !emailVal.includes("@")) {
+                setCodeError("Please enter your email address above first.");
+                if (emailField) emailField.focus();
+                return;
+            }
+
+            setCodeError("");
+            sendCodeBtn.disabled = true;
+            if (sendBtnText) sendBtnText.textContent = "Sending...";
+
+            try {
+                const body = new URLSearchParams();
+                body.append("email", emailVal);
+                body.append("purpose", purpose);
+
+                const headers = {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                };
+
+                if (tokenField && tokenField.value) {
+                    headers["RequestVerificationToken"] = tokenField.value;
+                    body.append("__RequestVerificationToken", tokenField.value);
+                }
+
+                const response = await fetch("/Account/SendVerificationCode", {
+                    method: "POST",
+                    headers: headers,
+                    body: body.toString()
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    hasSentOnce = true;
+                    if (codeSentFlag) codeSentFlag.value = "true";
+                    if (codeSentBox) codeSentBox.classList.remove("d-none");
+                    startCooldown(data.cooldownSeconds || 60);
+                    if (codeInput) codeInput.focus();
+                } else {
+                    setCodeError(data.message || "Unable to send verification code.");
+                    if (data.cooldownSeconds && data.cooldownSeconds > 0) {
+                        if (codeSentBox) codeSentBox.classList.remove("d-none");
+                        startCooldown(data.cooldownSeconds);
+                    } else {
+                        sendCodeBtn.disabled = false;
+                        if (sendBtnText) sendBtnText.textContent = hasSentOnce ? "Resend code" : "Send code";
+                    }
+                }
+            } catch {
+                setCodeError("Unable to send code right now. Please try again.");
+                sendCodeBtn.disabled = false;
+                if (sendBtnText) sendBtnText.textContent = hasSentOnce ? "Resend code" : "Send code";
+            }
+        });
+    }
+
     const maxBytes = 5 * 1024 * 1024;
     const allowedExt = [".jpg", ".jpeg", ".png", ".pdf"];
 

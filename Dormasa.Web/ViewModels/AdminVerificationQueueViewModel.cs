@@ -4,7 +4,7 @@ namespace Dormasa.Web.ViewModels
     {
         public int VerificationId { get; set; }
         public int UserId { get; set; }
-        public string Initials { get; set; } = "JD";
+        public string Initials { get; set; } = string.Empty;
         public string ApplicantShortName { get; set; } = string.Empty;
         public string ApplicantFullName { get; set; } = string.Empty;
         public string ApplicantEmail { get; set; } = string.Empty;

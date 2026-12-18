@@ -172,10 +172,31 @@ namespace Dormasa.Web.Services
                     tx = await _db.Database.BeginTransactionAsync();
                 }
 
+                DateTime nowUtc = DateTime.UtcNow;
+
                 verification.Status = "Approved";
-                verification.ReviewedAt = DateTime.UtcNow;
+                verification.ReviewedAt = nowUtc;
                 verification.RejectionReason = null;
                 verification.User.IsIdVerified = true;
+
+                _db.Notifications.Add(new UserNotification
+                {
+                    UserId = verification.UserId,
+                    Category = "System",
+                    IconType = "verified",
+                    TimeGroup = "Today",
+                    Title = verification.User.Role == "Landlord"
+                        ? "Your landlord account is verified"
+                        : "Your account is verified",
+                    Body = verification.User.Role == "Landlord"
+                        ? "Your Verified landlord badge is active on all published listings."
+                        : "You can now rent, message and review.",
+                    TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    ActionLabel = "View settings",
+                    ActionUrl = "/Settings#section-verification",
+                    IsRead = false,
+                    CreatedAt = nowUtc
+                });
 
                 await _db.SaveChangesAsync();
 
@@ -257,8 +278,10 @@ namespace Dormasa.Web.Services
                     tx = await _db.Database.BeginTransactionAsync();
                 }
 
+                DateTime nowUtc = DateTime.UtcNow;
+
                 verification.Status = "Rejected";
-                verification.ReviewedAt = DateTime.UtcNow;
+                verification.ReviewedAt = nowUtc;
                 verification.RejectionReason = combinedReason;
 
                 bool hasOtherApproved = await _db.IdVerifications.AnyAsync(v =>
@@ -270,6 +293,21 @@ namespace Dormasa.Web.Services
                 {
                     verification.User.IsIdVerified = false;
                 }
+
+                _db.Notifications.Add(new UserNotification
+                {
+                    UserId = verification.UserId,
+                    Category = "System",
+                    IconType = "reply",
+                    TimeGroup = "Today",
+                    Title = "ID verification needs resubmission",
+                    Body = combinedReason,
+                    TimeLabel = DateTime.Now.ToString("h:mm tt"),
+                    ActionLabel = "Verify ID",
+                    ActionUrl = "/Account/VerifyIdentity",
+                    IsRead = false,
+                    CreatedAt = nowUtc
+                });
 
                 await _db.SaveChangesAsync();
 
@@ -359,8 +397,8 @@ namespace Dormasa.Web.Services
             }
 
             List<Accommodation> ordered = filtered
-                .OrderBy(a => GetFeaturedListingOrder(a.Title))
-                .ThenByDescending(a => a.IsReported)
+                .OrderByDescending(a => a.IsReported)
+                .ThenByDescending(a => a.CreatedAt)
                 .ThenBy(a => a.Id)
                 .ToList();
 
@@ -656,8 +694,7 @@ namespace Dormasa.Web.Services
             }
 
             List<TenantReview> ordered = filtered
-                .OrderBy(r => GetFeaturedReviewOrder(r))
-                .ThenBy(r => r.ModerationStatus == "Reported" ? 0 : (r.ModerationStatus == "Published" ? 1 : 2))
+                .OrderBy(r => r.ModerationStatus == "Reported" ? 0 : (r.ModerationStatus == "Published" ? 1 : 2))
                 .ThenByDescending(r => r.CreatedAt)
                 .ToList();
 
@@ -1086,8 +1123,7 @@ namespace Dormasa.Web.Services
             }
 
             List<AdminUserRowViewModel> ordered = filtered
-                .OrderBy(r => GetFeaturedUserOrder(r.Email))
-                .ThenBy(r => r.UserId)
+                .OrderBy(r => r.UserId)
                 .ToList();
 
             int totalFiltered = ordered.Count;
@@ -1118,9 +1154,11 @@ namespace Dormasa.Web.Services
                 TotalPages = totalPages,
                 ShowingFrom = showingFrom,
                 ShowingTo = showingTo,
-                Items = pagedItems
+                Items = mappedItemsOrPaged(pagedItems)
             };
         }
+
+        private static List<AdminUserRowViewModel> mappedItemsOrPaged(List<AdminUserRowViewModel> list) => list;
 
         public async Task<(bool Success, string Message)> SuspendUserAsync(
             int userId,
@@ -1300,20 +1338,6 @@ namespace Dormasa.Web.Services
             return $"{days} days ago";
         }
 
-        private static int GetFeaturedUserOrder(string email)
-        {
-            return email.ToLowerInvariant() switch
-            {
-                "student@school.edu" => 1,
-                "ana.r@dormasa.ph" => 2,
-                "carlo@email.com" => 3,
-                "bea.s@school.edu" => 4,
-                "ken@school.edu" => 5,
-                "mark@school.edu" => 6,
-                _ => 100
-            };
-        }
-
         private static string NormalizeUsersTab(string? tab)
         {
             if (string.IsNullOrWhiteSpace(tab))
@@ -1343,33 +1367,6 @@ namespace Dormasa.Web.Services
             return string.Empty;
         }
 
-        private static int GetFeaturedReviewOrder(TenantReview r)
-        {
-            string title = r.Accommodation?.Title ?? string.Empty;
-
-            if (r.ReviewerName == "Carla D." && title == "Rizal Bedspace")
-            {
-                return 1;
-            }
-
-            if (r.ReviewerName == "Bea S." && title == "Luna Residences")
-            {
-                return 2;
-            }
-
-            if (r.ReviewerName == "Maria S." && title == "Sampaguita Dorm")
-            {
-                return 3;
-            }
-
-            if (r.ReviewerName == "Ken A." && title == "Mabini Bedspaces")
-            {
-                return 4;
-            }
-
-            return 100;
-        }
-
         private static string NormalizeReviewStatusFilter(string? status)
         {
             if (string.IsNullOrWhiteSpace(status))
@@ -1381,20 +1378,6 @@ namespace Dormasa.Web.Services
             if (trimmed.Equals("Reported", StringComparison.OrdinalIgnoreCase)) return "Reported";
             if (trimmed.Equals("Removed", StringComparison.OrdinalIgnoreCase)) return "Removed";
             return "All";
-        }
-
-        private static int GetFeaturedListingOrder(string title)
-        {
-            return title switch
-            {
-                "Sampaguita Dorm" => 1,
-                "Sampaguita Annex" => 2,
-                "Narra Studio" => 3,
-                "Luna Residences" => 4,
-                "Rizal Bedspace" => 5,
-                "Mabini Bedspaces" => 6,
-                _ => 100
-            };
         }
 
         private static string NormalizeListingStatusFilter(string? status)

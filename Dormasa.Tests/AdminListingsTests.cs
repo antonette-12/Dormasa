@@ -43,8 +43,8 @@ namespace Dormasa.Tests
 
             var landlord = new AppUser
             {
-                FullName = "Ana Reyes",
-                Email = "ana.r@dormasa.ph",
+                FullName = "Jhunalyn Batumbakal",
+                Email = "jhunalyn.batumbakal@gmail.com",
                 PasswordHash = "hash",
                 Role = "Landlord",
                 IsIdVerified = true,
@@ -62,17 +62,17 @@ namespace Dormasa.Tests
             {
                 UniversityId = pup.Id,
                 LandlordId = landlord.Id,
-                Title = "Sampaguita Dorm",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4500m,
+                Title = "Studio Type Apartment",
+                AccommodationType = "Apartment",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 7500m,
                 DistanceMeters = 250,
-                Address = "Teresa St., Sta. Mesa",
+                Address = "1920 Road 5, Sta. Mesa, Manila",
                 AverageRating = 4.8m,
-                ReviewCount = 52,
-                AvailableSlots = 3,
-                TotalSlots = 12,
+                ReviewCount = 12,
+                AvailableSlots = 2,
+                TotalSlots = 4,
                 ListingStatus = "Active",
                 IsActive = true
             };
@@ -81,17 +81,17 @@ namespace Dormasa.Tests
             {
                 UniversityId = pup.Id,
                 LandlordId = landlord.Id,
-                Title = "Sampaguita Annex",
-                AccommodationType = "Dorm",
-                DormType = "Female-only",
-                RoomType = "Shared",
-                MonthlyRent = 4200m,
-                DistanceMeters = 300,
-                Address = "Teresa Ext., Sta. Mesa",
+                Title = "Solo Dorm Room",
+                AccommodationType = "Condo unit",
+                DormType = "Co-ed",
+                RoomType = "Private",
+                MonthlyRent = 2967m,
+                DistanceMeters = 299,
+                Address = "Teresa St., Sta. Mesa, Manila",
                 AverageRating = 4.5m,
-                ReviewCount = 14,
+                ReviewCount = 8,
                 AvailableSlots = 0,
-                TotalSlots = 8,
+                TotalSlots = 4,
                 ListingStatus = "Full",
                 IsActive = false
             };
@@ -100,7 +100,7 @@ namespace Dormasa.Tests
             {
                 UniversityId = pup.Id,
                 LandlordId = landlord.Id,
-                Title = "Narra Studio",
+                Title = "Pureza Apartment Draft",
                 AccommodationType = "Apartment",
                 DormType = "Co-ed",
                 RoomType = "Private",
@@ -119,7 +119,7 @@ namespace Dormasa.Tests
             {
                 UniversityId = ust.Id,
                 LandlordId = landlord.Id,
-                Title = "Rizal Bedspace",
+                Title = "Noval Student Bedspace",
                 AccommodationType = "Bedspace",
                 DormType = "Female-only",
                 RoomType = "Shared",
@@ -127,14 +127,14 @@ namespace Dormasa.Tests
                 DistanceMeters = 400,
                 Address = "P. Noval St., Sampaloc",
                 AverageRating = 3.9m,
-                ReviewCount = 11,
+                ReviewCount = 6,
                 AvailableSlots = 5,
                 TotalSlots = 10,
                 ListingStatus = "Active",
                 IsActive = true,
                 IsReported = true,
                 ReportReason = "Photos mismatch",
-                ReportedByName = "Carla D.",
+                ReportedByName = "Malou W.",
                 ReportedAt = DateTime.UtcNow.AddHours(-2)
             };
 
@@ -164,7 +164,7 @@ namespace Dormasa.Tests
             Assert.That(vm.DraftCount, Is.EqualTo(1));
             Assert.That(vm.ReportedCount, Is.EqualTo(1));
 
-            AdminListingItemViewModel draftRow = vm.Items.First(i => i.Title == "Narra Studio");
+            AdminListingItemViewModel draftRow = vm.Items.First(i => i.Title == "Pureza Apartment Draft");
             Assert.That(draftRow.SlotsLabel, Is.EqualTo("Not set"));
             Assert.That(draftRow.RatingLabel, Is.EqualTo("No reviews"));
         }
@@ -176,7 +176,7 @@ namespace Dormasa.Tests
                 status: "Reported",
                 universityId: _ustId,
                 accommodationType: "Bedspace",
-                searchQuery: "Rizal");
+                searchQuery: "Noval");
 
             Assert.That(reportedOnly.Items.Count, Is.EqualTo(1));
             Assert.That(reportedOnly.Items[0].Id, Is.EqualTo(_reportedId));

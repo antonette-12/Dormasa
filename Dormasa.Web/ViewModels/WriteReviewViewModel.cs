@@ -17,7 +17,8 @@ namespace Dormasa.Web.ViewModels
         public string Comment { get; set; } = string.Empty;
 
         public Accommodation? Listing { get; set; }
-        public string PublicReviewerName { get; set; } = "Juan D.";
+        public bool IsReviewerVerified { get; set; } = true;
+        public string PublicReviewerName { get; set; } = string.Empty;
         public string StayPeriodRange { get; set; } = "Aug 2025 to Jun 2026";
     }
 }
