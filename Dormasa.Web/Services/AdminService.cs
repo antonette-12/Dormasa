@@ -518,6 +518,43 @@ namespace Dormasa.Web.Services
             return (true, $"Paused \"{listing.Title}\" and hidden it from student search.");
         }
 
+        public async Task<ListingDetailsViewModel?> GetListingPreviewAsync(int accommodationId)
+        {
+            Accommodation? listing = await _db.Accommodations
+                .Include(a => a.University)
+                .Include(a => a.Landlord)
+                .Include(a => a.Reviews)
+                .FirstOrDefaultAsync(a => a.Id == accommodationId);
+
+            if (listing == null)
+            {
+                return null;
+            }
+
+            List<string> amenities = (listing.AmenitiesCsv ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+            List<TenantReview> orderedReviews = listing.Reviews
+                .Where(r => r.ModerationStatus != "Removed")
+                .OrderByDescending(r => r.CreatedAt)
+                .ToList();
+
+            return new ListingDetailsViewModel
+            {
+                Listing = listing,
+                Amenities = amenities,
+                Reviews = orderedReviews,
+                ReviewSort = "Newest",
+                StarCounts = AccommodationService.ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, orderedReviews),
+                IsSaved = false,
+                IsCurrentUserVerified = true,
+                HasPendingRentRequest = false,
+                HasApprovedRentRequest = false,
+                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "L")
+            };
+        }
+
         public async Task<(bool Success, string Message)> ResolveListingReportAsync(int accommodationId, string decision)
         {
             Accommodation? listing = await _db.Accommodations.FirstOrDefaultAsync(a => a.Id == accommodationId);
@@ -608,6 +645,15 @@ namespace Dormasa.Web.Services
                 if (reqs.Count > 0)
                 {
                     _db.RentalRequests.RemoveRange(reqs);
+                }
+
+                List<ViewingBooking> viewings = await _db.ViewingBookings
+                    .Where(v => v.AccommodationId == accommodationId)
+                    .ToListAsync();
+
+                if (viewings.Count > 0)
+                {
+                    _db.ViewingBookings.RemoveRange(viewings);
                 }
 
                 _db.Accommodations.Remove(listing);

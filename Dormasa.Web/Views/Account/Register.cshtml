@@ -163,7 +163,7 @@
                             <div class="form-check d-flex align-items-center gap-2 mb-0">
                                 <input asp-for="AcceptTerms" class="form-check-input auth-checkbox mt-0" id="acceptTermsCheck" />
                                 <label class="form-check-label auth-check-label" for="acceptTermsCheck">
-                                    I agree to the <a href="#" class="auth-inline-link">Terms</a> and <a href="#" class="auth-inline-link">Privacy Policy</a>
+                                    I agree to the <a href="#" class="auth-inline-link" data-bs-toggle="modal" data-bs-target="#termsPrivacyModal">Terms</a> and <a href="#" class="auth-inline-link" data-bs-toggle="modal" data-bs-target="#termsPrivacyModal">Privacy Policy</a>
                                 </label>
                             </div>
                             <span asp-validation-for="AcceptTerms" class="text-danger small d-block mt-1"></span>
@@ -192,7 +192,26 @@
         </div>
     </main>
 
+    <div class="modal fade" id="termsPrivacyModal" tabindex="-1" aria-labelledby="termsPrivacyLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h3 class="h6 fw-bold mb-0" id="termsPrivacyLabel">Dormasa Terms &amp; Privacy Policy</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body small text-muted">
+                    <p class="mb-2"><strong>Community &amp; Verification Terms:</strong> Students and landlords submit a valid ID once so every listing, viewing booking, rental request, and tenant review comes from a verified person. Never send advance payments before viewing a property in person.</p>
+                    <p class="mb-0"><strong>Privacy Policy:</strong> Submitted ID photos are stored privately and reviewed strictly by Dormasa administrators. Public profiles display only your first name, last initial, and verification status.</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm px-3 fw-bold text-white rounded-3" style="background: #121D33;" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/auth.js" asp-append-version="true"></script>
 </body>

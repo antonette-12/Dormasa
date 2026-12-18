@@ -386,6 +386,15 @@ namespace Dormasa.Web.Services
                     _db.RentalRequests.RemoveRange(linkedRequests);
                 }
 
+                List<ViewingBooking> linkedViewings = await _db.ViewingBookings
+                    .Where(v => v.AccommodationId == accommodationId)
+                    .ToListAsync();
+
+                if (linkedViewings.Count > 0)
+                {
+                    _db.ViewingBookings.RemoveRange(linkedViewings);
+                }
+
                 _db.Accommodations.Remove(listing);
                 await _db.SaveChangesAsync();
 

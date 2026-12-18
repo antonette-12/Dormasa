@@ -126,7 +126,10 @@
                                     Keep me logged in
                                 </label>
                             </div>
-                            <a href="#" class="auth-inline-link">Forgot password?</a>
+                            <a href="#"
+                               class="auth-inline-link"
+                               data-bs-toggle="modal"
+                               data-bs-target="#forgotPasswordModal">Forgot password?</a>
                         </div>
 
                         <button type="submit" class="btn btn-dormasa w-100 mt-1">
@@ -152,7 +155,25 @@
         </div>
     </main>
 
+    <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-labelledby="forgotPasswordLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-0 pb-0">
+                    <h3 class="h6 fw-bold mb-0" id="forgotPasswordLabel">Need help signing in?</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body small text-muted">
+                    For account security on ID-verified profiles, contact a Dormasa administrator to verify your identity and reset a forgotten password. Once signed in, you can change your password anytime under <strong>Settings &rarr; Password and security</strong>.
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-sm px-3 fw-bold text-white rounded-3" style="background: #121D33;" data-bs-dismiss="modal">Got it</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/auth.js" asp-append-version="true"></script>
 </body>

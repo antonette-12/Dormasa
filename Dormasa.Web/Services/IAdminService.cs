@@ -30,6 +30,8 @@ namespace Dormasa.Web.Services
             int page = 1,
             int pageSize = 6);
 
+        Task<ListingDetailsViewModel?> GetListingPreviewAsync(int accommodationId);
+
         Task<(bool Success, string Message)> TogglePauseListingAsync(int accommodationId);
 
         Task<(bool Success, string Message)> ResolveListingReportAsync(int accommodationId, string decision);

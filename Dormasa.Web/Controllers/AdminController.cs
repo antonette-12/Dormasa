@@ -1,11 +1,8 @@
 using System.Security.Claims;
-using Dormasa.Web.Data;
-using Dormasa.Web.Models;
 using Dormasa.Web.Services;
 using Dormasa.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Dormasa.Web.Controllers
 {
@@ -13,18 +10,15 @@ namespace Dormasa.Web.Controllers
     public class AdminController : Controller
     {
         private readonly IAdminService _adminService;
-        private readonly ApplicationDbContext? _db;
         private readonly IWebHostEnvironment? _env;
         private readonly ILogger<AdminController>? _logger;
 
         public AdminController(
             IAdminService adminService,
-            ApplicationDbContext? db = null,
             IWebHostEnvironment? env = null,
             ILogger<AdminController>? logger = null)
         {
             _adminService = adminService;
-            _db = db;
             _env = env;
             _logger = logger;
         }
@@ -158,42 +152,11 @@ namespace Dormasa.Web.Controllers
         [HttpGet("/Admin/ViewListing/{id:int}")]
         public async Task<IActionResult> ViewListing(int id)
         {
-            if (_db == null)
-            {
-                return RedirectToAction("Details", "Listings", new { id });
-            }
-
-            Accommodation? listing = await _db.Accommodations
-                .Include(a => a.University)
-                .Include(a => a.Landlord)
-                .Include(a => a.Reviews)
-                .FirstOrDefaultAsync(a => a.Id == id);
-
-            if (listing == null)
+            ListingDetailsViewModel? detailModel = await _adminService.GetListingPreviewAsync(id);
+            if (detailModel == null)
             {
                 return NotFound();
             }
-
-            List<string> amenities = (listing.AmenitiesCsv ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-
-            List<TenantReview> orderedReviews = listing.Reviews
-                .Where(r => r.ModerationStatus != "Removed")
-                .OrderByDescending(r => r.CreatedAt)
-                .ToList();
-
-            var detailModel = new ListingDetailsViewModel
-            {
-                Listing = listing,
-                Amenities = amenities,
-                Reviews = orderedReviews,
-                ReviewSort = "Newest",
-                StarCounts = AccommodationService.ComputeStarBreakdown(listing.ReviewCount, listing.AverageRating, orderedReviews),
-                IsSaved = false,
-                HasPendingRentRequest = false,
-                LandlordInitials = MessagingService.ComputeInitials(listing.Landlord?.FullName ?? "L")
-            };
 
             return View("~/Views/Listings/Details.cshtml", detailModel);
         }
